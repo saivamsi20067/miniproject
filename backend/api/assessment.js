@@ -1,4 +1,4 @@
-// backend/api/assessment.js — Unified Proctored Exam, Anti-Cheat Grading & Cryptographic Verification API
+// backend/api/assessment.js — Live Gemini Exam Generator, AES-256-GCM Anti-Cheat & Cryptographic Verification API
 // Pure CommonJS using ONLY Node built-ins (crypto + global fetch). Zero Firebase SDKs or new npm packages.
 const crypto = require('crypto');
 const { getCourseQuestions } = require('../lib/questionBank.js');
@@ -8,6 +8,7 @@ const EXAM_DURATION_SEC = 480; // 8 minutes
 const EXAM_GRACE_MS = 10000; // 10 seconds network grace
 const PASS_SCORE = 8; // >= 8/10 (80%)
 const TOTAL_QUESTIONS = 10;
+const GEMINI_TIMEOUT_MS = 9000;
 
 const EXPLICIT_ORIGINS = [
   'https://grad-guide-org.web.app',
@@ -17,6 +18,10 @@ const EXPLICIT_ORIGINS = [
 
 function getSecret() {
   return process.env.CERT_SECRET || process.env.OTP_SECRET || process.env.GMAIL_PASS || '';
+}
+
+function deriveKey32(secret) {
+  return crypto.createHash('sha256').update(String(secret)).digest();
 }
 
 function isAllowedOrigin(origin) {
@@ -69,21 +74,33 @@ function timingSafeMatch(a, b) {
   return crypto.timingSafeEqual(bufA, bufB);
 }
 
-function signExamToken(payload, secret) {
-  const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url');
-  const sig = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
-  return `${encoded}.${sig}`;
+/** AES-256-GCM encrypted opaque exam token: iv.tag.ciphertext (base64url) */
+function encryptExamToken(payload, secret) {
+  const key = deriveKey32(secret);
+  const iv = crypto.randomBytes(12);
+  const cipher = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const plaintext = Buffer.from(JSON.stringify(payload), 'utf8');
+  const encrypted = Buffer.concat([cipher.update(plaintext), cipher.final()]);
+  const tag = cipher.getAuthTag();
+  return `${iv.toString('base64url')}.${tag.toString('base64url')}.${encrypted.toString('base64url')}`;
 }
 
-function verifyExamToken(token, secret) {
-  if (!token || typeof token !== 'string' || !token.includes('.')) return null;
+function decryptExamToken(token, secret) {
+  if (!token || typeof token !== 'string') return null;
   const parts = token.split('.');
-  if (parts.length !== 2) return null;
-  const [encoded, sig] = parts;
-  const expected = crypto.createHmac('sha256', secret).update(encoded).digest('base64url');
-  if (!timingSafeMatch(sig, expected)) return null;
+  if (parts.length !== 3) return null;
   try {
-    return JSON.parse(Buffer.from(encoded, 'base64url').toString('utf8'));
+    const [ivB64, tagB64, ctB64] = parts;
+    const iv = Buffer.from(ivB64, 'base64url');
+    const tag = Buffer.from(tagB64, 'base64url');
+    const ciphertext = Buffer.from(ctB64, 'base64url');
+    if (iv.length !== 12 || tag.length !== 16 || ciphertext.length === 0) return null;
+
+    const key = deriveKey32(secret);
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, iv);
+    decipher.setAuthTag(tag);
+    const decrypted = Buffer.concat([decipher.update(ciphertext), decipher.final()]);
+    return JSON.parse(decrypted.toString('utf8'));
   } catch {
     return null;
   }
@@ -114,15 +131,136 @@ function generateCertId() {
   return `GG-${new Date().getFullYear()}-${suffix}`;
 }
 
-function pickRandomQuestions(pool, count) {
-  const copy = pool.slice();
+function shuffleArray(list) {
+  const copy = list.slice();
   for (let i = copy.length - 1; i > 0; i -= 1) {
     const j = crypto.randomInt(0, i + 1);
     const tmp = copy[i];
     copy[i] = copy[j];
     copy[j] = tmp;
   }
-  return copy.slice(0, count);
+  return copy;
+}
+
+/** Validate raw array of 10 MCQ items (strict check for Gemini or fallback output) */
+function validateQuestionsArray(raw) {
+  if (!Array.isArray(raw) || raw.length !== TOTAL_QUESTIONS) return null;
+  const cleaned = [];
+  for (let i = 0; i < raw.length; i += 1) {
+    const item = raw[i];
+    if (!item || typeof item !== 'object') return null;
+    const prompt = typeof item.prompt === 'string' ? item.prompt.trim() : '';
+    if (!prompt || prompt.length < 8) return null;
+
+    if (!Array.isArray(item.options) || item.options.length !== 4) return null;
+    const options = item.options.map((o) => String(o ?? '').trim());
+    if (options.some((o) => !o)) return null;
+    // Ensure 4 distinct options (case-insensitive check)
+    const unique = new Set(options.map((o) => o.toLowerCase()));
+    if (unique.size !== 4) return null;
+
+    const correctIndex = Number(item.correctIndex);
+    if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) return null;
+
+    const codeSnippet =
+      typeof item.codeSnippet === 'string' && item.codeSnippet.trim()
+        ? item.codeSnippet.trim()
+        : '';
+
+    cleaned.push({ prompt, codeSnippet, options, correctIndex });
+  }
+  return cleaned;
+}
+
+/** Call Gemini REST API using ONLY courseTitle and topics (zero student PII) */
+async function generateQuestionsWithGemini(courseTitle, topics) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return null;
+
+  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+  const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
+
+  const safeTitle = String(courseTitle || 'Engineering Course').trim().slice(0, 140);
+  const safeTopics = String(topics || 'Core fundamentals, debugging, and practical problem solving').trim().slice(0, 420);
+
+  const systemPrompt = [
+    `Generate exactly 10 brand-new, non-trivial undergraduate engineering multiple-choice questions for the course: "${safeTitle}".`,
+    `Key topics covered: ${safeTopics}.`,
+    `Prioritize short code-output prediction, bug-spotting, complexity/edge-case reasoning, and applied engineering scenarios rather than easily Googleable definition trivia.`,
+    `If a question does not require code, set "codeSnippet" to "".`,
+    `Each question must have exactly 4 distinct plausible options and one unambiguously correct integer "correctIndex" (0, 1, 2, or 3).`,
+    `Respond ONLY with a valid JSON array matching this exact schema:`,
+    `[{ "prompt": string, "codeSnippet": string, "options": [string, string, string, string], "correctIndex": 0|1|2|3 }]`,
+  ].join('\n');
+
+  const res = await fetch(endpoint, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      'x-goog-api-key': apiKey,
+    },
+    body: JSON.stringify({
+      contents: [{ parts: [{ text: systemPrompt }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        temperature: 0.85,
+      },
+    }),
+    signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Gemini HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+  if (!text) {
+    throw new Error('Gemini returned empty text');
+  }
+
+  // Strip optional markdown code fences just in case
+  const stripped = String(text)
+    .trim()
+    .replace(/^```(?:json)?\s*/i, '')
+    .replace(/\s*```$/i, '')
+    .trim();
+
+  const parsed = JSON.parse(stripped);
+  const validated = validateQuestionsArray(parsed);
+  if (!validated) {
+    throw new Error('Gemini response failed strict 10-question validation');
+  }
+  return validated;
+}
+
+/** Assign q1-q10 IDs, shuffle each question's 4 options, return publicQuestions + answerKey */
+function prepareEncryptedExamQuestions(rawQuestions) {
+  const publicQuestions = [];
+  const answerKey = {};
+
+  rawQuestions.forEach((q, idx) => {
+    const qId = `q${idx + 1}`;
+    const indexedOpts = q.options.map((text, origIdx) => ({
+      text,
+      isCorrect: origIdx === q.correctIndex,
+    }));
+    const shuffled = shuffleArray(indexedOpts);
+    const newCorrectIdx = shuffled.findIndex((o) => o.isCorrect);
+
+    answerKey[qId] = newCorrectIdx;
+    const pub = {
+      id: qId,
+      prompt: q.prompt,
+      options: shuffled.map((o) => o.text),
+    };
+    if (q.codeSnippet) {
+      pub.codeSnippet = q.codeSnippet;
+    }
+    publicQuestions.push(pub);
+  });
+
+  return { publicQuestions, answerKey };
 }
 
 function parseFirestoreValue(val) {
@@ -235,27 +373,57 @@ module.exports = async function handler(req, res) {
 
       const uid = String(body.uid || '').trim();
       const courseId = String(body.courseId || '').trim();
+      const courseTitle = String(body.courseTitle || courseId).trim().slice(0, 140);
+      const topics = String(body.topics || '').trim().slice(0, 420);
+
       if (!uid) {
         return res.status(400).json({ error: 'Missing user ID (uid). Please sign in first.' });
       }
-      const pool = getCourseQuestions(courseId);
-      if (pool.length < TOTAL_QUESTIONS) {
-        return res.status(404).json({ error: `No assessment bank found for course "${courseId}".` });
+      if (!courseId) {
+        return res.status(400).json({ error: 'Missing courseId.' });
       }
 
-      const chosen = pickRandomQuestions(pool, TOTAL_QUESTIONS);
-      const questionIds = chosen.map((q) => q.id);
+      let selectedQuestions = null;
+      let questionSource = 'fallback';
+
+      // Primary: Live Gemini REST call (no student PII sent)
+      if (process.env.GEMINI_API_KEY) {
+        try {
+          const aiQuestions = await generateQuestionsWithGemini(courseTitle, topics);
+          if (aiQuestions && aiQuestions.length === TOTAL_QUESTIONS) {
+            selectedQuestions = aiQuestions;
+            questionSource = 'gemini';
+          }
+        } catch (aiErr) {
+          console.warn('Gemini exam generation fell back to bank:', aiErr?.message || aiErr);
+        }
+      }
+
+      // Seamless fallback to local 16-course questionBank.js
+      if (!selectedQuestions) {
+        const pool = getCourseQuestions(courseId);
+        if (pool.length < TOTAL_QUESTIONS) {
+          return res.status(404).json({ error: `No assessment bank found for course "${courseId}".` });
+        }
+        selectedQuestions = shuffleArray(pool).slice(0, TOTAL_QUESTIONS);
+        questionSource = 'fallback';
+      }
+
+      const { publicQuestions, answerKey } = prepareEncryptedExamQuestions(selectedQuestions);
       const startedAt = Date.now();
       const expiresAt = startedAt + EXAM_DURATION_SEC * 1000;
 
-      const examToken = signExamToken({ uid, courseId, questionIds, startedAt, expiresAt }, secret);
-      const publicQuestions = chosen.map(({ correctIndex, ...safe }) => safe);
+      const examToken = encryptExamToken(
+        { uid, courseId, answerKey, questionSource, startedAt, expiresAt },
+        secret
+      );
 
       return res.status(200).json({
         examToken,
         startedAt,
         expiresAt,
         durationSec: EXAM_DURATION_SEC,
+        questionSource,
         questions: publicQuestions,
       });
     }
@@ -284,13 +452,17 @@ module.exports = async function handler(req, res) {
       const tabStrikes = Math.max(0, Math.min(10, Number(body.tabStrikes || 0)));
       const rawProjectUrl = String(body.projectUrl || '').trim();
 
-      const tokenPayload = verifyExamToken(examToken, secret);
-      if (!tokenPayload) {
-        return res.status(400).json({ passed: false, reason: 'FORGED_TOKEN', error: 'Invalid or tampered exam token.' });
+      const tokenPayload = decryptExamToken(examToken, secret);
+      if (!tokenPayload || !tokenPayload.answerKey || !tokenPayload.courseId || !tokenPayload.uid) {
+        return res.status(400).json({
+          passed: false,
+          reason: 'FORGED_TOKEN',
+          error: 'Invalid, forged, or expired exam token.',
+        });
       }
 
       const now = Date.now();
-      if (now > tokenPayload.expiresAt + EXAM_GRACE_MS) {
+      if (now > Number(tokenPayload.expiresAt) + EXAM_GRACE_MS) {
         return res.status(400).json({
           passed: false,
           reason: 'TIME_EXPIRED',
@@ -324,19 +496,20 @@ module.exports = async function handler(req, res) {
         cleanProjectUrl = ghCheck.cleanUrl;
       }
 
-      const pool = getCourseQuestions(tokenPayload.courseId);
-      const byId = new Map(pool.map((q) => [q.id, q]));
+      const answerKey = tokenPayload.answerKey;
       let score = 0;
-      for (const qId of tokenPayload.questionIds) {
-        const q = byId.get(qId);
-        if (!q) continue;
+      for (const qId of Object.keys(answerKey)) {
         const submitted = Number(answers[qId]);
-        if (Number.isInteger(submitted) && submitted === q.correctIndex) {
+        if (Number.isInteger(submitted) && submitted === Number(answerKey[qId])) {
           score += 1;
         }
       }
 
-      const durationSec = Math.max(1, Math.min(EXAM_DURATION_SEC + 15, Math.round((now - tokenPayload.startedAt) / 1000)));
+      const durationSec = Math.max(
+        1,
+        Math.min(EXAM_DURATION_SEC + 15, Math.round((now - Number(tokenPayload.startedAt)) / 1000))
+      );
+
       if (score < PASS_SCORE) {
         return res.status(200).json({
           passed: false,
@@ -345,6 +518,7 @@ module.exports = async function handler(req, res) {
           total: TOTAL_QUESTIONS,
           durationSec,
           tabStrikes,
+          questionSource: tokenPayload.questionSource || 'fallback',
           message: `You scored ${score}/${TOTAL_QUESTIONS}. Passing requires at least ${PASS_SCORE}/${TOTAL_QUESTIONS} (80%). Please retry after 24 hours.`,
         });
       }
@@ -390,6 +564,7 @@ module.exports = async function handler(req, res) {
         total: TOTAL_QUESTIONS,
         durationSec,
         tabStrikes,
+        questionSource: tokenPayload.questionSource || 'fallback',
         certificateRecord,
       });
     }

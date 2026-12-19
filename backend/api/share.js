@@ -138,7 +138,7 @@ module.exports = async function handler(req, res) {
         ? `Verified Credential: ${cert.studentName || cert.name} passed ${cert.courseTitle || cert.title} (${cert.score}/${cert.total || 10}) — Grad Guide`
         : 'Grad Guide — Credential Verification';
       const description = isValid
-        ? `${cert.branch} · ${cert.year} | Proctored Proof-of-Skill Exam | Signed ID: ${cert.certId}`
+        ? `${cert.branch} · ${cert.year} | AI-Generated Proctored Exam | Signed ID: ${cert.certId}`
         : 'Open this link to check the cryptographic verification status of this Grad Guide credential.';
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

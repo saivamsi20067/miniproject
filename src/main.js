@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-8';
+} from './courseCatalog.js?v=20261219-9';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -70,7 +70,7 @@ import {
   fetchUserPassport,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-8';
+} from './authService.js?v=20261219-9';
 import {
   buildVerificationUrl,
   buildCertificatePostCaption,
@@ -79,7 +79,7 @@ import {
   buildLinkedInProfileCertUrl,
   downloadCertificatePng,
   renderCertificateCanvas,
-} from './certificate.js?v=20261219-8';
+} from './certificate.js?v=20261219-9';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -716,7 +716,7 @@ let examTimerInterval = null;
 let lastStrikeTimestamp = 0;
 
 function onExamVisibilityOrBlur() {
-  if (!state.examModal || state.examModal.result || state.examModal.submitting) return;
+  if (!state.examModal || state.examModal.loading || state.examModal.loadError || state.examModal.result || state.examModal.submitting) return;
   const now = Date.now();
   // Debounce so switching tab/window doesn't double-count blur + visibilitychange
   if (now - lastStrikeTimestamp < 1200) return;
@@ -795,15 +795,53 @@ async function openCourseExamModal(courseId) {
     return;
   }
 
+  // Show smooth loading modal immediately while Gemini generates unique questions
+  state.examModal = {
+    courseId,
+    courseTitle: course.title,
+    loading: true,
+    loadError: '',
+    examToken: '',
+    startedAt: 0,
+    expiresAt: 0,
+    questionSource: '',
+    questions: [],
+    currentIdx: 0,
+    answers: {},
+    tabStrikes: 0,
+    warningBanner: '',
+    projectUrl: '',
+    submitting: false,
+    error: '',
+    result: null,
+  };
+  render();
+
   try {
-    showToast('Starting proctored assessment…');
-    const data = await startProctoredExam({ uid: state.user.uid, courseId });
+    const resourceTitles = getCourseResources(course)
+      .slice(0, 6)
+      .map((r) => r.title)
+      .join('; ');
+    const topics = `${course.summary || ''}${resourceTitles ? ` Resources: ${resourceTitles}` : ''}`;
+
+    const data = await startProctoredExam({
+      uid: state.user.uid,
+      courseId,
+      courseTitle: course.title,
+      topics,
+    });
+    if (!state.examModal || state.examModal.courseId !== courseId || !state.examModal.loading) {
+      return; // User closed modal while loading
+    }
     state.examModal = {
       courseId,
       courseTitle: course.title,
+      loading: false,
+      loadError: '',
       examToken: data.examToken,
       startedAt: data.startedAt,
       expiresAt: data.expiresAt,
+      questionSource: data.questionSource || 'fallback',
       questions: data.questions || [],
       currentIdx: 0,
       answers: {},
@@ -817,7 +855,11 @@ async function openCourseExamModal(courseId) {
     render();
     attachExamAntiCheatListeners();
   } catch (err) {
-    showToast(err?.message || 'Unable to start verified assessment.');
+    if (state.examModal && state.examModal.courseId === courseId) {
+      state.examModal.loading = false;
+      state.examModal.loadError = err?.message || 'Unable to start verified AI assessment.';
+      render();
+    }
   }
 }
 
@@ -924,7 +966,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
 }
 
 function closeExamModal() {
-  if (state.examModal && !state.examModal.result && !state.examModal.submitting) {
+  if (state.examModal && !state.examModal.result && !state.examModal.submitting && !state.examModal.loading && !state.examModal.loadError) {
     const confirmed = window.confirm(
       'Close the exam? Leaving now will not issue a certificate.'
     );
@@ -949,7 +991,7 @@ function renderCourseActionButton(course, fullWidth = false) {
     if (cd > Date.now()) {
       return `<button type="button" class="btn cooldown-pill btn-sm" style="${widthStyle}" data-cooldown-course="${escapeHtml(course.id)}" disabled>${icons.lock} Retry in ${formatCooldownHHMMSS(cd - Date.now())}</button>`;
     }
-    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified Assessment (10 Qs · 8 Min)</button>`;
+    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified AI Assessment (10 Qs · 8 Min)</button>`;
   }
   return '';
 }
@@ -1360,7 +1402,7 @@ function renderOverallProgressCard() {
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
         <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">
-          Complete 100% of any course's personal study resources to unlock its proctored exam (10 Qs · 8 Min · ≥ 8/10 to earn a signed certificate).
+          Complete 100% of any course's personal study resources to unlock its Verified AI Assessment (10 Qs · 8 Min · ≥ 8/10 to earn a signed certificate).
         </div>
         ${
           trackedCourses.length
@@ -1736,7 +1778,7 @@ function renderHuddleView() {
                     ? 'Verified credential earned & cryptographically signed.'
                     : progress.pct === 100
                     ? 'Study complete! Pass the proctored exam (≥ 8/10) to earn your signed certificate.'
-                    : 'Reach 100% Personal Study Progress to unlock the Verified Assessment (10 Qs · 8 Min).'
+                    : 'Reach 100% Personal Study Progress to unlock the Verified AI Assessment (10 Qs · 8 Min).'
                 }
               </div>
             </div>
@@ -2534,6 +2576,48 @@ function renderExamModal() {
   const modal = state.examModal;
   if (!modal) return '';
 
+  if (modal.loading) {
+    return `
+      <div class="modal-backdrop" data-backdrop="exam">
+        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Generating unique assessment">
+          <div class="exam-modal-head">
+            <div>
+              <span class="badge badge-indigo" style="margin-bottom:6px;">Proctored AI Assessment</span>
+              <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+            </div>
+            <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam" aria-label="Cancel">${icons.close}</button>
+          </div>
+          <div class="exam-loading-box">
+            <div class="exam-spinner" aria-hidden="true"></div>
+            <h3 style="font-family:var(--font-display);font-size:1.18rem;margin:14px 0 6px;">Generating unique assessment...</h3>
+            <p style="font-size:0.86rem;color:var(--ink-muted);max-width:380px;margin:0 auto;">
+              Building 10 randomized engineering questions &amp; encrypting your 8-minute session token.
+            </p>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  if (modal.loadError) {
+    return `
+      <div class="modal-backdrop" data-backdrop="exam">
+        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Assessment Error">
+          <div class="exam-modal-head">
+            <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+            <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam-result" aria-label="Close">${icons.close}</button>
+          </div>
+          <div class="exam-result-box">
+            <div class="verify-shield-icon exam-fail-icon">${icons.shieldAlert}</div>
+            <h3 style="font-family:var(--font-display);font-size:1.2rem;margin:10px 0 6px;">Could Not Start Assessment</h3>
+            <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:18px;">${escapeHtml(modal.loadError)}</p>
+            <button type="button" class="btn btn-primary" data-action="close-exam-result">Close</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
   if (modal.result) {
     const unlockMs = modal.result.unlockAt - Date.now();
     return `
@@ -2579,6 +2663,7 @@ function renderExamModal() {
           <div style="min-width:0;flex:1;">
             <div class="exam-meta-badges">
               <span class="badge badge-indigo">Q ${modal.currentIdx + 1}/${questions.length}</span>
+              <span class="badge ${modal.questionSource === 'gemini' ? 'badge-free' : 'badge-slate'}">${modal.questionSource === 'gemini' ? 'AI-Generated' : 'Verified Bank'}</span>
               <span class="badge ${modal.tabStrikes > 0 ? 'badge-audit' : 'badge-slate'}">Strikes: ${modal.tabStrikes}/2</span>
               <span class="exam-timer ${remSec <= 60 ? 'is-urgent' : ''}" id="exam-timer">${formatDurationMMSS(remSec)}</span>
             </div>

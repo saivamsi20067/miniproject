@@ -470,17 +470,17 @@ export async function fetchCertificateFromFirestore(certId) {
 /* ==================================
    Proctored Assessment, Cooldowns, Signed Certs & Skill Passport
    ================================== */
-export async function startProctoredExam({ uid, courseId }) {
+export async function startProctoredExam({ uid, courseId, courseTitle, topics }) {
   const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/assessment?action=start`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uid, courseId }),
+    body: JSON.stringify({ uid, courseId, courseTitle, topics }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
     throw new Error(data.error || 'Unable to start verified assessment.');
   }
-  return data; // { examToken, startedAt, expiresAt, durationSec, questions }
+  return data; // { examToken, startedAt, expiresAt, durationSec, questionSource, questions }
 }
 
 export async function submitProctoredExam(payload) {

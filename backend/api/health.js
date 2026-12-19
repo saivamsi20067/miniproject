@@ -48,11 +48,15 @@ module.exports = async function handler(req, res) {
     }
 
     const gmailConfigured = Boolean(process.env.GMAIL_USER && process.env.GMAIL_PASS);
+    const geminiConfigured = Boolean(process.env.GEMINI_API_KEY);
+    const certSigningConfigured = Boolean(process.env.CERT_SECRET || process.env.OTP_SECRET);
 
     return res.status(200).json({
       ok: true,
       service: 'Grad Guide API',
       gmailConfigured,
+      geminiConfigured,
+      certSigningConfigured,
     });
   } catch (err) {
     console.error('health error:', err);
