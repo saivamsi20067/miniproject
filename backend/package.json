@@ -1,0 +1,11 @@
+{
+  "name": "grad-guide-backend",
+  "version": "1.0.0",
+  "description": "Grad Guide OTP Serverless API (Vercel + Gmail SMTP Nodemailer)",
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "nodemailer": "^6.9.16"
+  }
+}

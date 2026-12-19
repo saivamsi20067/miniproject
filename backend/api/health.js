@@ -1,4 +1,4 @@
-// api/health.js — Lightweight GET health check for Vercel deployment & env readiness
+// backend/api/health.js — Lightweight GET health check for Vercel backend-only deployment
 function isAllowedOrigin(origin) {
   if (!origin) return false;
   if (origin === 'https://miniproject-chi-eight.vercel.app') return true;
@@ -48,15 +48,11 @@ module.exports = async function handler(req, res) {
     }
 
     const gmailConfigured = Boolean(process.env.GMAIL_USER && process.env.GMAIL_PASS);
-    const otpSecretConfigured = Boolean(process.env.OTP_SECRET || process.env.GMAIL_PASS);
 
     return res.status(200).json({
       ok: true,
-      service: 'grad-guide-api',
+      service: 'Grad Guide API',
       gmailConfigured,
-      otpSecretConfigured,
-      nodeVersion: process.version,
-      timestamp: new Date().toISOString(),
     });
   } catch (err) {
     console.error('health error:', err);
