@@ -16,6 +16,7 @@ rules_version = '2';
 //   - designation: string (optional, 1..60 chars) - e.g. 'student', 'fresher', or label
 //   - branch: string (optional, 1..80 chars) - e.g. 'cse', 'it', 'aids', 'ece', 'eee', 'mech', 'civil', 'biz'
 //   - year: string (optional, 1..60 chars) - e.g. 'year1'..'year4', 'fresher'
+//   - targetRole: string (optional, 1..100 chars) - Learner target career role
 //   - selectedCourses: list of strings (optional, max 100 items, boundary elements 1..100 chars)
 //   - completedResources: map (optional, max 500 entries) - Resource completion tracking map
 //   - onboardingComplete: bool (optional)
@@ -25,24 +26,61 @@ rules_version = '2';
 // Collection: certificates
 // Document ID: {certId} (e.g. 'GG-2026-AB12CD', 6..64 chars, [A-Za-z0-9_-]+)
 // Access: Publicly readable (unauthenticated read explicitly required for
-//         ?verify=<certId> credential verification). Authenticated owner
-//         create only. Strictly immutable (update and delete denied).
+//         ?verify=<certId> credential verification and REST API verifier).
+//         Authenticated owner create only. Strictly immutable (update and delete denied).
 //         Contains NO PII (no email, phone, or credentials).
-// Fields:
+// Required fields:
 //   - certId: string (required, immutable; must equal document ID {certId}, 6..64 chars)
 //   - uid: string (required, immutable; must equal request.auth.uid, 1..128 chars)
-//   - name: string (required, immutable; 1..100 chars) - Recipient display name
-//   - designation: string (required, immutable; 1..60 chars)
-//   - branch: string (required, immutable; 1..80 chars)
-//   - year: string (required, immutable; 1..60 chars)
-//   - courses: list of strings (required, immutable; 1..50 items, boundary elements 1..150 chars)
-//   - title: string (required, immutable; 1..160 chars) - Completed course/track title
-//   - completedAt: timestamp or ISO 8601 date string (required, immutable)
+//   - name: string (required, immutable; 1..120 chars) - Recipient display name
 //   - progress: number (required, immutable; must equal 100)
-//   - date: string (optional, immutable; 1..40 chars) - Formatted issue date label
-//   - dateIso: string (optional, immutable; ISO 8601 date string, max 40 chars)
+// Optional fields (legacy & proctored signed credentials):
+//   - studentName: string (optional, immutable; 1..120 chars)
+//   - courseId: string (optional, immutable; 1..80 chars)
+//   - courseTitle: string (optional, immutable; 1..180 chars)
+//   - title: string (optional, immutable; 1..180 chars) - Completed course/track title
+//   - courses: list of strings (optional, immutable; 0..50 items, boundary elements 1..150 chars)
+//   - designation: string (optional, immutable; 1..80 chars)
+//   - branch: string (optional, immutable; 1..100 chars)
+//   - year: string (optional, immutable; 1..80 chars)
+//   - score: number (optional, immutable; 0..100, covers both 8..10 raw and 0..100 pct scores)
+//   - total: number (optional, immutable; 1..100)
+//   - durationSec: number (optional, immutable; 0..7200)
+//   - tabStrikes: number (optional, immutable; 0..2)
+//   - projectUrl: string (optional, immutable; 0..500 chars; http/https URL if non-empty)
+//   - signature: string (optional, immutable; 1..128 chars) - Cryptographic credential signature
+//   - issuedAt: timestamp or ISO 8601 date string (optional, immutable)
+//   - completedAt: timestamp or ISO 8601 date string (optional, immutable)
+//   - date: string (optional, immutable; 1..60 chars) - Formatted issue date label
+//   - dateIso: string (optional, immutable; ISO 8601 date string, 1..60 chars)
 //   - issueYear: int (optional, immutable; 2020..2100)
 //   - issueMonth: int (optional, immutable; 1..12)
+//
+// Collection: passports
+// Document ID: {uid} (must match Firebase Auth request.auth.uid)
+// Access: Publicly readable (unauthenticated read explicitly required for
+//         ?passport=<uid> Skill Passport and OG preview).
+//         Strictly owner-only create, update, and delete.
+//         Contains NO PII (no email, phone, or credentials).
+// Fields:
+//   - uid: string (required, immutable; must equal document ID {uid} and request.auth.uid, 1..128 chars)
+//   - name: string (optional, 1..120 chars)
+//   - branch: string (optional, 1..100 chars)
+//   - year: string (optional, 1..80 chars)
+//   - designation: string (optional, 1..80 chars)
+//   - targetRole: string (optional, 1..100 chars)
+//   - readinessPct: number (optional, 0..100)
+//   - credentials: list (optional, max 100 items, boundary elements string 1..128 or map max 20 keys)
+//   - updatedAt: timestamp or ISO 8601 date string (optional)
+//
+// Collection: examCooldowns
+// Document ID: {docId} (scoped to '<uid>_<courseId>', max 256 chars)
+// Access: Strictly owner-only read and write where docId starts with request.auth.uid + '_'.
+// Fields:
+//   - unlockAt: number (required, > 0 and <= 4102444800000; non-decreasing on update)
+//   - courseId: string (optional, 1..80 chars)
+//   - reason: string (optional, 1..200 chars)
+//   - updatedAt: timestamp or ISO 8601 date string (optional)
 //
 // Note on date validation:
 //   Firestore `timestamp` values are logically validated and bounded to
@@ -52,10 +90,16 @@ rules_version = '2';
 //   Prefer Firestore serverTimestamp() where possible.
 //
 // Note on dynamic maps & lists:
-//   CEL has no loops; `selectedCourses` and `courses` validate size bounds plus
-//   first/last element type & length. `completedResources` validates type & max
-//   entry count (<= 500); individual map value schemas rely on client hygiene
-//   and Firestore's 1 MiB document size limit.
+//   CEL has no loops; list validators check size bounds plus first/last
+//   element type & length. `completedResources` validates type & max entry
+//   count (<= 500); individual map value schemas rely on client hygiene and
+//   Firestore's 1 MiB document size limit.
+//
+// Note on cryptographic verification & cooldowns:
+//   Client-written certificate signatures and examCooldowns documents rely on
+//   app-layer validation for prototype use. For production hardening, move
+//   certificate signing and cooldown enforcement into trusted Cloud Functions
+//   or backend APIs using the Firebase Admin SDK.
 //
 // ===============================================================
 
@@ -74,6 +118,13 @@ service cloud.firestore {
     // Check if user owns the resource (for user-owned document paths)
     function isOwner(userId) {
       return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if user owns an examCooldowns docId prefixed with '<uid>_'
+    function isExamCooldownOwner(docId) {
+      return isAuthenticated() &&
+        docId.size() <= 256 &&
+        docId.matches('^' + request.auth.uid + '_.*');
     }
 
     // Verify uid hasn't been tampered with on create (when present)
@@ -116,6 +167,14 @@ service cloud.firestore {
       return !(field in data) || isValidString(data[field], minLen, maxLen);
     }
 
+    // Validate optional HTTP/HTTPS URL (allows empty string)
+    function isValidOptionalProjectUrl(data, field, maxLen) {
+      return !(field in data) ||
+        (data[field] is string &&
+         data[field].size() <= maxLen &&
+         (data[field].size() == 0 || data[field].matches("^https?://.+")));
+    }
+
     // Validate email format and RFC length bound
     function isValidEmail(email) {
       return email is string &&
@@ -124,11 +183,12 @@ service cloud.firestore {
         email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
     }
 
-    // Validate ISO 8601 date string format (format only; length-bounded)
+    // Validate ISO 8601 date or datetime string format (format only; length-bounded)
     function isValidDateString(dateStr) {
       return dateStr is string &&
-        dateStr.size() <= 40 &&
-        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?$");
+        dateStr.size() >= 1 &&
+        dateStr.size() <= 60 &&
+        dateStr.matches("^\\d{4}-\\d{2}-\\d{2}(T\\d{2}:\\d{2}:\\d{2}(\\.\\d{1,9})?(Z|[+-]\\d{2}:\\d{2})?)?$");
     }
 
     // Validate timestamp (bounded against far-future spoofing) or ISO 8601 string
@@ -152,6 +212,21 @@ service cloud.firestore {
            isValidString(items[items.size() - 1], 1, maxItemLen)));
     }
 
+    // Validate a passport credential entry (string certId or bounded summary map)
+    function isValidCredentialEntry(entry) {
+      return isValidString(entry, 1, 128) ||
+        (entry is map && entry.size() <= 20);
+    }
+
+    // Validate passport credentials list (max 100 items, boundary element checks)
+    function isValidCredentialsList(items) {
+      return items is list &&
+        items.size() <= 100 &&
+        (items.size() == 0 ||
+          (isValidCredentialEntry(items[0]) &&
+           isValidCredentialEntry(items[items.size() - 1])));
+    }
+
     // Validate safe certificate identifier format
     function isValidCertId(certId) {
       return certId is string &&
@@ -172,6 +247,7 @@ service cloud.firestore {
           'designation',
           'branch',
           'year',
+          'targetRole',
           'selectedCourses',
           'completedResources',
           'onboardingComplete',
@@ -185,6 +261,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'designation', 1, 60) &&
         isValidOptionalString(data, 'branch', 1, 80) &&
         isValidOptionalString(data, 'year', 1, 60) &&
+        isValidOptionalString(data, 'targetRole', 1, 100) &&
         (!('selectedCourses' in data) || isValidStringList(data.selectedCourses, 0, 100, 100)) &&
         (!('completedResources' in data) || (data.completedResources is map && data.completedResources.size() <= 500)) &&
         (!('onboardingComplete' in data) || data.onboardingComplete is bool) &&
@@ -197,13 +274,23 @@ service cloud.firestore {
           'certId',
           'uid',
           'name',
+          'progress',
+          'studentName',
+          'courseId',
+          'courseTitle',
+          'title',
+          'courses',
           'designation',
           'branch',
           'year',
-          'courses',
-          'title',
+          'score',
+          'total',
+          'durationSec',
+          'tabStrikes',
+          'projectUrl',
+          'signature',
+          'issuedAt',
           'completedAt',
-          'progress',
           'date',
           'dateIso',
           'issueYear',
@@ -213,12 +300,6 @@ service cloud.firestore {
           'certId',
           'uid',
           'name',
-          'designation',
-          'branch',
-          'year',
-          'courses',
-          'title',
-          'completedAt',
           'progress'
         ]) &&
         isValidCertId(certId) &&
@@ -228,19 +309,73 @@ service cloud.firestore {
         data.uid == request.auth.uid &&
         data.uid.size() >= 1 &&
         data.uid.size() <= 128 &&
-        isValidString(data.name, 1, 100) &&
-        isValidString(data.designation, 1, 60) &&
-        isValidString(data.branch, 1, 80) &&
-        isValidString(data.year, 1, 60) &&
-        isValidStringList(data.courses, 1, 50, 150) &&
-        isValidString(data.title, 1, 160) &&
-        isValidDateValue(data.completedAt) &&
+        isValidString(data.name, 1, 120) &&
         data.progress is number &&
         data.progress == 100 &&
-        isValidOptionalString(data, 'date', 1, 40) &&
+        isValidOptionalString(data, 'studentName', 1, 120) &&
+        isValidOptionalString(data, 'courseId', 1, 80) &&
+        isValidOptionalString(data, 'courseTitle', 1, 180) &&
+        isValidOptionalString(data, 'title', 1, 180) &&
+        (!('courses' in data) || isValidStringList(data.courses, 0, 50, 150)) &&
+        isValidOptionalString(data, 'designation', 1, 80) &&
+        isValidOptionalString(data, 'branch', 1, 100) &&
+        isValidOptionalString(data, 'year', 1, 80) &&
+        (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100)) &&
+        (!('total' in data) || (data.total is number && data.total >= 1 && data.total <= 100)) &&
+        (!('durationSec' in data) || (data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 7200)) &&
+        (!('tabStrikes' in data) || (data.tabStrikes is number && data.tabStrikes >= 0 && data.tabStrikes <= 2)) &&
+        isValidOptionalProjectUrl(data, 'projectUrl', 500) &&
+        isValidOptionalString(data, 'signature', 1, 128) &&
+        isValidOptionalDateValue(data, 'issuedAt') &&
+        isValidOptionalDateValue(data, 'completedAt') &&
+        isValidOptionalString(data, 'date', 1, 60) &&
         (!('dateIso' in data) || isValidDateString(data.dateIso)) &&
         (!('issueYear' in data) || (data.issueYear is int && data.issueYear >= 2020 && data.issueYear <= 2100)) &&
         (!('issueMonth' in data) || (data.issueMonth is int && data.issueMonth >= 1 && data.issueMonth <= 12));
+    }
+
+    function isValidPassport(data, uid) {
+      return hasOnlyAllowedFields([
+          'uid',
+          'name',
+          'branch',
+          'year',
+          'designation',
+          'targetRole',
+          'readinessPct',
+          'credentials',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields(['uid']) &&
+        data.uid is string &&
+        data.uid == uid &&
+        data.uid == request.auth.uid &&
+        data.uid.size() >= 1 &&
+        data.uid.size() <= 128 &&
+        isValidOptionalString(data, 'name', 1, 120) &&
+        isValidOptionalString(data, 'branch', 1, 100) &&
+        isValidOptionalString(data, 'year', 1, 80) &&
+        isValidOptionalString(data, 'designation', 1, 80) &&
+        isValidOptionalString(data, 'targetRole', 1, 100) &&
+        (!('readinessPct' in data) || (data.readinessPct is number && data.readinessPct >= 0 && data.readinessPct <= 100)) &&
+        (!('credentials' in data) || isValidCredentialsList(data.credentials)) &&
+        isValidOptionalDateValue(data, 'updatedAt');
+    }
+
+    function isValidExamCooldown(data) {
+      return hasOnlyAllowedFields([
+          'unlockAt',
+          'courseId',
+          'reason',
+          'updatedAt'
+        ]) &&
+        hasRequiredFields(['unlockAt']) &&
+        data.unlockAt is number &&
+        data.unlockAt > 0 &&
+        data.unlockAt <= 4102444800000 &&
+        isValidOptionalString(data, 'courseId', 1, 80) &&
+        isValidOptionalString(data, 'reason', 1, 200) &&
+        isValidOptionalDateValue(data, 'updatedAt');
     }
 
     // ===============================================================
@@ -266,10 +401,10 @@ service cloud.firestore {
       allow delete: if false;
     }
 
-    // Publicly verifiable, immutable completion certificates
-    // NOTE: `allow read: if true;` is explicitly configured so recruiters and
-    // friends can verify ?verify=<certId> links without logging in. Only
-    // non-PII credential fields are permitted in this collection.
+    // Publicly verifiable, immutable completion & proctored certificates
+    // NOTE: `allow read: if true;` is explicitly configured for ?verify=<certId>
+    // links and the Vercel REST API verifier. Only non-PII credential fields
+    // are permitted in this collection.
     match /certificates/{certId} {
       allow read: if true;
 
@@ -280,6 +415,37 @@ service cloud.firestore {
 
       // Issued certificates are permanent immutable records
       allow update, delete: if false;
+    }
+
+    // Public Skill Passports (non-PII career readiness & earned credentials)
+    // NOTE: `allow read: if true;` is explicitly configured for ?passport=<uid>
+    // links and Vercel OG previews. Only non-PII fields are permitted.
+    match /passports/{uid} {
+      allow read: if true;
+
+      allow create: if isOwner(uid) &&
+        isValidPassport(request.resource.data, uid);
+
+      allow update: if isOwner(uid) &&
+        isValidPassport(request.resource.data, uid) &&
+        areImmutableFieldsUnchanged(['uid']);
+
+      allow delete: if isOwner(uid);
+    }
+
+    // Per-user, per-course 24-hour proctored exam cooldown records
+    match /examCooldowns/{docId} {
+      allow read: if isExamCooldownOwner(docId);
+
+      allow create: if isExamCooldownOwner(docId) &&
+        isValidExamCooldown(request.resource.data);
+
+      allow update: if isExamCooldownOwner(docId) &&
+        isValidExamCooldown(request.resource.data) &&
+        (!('unlockAt' in resource.data) ||
+         request.resource.data.unlockAt >= resource.data.unlockAt);
+
+      allow delete: if isExamCooldownOwner(docId);
     }
 
     // Default deny fallback for all other collections and paths

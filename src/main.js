@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-7';
+} from './courseCatalog.js?v=20261219-8';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -59,33 +59,72 @@ import {
   saveUserProfilePatch,
   arrayToCompletedMap,
   signOutAccount,
-  saveCertificateToFirestore,
-  fetchCertificateFromFirestore,
+  startProctoredExam,
+  submitProctoredExam,
+  verifyCertificateCrypto,
+  saveSignedCertificateToFirestore,
+  fetchUserCertificates,
+  fetchExamCooldown,
+  setExamCooldown,
+  upsertUserPassport,
+  fetchUserPassport,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-7';
+} from './authService.js?v=20261219-8';
 import {
-  configureCertificateAdapter,
-  getOrCreateCertificateRecord,
-  decodeVerificationToken,
-  findStoredCertificateById,
   buildVerificationUrl,
   buildCertificatePostCaption,
-  buildLinkedInPostUrl,
+  buildLinkedInShareOffsiteUrl,
+  buildVercelShareUrl,
   buildLinkedInProfileCertUrl,
   downloadCertificatePng,
   renderCertificateCanvas,
-} from './certificate.js?v=20261219-7';
-
-// Wire Firestore public certificates writer into certificate.js
-configureCertificateAdapter({
-  save: (record) => saveCertificateToFirestore(record),
-});
+} from './certificate.js?v=20261219-8';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
   { id: 'fresher', label: 'Newly Graduated / Fresher' },
 ];
+
+const TARGET_ROLES = {
+  cse: [
+    { role: 'Full-Stack Software Engineer', courses: ['data-structures', 'fullstack-web', 'dbms-sql', 'os-cn'] },
+    { role: 'AI / ML Engineer', courses: ['python-core', 'data-structures', 'ai-ml-systems', 'dbms-sql'] },
+    { role: 'Backend / Systems Engineer', courses: ['cpp-stl', 'data-structures', 'dbms-sql', 'os-cn'] },
+    { role: 'Cloud / DevOps Engineer', courses: ['python-core', 'os-cn', 'cybersecurity', 'cloud-devops-placement'] },
+  ],
+  it: [
+    { role: 'Web Application Developer', courses: ['fullstack-web', 'dbms-sql', 'java-oop', 'ui-ux-design'] },
+    { role: 'Cloud & Security Analyst', courses: ['os-cn', 'cybersecurity', 'cloud-devops-placement', 'dbms-sql'] },
+    { role: 'Software Development Engineer', courses: ['data-structures', 'java-oop', 'dbms-sql', 'os-cn'] },
+  ],
+  aids: [
+    { role: 'Machine Learning Engineer', courses: ['python-core', 'ai-ml-systems', 'data-structures', 'dbms-sql'] },
+    { role: 'Data Analyst / BI Specialist', courses: ['python-core', 'dbms-sql', 'product-finance-analytics', 'ai-ml-systems'] },
+    { role: 'Applied AI Developer', courses: ['python-core', 'fullstack-web', 'ai-ml-systems', 'cloud-devops-placement'] },
+  ],
+  ece: [
+    { role: 'Embedded Firmware Engineer', courses: ['c-programming', 'embedded-vlsi', 'os-cn'] },
+    { role: 'VLSI / Hardware Systems Engineer', courses: ['c-programming', 'cpp-stl', 'embedded-vlsi'] },
+    { role: 'IoT & Edge AI Developer', courses: ['python-core', 'embedded-vlsi', 'ai-ml-systems'] },
+  ],
+  eee: [
+    { role: 'EV & Power Electronics Engineer', courses: ['c-programming', 'embedded-vlsi', 'cad-ev-mech'] },
+    { role: 'Automation & Robotics Engineer', courses: ['python-core', 'embedded-vlsi', 'cad-ev-mech'] },
+  ],
+  mech: [
+    { role: 'CAD / Product Design Engineer', courses: ['cad-ev-mech', 'c-programming', 'python-core'] },
+    { role: 'EV & Robotics Systems Engineer', courses: ['cad-ev-mech', 'embedded-vlsi', 'python-core'] },
+  ],
+  civil: [
+    { role: 'Structural & BIM Engineer', courses: ['civil-bim', 'product-finance-analytics'] },
+    { role: 'Construction Project Manager', courses: ['civil-bim', 'product-finance-analytics', 'ui-ux-design'] },
+  ],
+  biz: [
+    { role: 'Business / Data Analyst', courses: ['product-finance-analytics', 'dbms-sql', 'python-core'] },
+    { role: 'Product Manager', courses: ['product-finance-analytics', 'ui-ux-design', 'dbms-sql'] },
+  ],
+};
 
 function readVerifyTokenFromUrl() {
   try {
@@ -96,13 +135,28 @@ function readVerifyTokenFromUrl() {
   }
 }
 
+function readPassportUidFromUrl() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    return params.get('passport') || '';
+  } catch {
+    return '';
+  }
+}
+
 const state = {
   view: 'home', // 'home' | 'catalog' | 'huddle' | 'about'
   verifyToken: readVerifyTokenFromUrl(),
   verifyLoading: false,
-  verifyRecord: null,
-  certificateModal: null, // { payload, token, verificationUrl, caption, linkedInPostUrl, linkedInProfileUrl }
+  verifyResult: null, // { valid, tampered, notFound, certificate, error }
+  passportUid: readPassportUidFromUrl(),
+  passportLoading: false,
+  passportData: null,
+  certificateModal: null, // { payload, verificationUrl, shareUrl, caption, linkedInShareOffsiteUrl, linkedInProfileUrl }
   videoModal: null, // { courseId, videoId }
+  userCertificates: {}, // courseId -> signed certificateRecord from Firestore
+  examCooldowns: {}, // courseId -> unlockAt timestamp ms
+  examModal: null, // { courseId, courseTitle, examToken, startedAt, expiresAt, questions, currentIdx, answers, tabStrikes, warningBanner, projectUrl, submitting, error, result }
   user: null,
   authReady: !isFirebaseConfigured(),
   mobileMenuOpen: false,
@@ -179,6 +233,11 @@ const icons = {
   download: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
   copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
   play: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>`,
+  lock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>`,
+  clock: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>`,
+  shieldAlert: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>`,
+  github: `<svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2C6.477 2 2 6.484 2 12.017c0 4.425 2.865 8.18 6.839 9.504.5.092.682-.217.682-.483 0-.237-.008-.868-.013-1.703-2.782.605-3.369-1.343-3.369-1.343-.454-1.158-1.11-1.466-1.11-1.466-.908-.62.069-.608.069-.608 1.003.07 1.53 1.032 1.53 1.032.892 1.53 2.341 1.088 2.91.832.092-.647.35-1.088.636-1.338-2.22-.253-4.555-1.113-4.555-4.951 0-1.093.39-1.988 1.029-2.688-.103-.253-.446-1.272.098-2.65 0 0 .84-.27 2.75 1.026A9.564 9.564 0 0 1 12 6.844c.85.004 1.705.115 2.504.337 1.909-1.296 2.747-1.027 2.747-1.027.546 1.379.202 2.398.1 2.651.64.7 1.028 1.595 1.028 2.688 0 3.848-2.339 4.695-4.566 4.943.359.309.678.92.678 1.855 0 1.338-.012 2.419-.012 2.747 0 .268.18.58.688.482A10.019 10.019 0 0 0 22 12.017C22 6.484 17.522 2 12 2z"/></svg>`,
+  share: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><line x1="8.59" y1="13.51" x2="15.42" y2="17.49"/><line x1="15.41" y1="6.51" x2="8.59" y2="10.49"/></svg>`,
   home: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>`,
   book: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
   layers: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
@@ -485,63 +544,458 @@ function getCertificateProfile() {
   };
 }
 
-function openCertificateModal(options = {}) {
-  const { courseId = null } = options;
+function formatDurationMMSS(totalSec) {
+  const sec = Math.max(0, Math.floor(Number(totalSec) || 0));
+  const m = Math.floor(sec / 60);
+  const s = sec % 60;
+  return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function formatCooldownHHMMSS(msRemaining) {
+  const totalSec = Math.max(0, Math.ceil(Number(msRemaining) / 1000));
+  const h = Math.floor(totalSec / 3600);
+  const m = Math.floor((totalSec % 3600) / 60);
+  const s = totalSec % 60;
+  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+}
+
+function getVerifiedCertForCourse(courseId) {
+  return state.userCertificates?.[courseId] || null;
+}
+
+function getAllVerifiedCerts() {
+  return Object.values(state.userCertificates || {}).filter(Boolean);
+}
+
+function getCourseCooldownUnlockAt(courseId) {
+  const ts = Number(state.examCooldowns?.[courseId] || 0);
+  return ts > Date.now() ? ts : 0;
+}
+
+function isCourseOnCooldown(courseId) {
+  return getCourseCooldownUnlockAt(courseId) > Date.now();
+}
+
+function getRoleReadiness() {
+  const branchId = normalizeBranchId(state.user?.branch) || 'cse';
+  const roles = TARGET_ROLES[branchId] || TARGET_ROLES.cse;
+  const savedRoleName = state.user?.targetRole || '';
+  const activeRole = roles.find((r) => r.role === savedRoleName) || roles[0];
+  const required = activeRole?.courses || [];
+  const passedIds = required.filter((cid) => Boolean(getVerifiedCertForCourse(cid)));
+  const readinessPct = required.length ? Math.round((passedIds.length / required.length) * 100) : 0;
+  const nextCourseId = required.find((cid) => !passedIds.includes(cid)) || null;
+  const nextCourse = nextCourseId ? COURSES.find((c) => c.id === nextCourseId) || null : null;
+  return { roles, activeRole, required, passedIds, readinessPct, nextCourse };
+}
+
+function buildPassportPayload() {
   const profile = getCertificateProfile();
-  let scopeKey = 'track';
-  let trackTitle = 'Full Career Track';
-  let courses = [];
-
-  if (courseId) {
-    const course = COURSES.find((c) => c.id === courseId);
-    if (!course) return;
-    scopeKey = `course-${course.id}`;
-    trackTitle = course.title;
-    courses = [course.title];
-  } else {
-    const selectedCourses = COURSES.filter((c) => getSelectedCourseIds().includes(c.id));
-    const completedCourses = getCompletedCoursesList();
-    const list = selectedCourses.length && isFullSelectedTrackComplete() ? selectedCourses : completedCourses;
-    if (!list.length) {
-      showToast('Complete at least one course to unlock your certificate!');
-      return;
-    }
-    scopeKey = `track-${list.map((c) => c.id).sort().join('_')}`;
-    trackTitle =
-      list.length === 1
-        ? list[0].title
-        : `${profile.branchLabel.split('(')[0].trim()} Mastery Track`;
-    courses = list.map((c) => c.title);
-  }
-
-  const { payload, token, verificationUrl } = getOrCreateCertificateRecord({
-    ownerKey: state.user?.uid || profile.ownerKey,
-    uid: state.user?.uid || null,
-    scopeKey,
+  const { activeRole, readinessPct } = getRoleReadiness();
+  const certs = getAllVerifiedCerts().map((c) => ({
+    certId: c.certId,
+    courseId: c.courseId,
+    courseTitle: c.courseTitle || c.title,
+    score: Number(c.score || 0),
+    total: Number(c.total || 10),
+    durationSec: Number(c.durationSec || 0),
+    tabStrikes: Number(c.tabStrikes || 0),
+    projectUrl: String(c.projectUrl || ''),
+    date: String(c.date || ''),
+    issuedAt: String(c.issuedAt || ''),
+  }));
+  return {
     name: profile.name,
-    designationLabel: profile.designationLabel,
-    branchLabel: profile.branchLabel,
-    yearLabel: profile.yearLabel,
-    trackTitle,
-    courses,
-    progress: 100,
-    preferCertIdUrl: Boolean(state.user && isFirebaseConfigured()),
-  });
+    branch: profile.branchLabel,
+    year: profile.yearLabel,
+    designation: profile.designationLabel,
+    targetRole: activeRole?.role || '',
+    readinessPct,
+    credentials: certs,
+  };
+}
 
-  const caption = buildCertificatePostCaption(payload, verificationUrl);
-  const linkedInPostUrl = buildLinkedInPostUrl(caption);
-  const linkedInProfileUrl = buildLinkedInProfileCertUrl({ payload, verificationUrl });
+async function syncUserPassportToFirestore() {
+  if (!state.user?.uid) return;
+  try {
+    await upsertUserPassport(state.user.uid, buildPassportPayload());
+  } catch (err) {
+    console.error('Passport sync error:', err);
+  }
+}
+
+async function loadUserCredentialsAndCooldowns(uid) {
+  if (!uid) return;
+  try {
+    const certs = await fetchUserCertificates(uid);
+    const certMap = {};
+    certs.forEach((c) => {
+      if (!c?.courseId) return;
+      const existing = certMap[c.courseId];
+      if (!existing || Number(c.score || 0) >= Number(existing.score || 0)) {
+        certMap[c.courseId] = c;
+      }
+    });
+    state.userCertificates = certMap;
+
+    const candidates = COURSES.filter((c) => {
+      const p = getCourseProgress(c);
+      return (p.total > 0 && p.done === p.total) || getSelectedCourseIds().includes(c.id);
+    });
+    const cooldownMap = { ...state.examCooldowns };
+    await Promise.all(
+      candidates.map(async (c) => {
+        const cd = await fetchExamCooldown(uid, c.id);
+        if (cd?.unlockAt && Number(cd.unlockAt) > Date.now()) {
+          cooldownMap[c.id] = Number(cd.unlockAt);
+        } else {
+          delete cooldownMap[c.id];
+        }
+      })
+    );
+    state.examCooldowns = cooldownMap;
+    render();
+  } catch (err) {
+    console.error('Failed loading user credentials/cooldowns:', err);
+  }
+}
+
+function buildProctoredPostCaption(payload, verificationUrl) {
+  const courseName = payload.courseTitle || payload.title || 'Grad Guide Course';
+  const scoreLine = Number.isFinite(Number(payload.score))
+    ? `\nProctored Score: ${payload.score}/${payload.total || 10} · ${payload.tabStrikes || 0} Tab Violations`
+    : '';
+  const projLine = payload.projectUrl ? `\nProject: ${payload.projectUrl}` : '';
+  return `Proud to earn my Verified Credential in "${courseName}" on Grad Guide! 🎓${scoreLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify this signed credential:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #CareerGrowth`;
+}
+
+function openSignedCertificateModal(record) {
+  if (!record || !record.certId) {
+    showToast('Pass the proctored assessment (≥ 8/10) to unlock your Official Certificate.');
+    return;
+  }
+  const verificationUrl = buildVerificationUrl(record.certId);
+  const shareUrl = buildVercelShareUrl(record.certId);
+  const caption = buildProctoredPostCaption(record, verificationUrl);
+  const linkedInShareOffsiteUrl = buildLinkedInShareOffsiteUrl(shareUrl);
+  const linkedInProfileUrl = buildLinkedInProfileCertUrl({ payload: record, verificationUrl });
 
   state.certificateModal = {
-    payload,
-    token,
+    payload: record,
     verificationUrl,
+    shareUrl,
     caption,
-    linkedInPostUrl,
+    linkedInShareOffsiteUrl,
     linkedInProfileUrl,
   };
   state.userMenuOpen = false;
   render();
+}
+
+function openCertificateModal(options = {}) {
+  const { courseId = null } = options;
+  if (courseId) {
+    const cert = getVerifiedCertForCourse(courseId);
+    if (!cert) {
+      showToast('Complete 100% study progress and pass the proctored exam (≥ 8/10) to unlock your certificate.');
+      return;
+    }
+    openSignedCertificateModal(cert);
+    return;
+  }
+  const all = getAllVerifiedCerts();
+  if (!all.length) {
+    showToast('Pass a proctored assessment (≥ 8/10) to unlock your Official Grad Guide Certificate!');
+    return;
+  }
+  const latest = all.sort((a, b) => String(b.issuedAt || '').localeCompare(String(a.issuedAt || '')))[0];
+  openSignedCertificateModal(latest);
+}
+
+let examTimerInterval = null;
+let lastStrikeTimestamp = 0;
+
+function onExamVisibilityOrBlur() {
+  if (!state.examModal || state.examModal.result || state.examModal.submitting) return;
+  const now = Date.now();
+  // Debounce so switching tab/window doesn't double-count blur + visibilitychange
+  if (now - lastStrikeTimestamp < 1200) return;
+  lastStrikeTimestamp = now;
+
+  state.examModal.tabStrikes += 1;
+  if (state.examModal.tabStrikes === 1) {
+    state.examModal.warningBanner =
+      'Warning 1/2: Switching tabs again terminates this exam and triggers a 24-hour cooldown.';
+    showToast('Warning 1/2: Do not switch tabs or windows during the exam!');
+    render();
+  } else if (state.examModal.tabStrikes >= 2) {
+    finalizeProctoredExam({ forceReason: 'TAB_VIOLATION' });
+  }
+}
+
+function handleVisibilityChange() {
+  if (document.hidden) {
+    onExamVisibilityOrBlur();
+  }
+}
+
+function handleWindowBlur() {
+  onExamVisibilityOrBlur();
+}
+
+function attachExamAntiCheatListeners() {
+  detachExamAntiCheatListeners();
+  lastStrikeTimestamp = 0;
+  document.addEventListener('visibilitychange', handleVisibilityChange);
+  window.addEventListener('blur', handleWindowBlur);
+  if (examTimerInterval) clearInterval(examTimerInterval);
+  examTimerInterval = setInterval(() => {
+    if (!state.examModal || state.examModal.result || state.examModal.submitting) return;
+    const remSec = Math.max(0, Math.ceil((state.examModal.expiresAt - Date.now()) / 1000));
+    const el = document.getElementById('exam-timer');
+    if (el) {
+      el.textContent = formatDurationMMSS(remSec);
+      el.classList.toggle('is-urgent', remSec <= 60);
+    }
+    if (remSec <= 0) {
+      finalizeProctoredExam({ forceReason: 'TIME_EXPIRED' });
+    }
+  }, 1000);
+}
+
+function detachExamAntiCheatListeners() {
+  document.removeEventListener('visibilitychange', handleVisibilityChange);
+  window.removeEventListener('blur', handleWindowBlur);
+  if (examTimerInterval) {
+    clearInterval(examTimerInterval);
+    examTimerInterval = null;
+  }
+}
+
+async function openCourseExamModal(courseId) {
+  if (!state.user) {
+    openAuthModal('login');
+    return;
+  }
+  const course = COURSES.find((c) => c.id === courseId);
+  if (!course) return;
+  const prog = getCourseProgress(course);
+  if (prog.pct < 100) {
+    showToast('Complete 100% of Personal Study Progress for this course first.');
+    return;
+  }
+  const cdUnlock = getCourseCooldownUnlockAt(courseId);
+  if (cdUnlock > Date.now()) {
+    showToast(`Retry locked. Available in ${formatCooldownHHMMSS(cdUnlock - Date.now())}.`);
+    return;
+  }
+  const existingCert = getVerifiedCertForCourse(courseId);
+  if (existingCert) {
+    openSignedCertificateModal(existingCert);
+    return;
+  }
+
+  try {
+    showToast('Starting proctored assessment…');
+    const data = await startProctoredExam({ uid: state.user.uid, courseId });
+    state.examModal = {
+      courseId,
+      courseTitle: course.title,
+      examToken: data.examToken,
+      startedAt: data.startedAt,
+      expiresAt: data.expiresAt,
+      questions: data.questions || [],
+      currentIdx: 0,
+      answers: {},
+      tabStrikes: 0,
+      warningBanner: '',
+      projectUrl: '',
+      submitting: false,
+      error: '',
+      result: null,
+    };
+    render();
+    attachExamAntiCheatListeners();
+  } catch (err) {
+    showToast(err?.message || 'Unable to start verified assessment.');
+  }
+}
+
+async function finalizeProctoredExam({ forceReason = null } = {}) {
+  const modal = state.examModal;
+  if (!modal || modal.submitting || modal.result) return;
+
+  modal.submitting = true;
+  modal.error = '';
+  if (forceReason === 'TAB_VIOLATION' || forceReason === 'TIME_EXPIRED') {
+    detachExamAntiCheatListeners();
+  }
+  render();
+
+  const profile = getCertificateProfile();
+  const payload = {
+    examToken: modal.examToken,
+    studentName: profile.name,
+    designation: profile.designationLabel,
+    branch: profile.branchLabel,
+    year: profile.yearLabel,
+    courseTitle: modal.courseTitle,
+    answers: modal.answers,
+    tabStrikes: forceReason === 'TAB_VIOLATION' ? Math.max(2, modal.tabStrikes) : modal.tabStrikes,
+    projectUrl: forceReason ? '' : (modal.projectUrl || '').trim(),
+  };
+
+  try {
+    const res = await submitProctoredExam(payload);
+
+    if (res.reason === 'INVALID_REPO') {
+      modal.submitting = false;
+      modal.error = res.error || 'Invalid GitHub repository URL. Fix or clear it and submit again.';
+      render();
+      return;
+    }
+
+    if (res.passed && res.certificateRecord) {
+      detachExamAntiCheatListeners();
+      const record = res.certificateRecord;
+      await saveSignedCertificateToFirestore(record);
+      state.userCertificates = {
+        ...state.userCertificates,
+        [record.courseId]: record,
+      };
+      delete state.examCooldowns[record.courseId];
+      await syncUserPassportToFirestore();
+      state.examModal = null;
+      launchConfettiBurst();
+      showToast(`Passed ${record.score}/${record.total}! Official Certificate unlocked.`);
+      openSignedCertificateModal(record);
+      return;
+    }
+
+    // Fail / Tab Violation / Time Expired -> 24-hour cooldown
+    detachExamAntiCheatListeners();
+    const unlockAt = Date.now() + 24 * 60 * 60 * 1000;
+    const reason = forceReason || res.reason || 'BELOW_PASS_SCORE';
+    if (state.user?.uid) {
+      await setExamCooldown(state.user.uid, modal.courseId, unlockAt, reason);
+    }
+    state.examCooldowns = { ...state.examCooldowns, [modal.courseId]: unlockAt };
+    modal.submitting = false;
+    modal.result = {
+      passed: false,
+      reason,
+      score: Number(res.score ?? 0),
+      total: Number(res.total ?? 10),
+      message:
+        reason === 'TAB_VIOLATION'
+          ? 'Exam terminated due to switching tabs/windows twice. A 24-hour retry cooldown is now active.'
+          : reason === 'TIME_EXPIRED'
+          ? 'Exam time limit (08:00) expired. A 24-hour retry cooldown is now active.'
+          : res.message || `You scored ${res.score || 0}/10. Passing requires ≥ 8/10. Retry in 24 hours.`,
+      unlockAt,
+    };
+    render();
+  } catch (err) {
+    if (forceReason === 'TAB_VIOLATION' || forceReason === 'TIME_EXPIRED') {
+      detachExamAntiCheatListeners();
+      const unlockAt = Date.now() + 24 * 60 * 60 * 1000;
+      if (state.user?.uid) {
+        setExamCooldown(state.user.uid, modal.courseId, unlockAt, forceReason).catch(() => {});
+      }
+      state.examCooldowns = { ...state.examCooldowns, [modal.courseId]: unlockAt };
+      modal.submitting = false;
+      modal.result = {
+        passed: false,
+        reason: forceReason,
+        score: 0,
+        total: 10,
+        message:
+          forceReason === 'TAB_VIOLATION'
+            ? 'Exam terminated due to tab switching violation. A 24-hour retry cooldown is now active.'
+            : 'Exam time limit expired. A 24-hour retry cooldown is now active.',
+        unlockAt,
+      };
+    } else {
+      modal.submitting = false;
+      modal.error = err?.message || 'Unable to grade exam right now. Please try again.';
+    }
+    render();
+  }
+}
+
+function closeExamModal() {
+  if (state.examModal && !state.examModal.result && !state.examModal.submitting) {
+    const confirmed = window.confirm(
+      'Close the exam? Leaving now will not issue a certificate.'
+    );
+    if (!confirmed) return;
+  }
+  detachExamAntiCheatListeners();
+  closeModalSmooth('[data-backdrop="exam"]', () => {
+    state.examModal = null;
+    render();
+  });
+}
+
+function renderCourseActionButton(course, fullWidth = false) {
+  const prog = getCourseProgress(course);
+  const cert = getVerifiedCertForCourse(course.id);
+  const widthStyle = fullWidth ? 'width:100%;' : '';
+  if (cert) {
+    return `<button type="button" class="btn btn-cert btn-sm" style="${widthStyle}" data-open-course-cert="${escapeHtml(course.id)}">${icons.award} View Official Certificate</button>`;
+  }
+  if (prog.total > 0 && prog.pct === 100) {
+    const cd = getCourseCooldownUnlockAt(course.id);
+    if (cd > Date.now()) {
+      return `<button type="button" class="btn cooldown-pill btn-sm" style="${widthStyle}" data-cooldown-course="${escapeHtml(course.id)}" disabled>${icons.lock} Retry in ${formatCooldownHHMMSS(cd - Date.now())}</button>`;
+    }
+    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified Assessment (10 Qs · 8 Min)</button>`;
+  }
+  return '';
+}
+
+function toggleResourceCompleted(resourceId) {
+  const prevActiveCourse = COURSES.find((c) => c.id === state.activeCourseId);
+  const prevCourseDone = prevActiveCourse ? getCourseProgress(prevActiveCourse).pct === 100 : false;
+
+  const current = new Set(getCompletedResourceIds());
+  const markingDone = !current.has(resourceId);
+  if (current.has(resourceId)) {
+    current.delete(resourceId);
+  } else {
+    current.add(resourceId);
+  }
+  const nextIds = Array.from(current);
+  if (state.user) {
+    const completedMap = arrayToCompletedMap(nextIds);
+    state.user = {
+      ...state.user,
+      completedResources: completedMap,
+      completedResourceIds: nextIds,
+    };
+    saveUserProfilePatch(state.user.uid, { completedResources: completedMap }).catch((err) => {
+      console.error('Failed to sync completedResources:', err);
+      showToast('Could not sync progress to cloud.');
+    });
+  }
+
+  const nowCourseDone = prevActiveCourse ? getCourseProgress(prevActiveCourse).pct === 100 : false;
+
+  if (markingDone && !prevCourseDone && nowCourseDone) {
+    showToast(`100% Personal Study Complete! Verified Assessment unlocked for ${prevActiveCourse.title}.`);
+    if (state.user?.uid) {
+      fetchExamCooldown(state.user.uid, prevActiveCourse.id).then((cd) => {
+        if (cd?.unlockAt && Number(cd.unlockAt) > Date.now()) {
+          state.examCooldowns = { ...state.examCooldowns, [prevActiveCourse.id]: Number(cd.unlockAt) };
+        }
+        render();
+      });
+    }
+    render();
+    return;
+  }
+
+  updateHuddleProgressDOM(resourceId);
 }
 
 function launchConfettiBurst() {
@@ -577,51 +1031,6 @@ function showInlineTooltip(anchorEl, msg) {
     tip.style.top = `${Math.max(16, rect.top - 52)}px`;
   }
   setTimeout(() => tip.remove(), 1400);
-}
-
-function toggleResourceCompleted(resourceId) {
-  const prevActiveCourse = COURSES.find((c) => c.id === state.activeCourseId);
-  const prevCourseDone = prevActiveCourse ? getCourseProgress(prevActiveCourse).pct === 100 : false;
-  const prevTrackDone = isFullSelectedTrackComplete();
-
-  const current = new Set(getCompletedResourceIds());
-  const markingDone = !current.has(resourceId);
-  if (current.has(resourceId)) {
-    current.delete(resourceId);
-  } else {
-    current.add(resourceId);
-  }
-  const nextIds = Array.from(current);
-  if (state.user) {
-    const completedMap = arrayToCompletedMap(nextIds);
-    state.user = {
-      ...state.user,
-      completedResources: completedMap,
-      completedResourceIds: nextIds,
-    };
-    saveUserProfilePatch(state.user.uid, { completedResources: completedMap }).catch((err) => {
-      console.error('Failed to sync completedResources:', err);
-      showToast('Could not sync progress to cloud.');
-    });
-  }
-
-  const nowCourseDone = prevActiveCourse ? getCourseProgress(prevActiveCourse).pct === 100 : false;
-  const nowTrackDone = isFullSelectedTrackComplete();
-
-  if (markingDone && !prevTrackDone && nowTrackDone) {
-    launchConfettiBurst();
-    showToast('100% Complete! Official Certificate Unlocked!');
-    render();
-    return;
-  }
-  if (markingDone && !prevCourseDone && nowCourseDone) {
-    launchConfettiBurst();
-    showToast(`Completed ${prevActiveCourse.title}! Certificate unlocked.`);
-    render();
-    return;
-  }
-
-  updateHuddleProgressDOM(resourceId);
 }
 
 function getAllResourcesFlattened() {
@@ -696,22 +1105,29 @@ function renderNavbar() {
                           </div>
                           ${(() => {
                             const ov = getOverallProgress();
+                            const verifiedCount = getAllVerifiedCerts().length;
                             return `
                               <div class="dropdown-progress">
                                 <div class="mini-progress-meta" style="margin-bottom:6px;">
-                                  <span>Course Progress</span>
+                                  <span>Personal Study Progress</span>
                                   <strong id="profile-progress-label">${ov.done}/${ov.total} · ${ov.pct}%</strong>
                                 </div>
                                 <div class="progress-track" style="height:7px;">
                                   <div class="progress-fill" id="profile-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
                                 </div>
+                                <div style="margin-top:8px;font-size:0.75rem;color:var(--ink-muted);display:flex;justify-content:space-between;">
+                                  <span>Verified Credentials</span>
+                                  <strong style="color:var(--indigo);">${verifiedCount}</strong>
+                                </div>
                                 <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
                                   ${
-                                    isFullSelectedTrackComplete() || getCompletedCoursesList().length > 0
-                                      ? `<button type="button" class="btn btn-primary btn-sm" style="width:100%;" data-action="open-track-certificate">${icons.award} View Certificate</button>`
+                                    verifiedCount > 0
+                                      ? `<button type="button" class="btn btn-primary btn-sm" style="width:100%;" data-action="open-track-certificate">${icons.award} View Official Certificate</button>`
                                       : ''
                                   }
-                                  ${renderLinkedInButton(null, 'btn-linkedin-full', 'profile-linkedin-btn')}
+                                  <button type="button" class="btn btn-glass btn-sm" style="width:100%;" data-action="open-my-passport">
+                                    ${icons.shieldCheck} My Skill Passport
+                                  </button>
                                 </div>
                               </div>
                             `;
@@ -819,7 +1235,7 @@ function renderCourseCard(course, idx = 0) {
 
       <div class="mini-progress-wrap">
         <div class="mini-progress-meta">
-          <span>${resources.length} huddled sources</span>
+          <span>Personal Study Progress</span>
           <span>${progress.done}/${progress.total} done (${progress.pct}%)</span>
         </div>
         <div class="progress-track">
@@ -832,12 +1248,65 @@ function renderCourseCard(course, idx = 0) {
           ${enrolled ? `${icons.check} Selected` : '+ Select Course'}
         </button>
         ${
-          progress.total > 0 && progress.pct === 100
-            ? `<button type="button" class="btn btn-cert btn-sm" data-open-course-cert="${escapeHtml(course.id)}">${icons.award} Certificate</button>`
-            : `<button type="button" class="btn btn-primary btn-sm" data-open-huddle="${escapeHtml(course.id)}">Open Huddle ${icons.arrowRight}</button>`
+          renderCourseActionButton(course) ||
+          `<button type="button" class="btn btn-primary btn-sm" data-open-huddle="${escapeHtml(course.id)}">Open Huddle ${icons.arrowRight}</button>`
         }
       </div>
     </article>
+  `;
+}
+
+function renderTargetRoleReadinessCard() {
+  if (!state.user) return '';
+  const { roles, activeRole, required, passedIds, readinessPct, nextCourse } = getRoleReadiness();
+  const passportUrl = `https://miniproject-chi-eight.vercel.app/api/share?passport=${encodeURIComponent(state.user.uid)}`;
+  const directPassportUrl = `${window.location.origin}/?passport=${encodeURIComponent(state.user.uid)}`;
+  const verifiedCount = getAllVerifiedCerts().length;
+
+  return `
+    <div class="readiness-card glass reveal-observe">
+      <div class="readiness-head">
+        <div>
+          <div class="section-eyebrow" style="margin-bottom:4px;">Career Readiness &amp; Skill Passport</div>
+          <h2 class="progress-overview-title">${escapeHtml(activeRole?.role || 'Target Role')}</h2>
+          <p class="readiness-sub">
+            ${passedIds.length}/${required.length} required proctored credentials verified · ${verifiedCount} total signed certificates
+          </p>
+        </div>
+        <div class="readiness-controls">
+          <select id="target-role-select" class="form-input form-select readiness-select" aria-label="Select target role">
+            ${roles
+              .map(
+                (r) => `<option value="${escapeHtml(r.role)}" ${r.role === activeRole?.role ? 'selected' : ''}>${escapeHtml(r.role)}</option>`
+              )
+              .join('')}
+          </select>
+          <span class="progress-pct-pill">${readinessPct}% Ready</span>
+        </div>
+      </div>
+
+      <div class="progress-track" style="height:10px;margin-top:12px;">
+        <div class="progress-fill" style="--p:${(readinessPct / 100).toFixed(4)};"></div>
+      </div>
+
+      <div class="readiness-footer">
+        <div class="readiness-next">
+          ${
+            nextCourse
+              ? `Next recommended: <button type="button" class="entry-inline-link" data-open-huddle="${escapeHtml(nextCourse.id)}">${escapeHtml(nextCourse.title)} →</button>`
+              : `<span style="color:#047857;font-weight:700;">✓ All target role credentials verified!</span>`
+          }
+        </div>
+        <div class="readiness-actions">
+          <a href="${escapeHtml(directPassportUrl)}" class="btn btn-glass btn-sm" data-action="open-my-passport">
+            ${icons.shieldCheck} View Passport
+          </a>
+          <button type="button" class="btn btn-primary btn-sm" data-action="share-passport" data-passport-share-url="${escapeHtml(passportUrl)}">
+            ${icons.share} Share Skill Passport
+          </button>
+        </div>
+      </div>
+    </div>
   `;
 }
 
@@ -845,26 +1314,27 @@ function renderOverallProgressCard() {
   const ov = getOverallProgress();
   const selectedIds = getSelectedCourseIds();
   const trackedCourses = (selectedIds.length ? COURSES.filter((c) => selectedIds.includes(c.id)) : COURSES).slice(0, 3);
-  const trackUnlocked = isFullSelectedTrackComplete();
-  const completedCount = getCompletedCoursesList().length;
+  const verifiedCerts = getAllVerifiedCerts();
 
   return `
     ${
-      trackUnlocked
+      verifiedCerts.length > 0
         ? `
           <div class="celebration-banner glass reveal-observe">
             <div class="celebration-content">
               <div class="celebration-icon">${icons.award}</div>
               <div>
-                <div class="celebration-title">All Selected Courses Completed — 100%!</div>
-                <div class="celebration-sub">Your Official Grad Guide Completion Certificate is unlocked with a live verification link &amp; QR code.</div>
+                <div class="celebration-title">${verifiedCerts.length} Verified Proctored Credential${verifiedCerts.length === 1 ? '' : 's'} Earned!</div>
+                <div class="celebration-sub">Your cryptographically signed certificate${verifiedCerts.length === 1 ? ' is' : 's are'} ready to add to LinkedIn Profile &amp; share with recruiters.</div>
               </div>
             </div>
             <div class="celebration-actions">
               <button type="button" class="btn btn-cert btn-sm" data-action="open-track-certificate">
                 ${icons.award} View Official Certificate
               </button>
-              ${renderLinkedInButton(null, '', 'celebration-linkedin-btn')}
+              <button type="button" class="btn btn-glass btn-sm" data-action="open-my-passport">
+                ${icons.shieldCheck} Skill Passport
+              </button>
             </div>
           </div>
         `
@@ -874,21 +1344,23 @@ function renderOverallProgressCard() {
       <div class="progress-overview-main">
         <div class="progress-overview-head">
           <div>
-            <div class="section-eyebrow" style="margin-bottom:4px;">${escapeHtml(ov.scopeLabel)}</div>
-            <h2 class="progress-overview-title">Your Course Progress</h2>
+            <div class="section-eyebrow" style="margin-bottom:4px;">${escapeHtml(ov.scopeLabel)} · Personal Study Progress</div>
+            <h2 class="progress-overview-title">Your Personal Study Progress</h2>
           </div>
           <div class="progress-overview-right">
             <span class="progress-pct-pill" id="overall-progress-label">${ov.done}/${ov.total} · ${ov.pct}%</span>
             ${
-              trackUnlocked || completedCount > 0
+              verifiedCerts.length > 0
                 ? `<button type="button" class="btn btn-cert btn-sm" data-action="open-track-certificate">${icons.award} View Certificate</button>`
                 : ''
             }
-            ${renderLinkedInButton(null, '', 'overall-linkedin-btn')}
           </div>
         </div>
         <div class="progress-track" style="height:12px;margin-top:14px;">
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
+        </div>
+        <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">
+          Complete 100% of any course's personal study resources to unlock its proctored exam (10 Qs · 8 Min · ≥ 8/10 to earn a signed certificate).
         </div>
         ${
           trackedCourses.length
@@ -916,6 +1388,7 @@ function renderOverallProgressCard() {
         }
       </div>
     </div>
+    ${renderTargetRoleReadinessCard()}
   `;
 }
 
@@ -1248,22 +1721,23 @@ function renderHuddleView() {
 
             <div class="huddle-progress-box">
               <div class="mini-progress-meta" style="margin-bottom:8px;">
-                <span>Course Progress</span>
+                <span>Personal Study Progress</span>
                 <strong id="huddle-progress-label">${progress.done}/${progress.total} · ${progress.pct}%</strong>
               </div>
               <div class="progress-track" style="height:10px;">
                 <div class="progress-fill" id="huddle-progress-bar" style="--p:${(progress.pct / 100).toFixed(4)};"></div>
               </div>
               <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
-                ${
-                  progress.total > 0 && progress.pct === 100
-                    ? `<button type="button" class="btn btn-cert btn-sm" style="width:100%;" data-open-course-cert="${escapeHtml(activeCourse.id)}">${icons.award} View Course Certificate</button>`
-                    : ''
-                }
-                ${renderLinkedInButton(activeCourse, 'btn-linkedin-full', 'huddle-linkedin-btn')}
+                ${renderCourseActionButton(activeCourse, true)}
               </div>
               <div style="font-size:0.74rem;color:var(--ink-subtle);margin-top:8px;">
-                ${state.user ? 'Progress saves automatically to your profile.' : 'Progress saved in this browser.'}
+                ${
+                  getVerifiedCertForCourse(activeCourse.id)
+                    ? 'Verified credential earned & cryptographically signed.'
+                    : progress.pct === 100
+                    ? 'Study complete! Pass the proctored exam (≥ 8/10) to earn your signed certificate.'
+                    : 'Reach 100% Personal Study Progress to unlock the Verified Assessment (10 Qs · 8 Min).'
+                }
               </div>
             </div>
           </div>
@@ -1993,16 +2467,19 @@ function renderMainContent() {
 function renderCertificateModal() {
   const cert = state.certificateModal;
   if (!cert) return '';
-  const { payload, verificationUrl, linkedInPostUrl, linkedInProfileUrl } = cert;
+  const { payload, verificationUrl, linkedInShareOffsiteUrl, linkedInProfileUrl } = cert;
+  const hasScore = Number.isFinite(Number(payload.score)) && payload.total;
 
   return `
     <div class="modal-backdrop" data-backdrop="certificate">
-      <div class="modal-card glass-strong cert-modal" role="dialog" aria-modal="true" aria-label="Official Grad Guide Completion Certificate">
+      <div class="modal-card glass-strong cert-modal" role="dialog" aria-modal="true" aria-label="Official Grad Guide Verified Credential">
         <div class="cert-modal-head">
           <div>
-            <span class="badge badge-free" style="margin-bottom:6px;">${icons.award} Verified Credential · 100% Complete</span>
+            <span class="badge badge-free" style="margin-bottom:6px;">
+              ${icons.shieldCheck} ${hasScore ? `Proctored Exam · ${payload.score}/${payload.total} · ${payload.tabStrikes || 0} Violations · Signed` : 'Verified Signed Credential'}
+            </span>
             <h2 style="font-family:var(--font-display);font-size:1.38rem;font-weight:700;letter-spacing:-0.02em;">
-              Official Completion Certificate
+              ${escapeHtml(payload.courseTitle || payload.title || 'Official Completion Certificate')}
             </h2>
           </div>
           <button type="button" class="auth-close-btn" style="position:static;" data-action="close-certificate" aria-label="Close certificate modal">${icons.close}</button>
@@ -2015,33 +2492,186 @@ function renderCertificateModal() {
         <div class="cert-meta-strip">
           <div><strong>Credential ID:</strong> <code>${escapeHtml(payload.certId)}</code></div>
           <div><strong>Issued:</strong> ${escapeHtml(payload.date)}</div>
+          ${
+            payload.projectUrl
+              ? `<a href="${escapeHtml(payload.projectUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link">${icons.github} Verified Project Repo ↗</a>`
+              : ''
+          }
           <a href="${escapeHtml(verificationUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link">Open Public Verify Page ↗</a>
         </div>
 
         <div class="cert-actions-grid">
-          <button type="button" class="btn btn-primary" data-action="download-certificate">
-            ${icons.download} Download Certificate (PNG)
-          </button>
-          <a
-            href="${escapeHtml(linkedInPostUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
-            class="btn-linkedin cert-action-li"
-            id="cert-post-linkedin-btn"
-          >
-            ${icons.linkedin} Post on LinkedIn
-          </a>
           <a
             href="${escapeHtml(linkedInProfileUrl)}"
             target="_blank"
             rel="noopener noreferrer"
-            class="btn btn-glass"
+            class="btn-linkedin cert-action-li"
           >
-            ${icons.award} Add to LinkedIn Profile
+            ${icons.linkedin} Add to LinkedIn Profile
           </a>
+          <a
+            href="${escapeHtml(linkedInShareOffsiteUrl)}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="btn btn-primary"
+            id="cert-post-linkedin-btn"
+          >
+            ${icons.share} Share Verified Post on LinkedIn
+          </a>
+          <button type="button" class="btn btn-glass" data-action="download-certificate">
+            ${icons.download} Download Certificate (PNG)
+          </button>
           <button type="button" class="btn btn-glass" data-action="copy-verify-link" id="copy-verify-btn">
             ${icons.copy} Copy Verification Link
           </button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderExamModal() {
+  const modal = state.examModal;
+  if (!modal) return '';
+
+  if (modal.result) {
+    const unlockMs = modal.result.unlockAt - Date.now();
+    return `
+      <div class="modal-backdrop" data-backdrop="exam">
+        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Assessment Result">
+          <div class="exam-modal-head">
+            <div>
+              <span class="badge badge-audit" style="margin-bottom:6px;">${icons.lock} Assessment Locked (24h Cooldown)</span>
+              <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+            </div>
+            <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam-result" aria-label="Close result">${icons.close}</button>
+          </div>
+          <div class="exam-result-box">
+            <div class="verify-shield-icon exam-fail-icon">${icons.shieldAlert}</div>
+            <h3 style="font-family:var(--font-display);font-size:1.28rem;margin:10px 0 6px;">
+              ${modal.result.reason === 'TAB_VIOLATION' ? 'Tab-Switch Violation Detected' : modal.result.reason === 'TIME_EXPIRED' ? 'Time Limit Expired' : `Score: ${modal.result.score}/${modal.result.total} (Need ≥ 8/10)`}
+            </h3>
+            <p style="font-size:0.9rem;color:var(--ink-muted);max-width:460px;margin:0 auto 14px;">
+              ${escapeHtml(modal.result.message)}
+            </p>
+            <div class="cooldown-banner">
+              ${icons.clock} Retry available in <strong id="exam-result-cooldown">${formatCooldownHHMMSS(unlockMs)}</strong>
+            </div>
+            <div style="margin-top:18px;">
+              <button type="button" class="btn btn-primary" data-action="close-exam-result">Return to Dashboard</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  const questions = modal.questions || [];
+  const q = questions[modal.currentIdx] || null;
+  const remSec = Math.max(0, Math.ceil((modal.expiresAt - Date.now()) / 1000));
+  const answeredCount = Object.keys(modal.answers || {}).length;
+  const isLast = modal.currentIdx >= questions.length - 1;
+
+  return `
+    <div class="modal-backdrop" data-backdrop="exam">
+      <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Proctored Verified Assessment">
+        <div class="exam-modal-head">
+          <div style="min-width:0;flex:1;">
+            <div class="exam-meta-badges">
+              <span class="badge badge-indigo">Q ${modal.currentIdx + 1}/${questions.length}</span>
+              <span class="badge ${modal.tabStrikes > 0 ? 'badge-audit' : 'badge-slate'}">Strikes: ${modal.tabStrikes}/2</span>
+              <span class="exam-timer ${remSec <= 60 ? 'is-urgent' : ''}" id="exam-timer">${formatDurationMMSS(remSec)}</span>
+            </div>
+            <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+          </div>
+          <button type="button" class="auth-close-btn" style="position:static;flex-shrink:0;" data-action="close-exam" aria-label="Close exam">${icons.close}</button>
+        </div>
+
+        ${
+          modal.warningBanner
+            ? `<div class="exam-warning-banner" role="alert">${icons.shieldAlert} <span>${escapeHtml(modal.warningBanner)}</span></div>`
+            : ''
+        }
+
+        ${
+          modal.error
+            ? `<div class="alert-banner alert-error" role="alert" style="margin-top:10px;">${escapeHtml(modal.error)}</div>`
+            : ''
+        }
+
+        ${
+          q
+            ? `
+              <div class="exam-anti-copy" id="exam-protected-area">
+                <div class="exam-question-prompt">${escapeHtml(q.prompt)}</div>
+                ${
+                  q.codeSnippet
+                    ? `<pre class="exam-code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>`
+                    : ''
+                }
+                <div class="exam-options-list">
+                  ${(q.options || [])
+                    .map((opt, idx) => {
+                      const picked = Number(modal.answers[q.id]) === idx;
+                      return `
+                        <button type="button" class="exam-option-card ${picked ? 'selected' : ''}" data-exam-pick="${idx}" data-exam-qid="${escapeHtml(q.id)}">
+                          <span class="exam-opt-letter">${String.fromCharCode(65 + idx)}</span>
+                          <span class="exam-opt-text">${escapeHtml(opt)}</span>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `
+            : ''
+        }
+
+        <div class="exam-q-dots" aria-label="Question navigator">
+          ${questions
+            .map((item, idx) => {
+              const hasAns = item.id in (modal.answers || {});
+              return `<button type="button" class="exam-q-dot ${idx === modal.currentIdx ? 'current' : ''} ${hasAns ? 'answered' : ''}" data-exam-jump="${idx}">${idx + 1}</button>`;
+            })
+            .join('')}
+        </div>
+
+        ${
+          isLast
+            ? `
+              <div class="exam-project-box">
+                <label class="form-label" for="exam-project-url">Attach GitHub Project Repo (Optional · Auto-Verified)</label>
+                <input
+                  id="exam-project-url"
+                  class="form-input"
+                  type="url"
+                  placeholder="https://github.com/username/original-project"
+                  value="${escapeHtml(modal.projectUrl || '')}"
+                />
+                <div style="font-size:0.74rem;color:var(--ink-subtle);margin-top:4px;">
+                  Must be a public, non-forked GitHub repository with code pushed.
+                </div>
+              </div>
+            `
+            : ''
+        }
+
+        <div class="exam-modal-footer">
+          <div style="font-size:0.8rem;color:var(--ink-muted);font-weight:600;">
+            ${answeredCount}/${questions.length} answered · Passing: ≥ 8/10
+          </div>
+          <div class="exam-footer-btns">
+            ${
+              modal.currentIdx > 0
+                ? `<button type="button" class="btn btn-glass btn-sm" data-action="exam-prev" ${modal.submitting ? 'disabled' : ''}>← Prev</button>`
+                : ''
+            }
+            ${
+              isLast
+                ? `<button type="button" class="btn btn-primary btn-sm" id="exam-submit-btn" data-action="exam-submit" ${modal.submitting ? 'disabled' : ''}>${modal.submitting ? 'Grading & Signing...' : 'Submit Assessment'}</button>`
+                : `<button type="button" class="btn btn-primary btn-sm" data-action="exam-next">Next →</button>`
+            }
+          </div>
         </div>
       </div>
     </div>
@@ -2053,26 +2683,58 @@ function renderVerificationPage() {
     return `
       <main class="entry-shell">
         <div class="entry-card glass-strong entry-form-card" style="text-align:center;">
-          <h1 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:8px;">Verifying Credential...</h1>
-          <p style="font-size:0.9rem;color:var(--ink-muted);">Checking Cloud Firestore record…</p>
+          <h1 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:8px;">Verifying Signature...</h1>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">Checking HMAC-SHA256 signature against Grad Guide backend…</p>
         </div>
       </main>
     `;
   }
 
-  let payload = state.verifyRecord;
-  if (!payload) {
-    payload = decodeVerificationToken(state.verifyToken) || findStoredCertificateById(state.verifyToken);
-  }
+  const vr = state.verifyResult;
+  const payload = vr?.certificate || null;
   const verificationUrl = buildVerificationUrl(state.verifyToken);
 
-  if (!payload) {
+  if (!vr || (!vr.valid && vr.tampered)) {
+    return `
+      <main class="verify-shell">
+        <div class="container">
+          <header class="verify-top-bar">
+            <div class="brand">
+              <span class="brand-mark">${icons.cap}</span>
+              <span>Grad Guide</span>
+            </div>
+            <button type="button" class="btn btn-glass btn-sm" data-action="exit-verify">
+              Explore Grad Guide ${icons.arrowRight}
+            </button>
+          </header>
+          <section class="verify-hero glass-strong">
+            <div class="verify-tampered-banner" role="alert">
+              <span class="verify-tampered-icon">${icons.shieldAlert}</span>
+              <div>
+                <div class="verify-tampered-title">Tampered or Invalid Credential</div>
+                <div class="verify-tampered-sub">
+                  ${escapeHtml(vr?.error || 'Cryptographic HMAC-SHA256 signature verification failed. This credential record cannot be trusted.')}
+                </div>
+              </div>
+            </div>
+            <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:18px;">
+              Credential ID checked: <code>${escapeHtml(state.verifyToken)}</code>
+            </p>
+            <button type="button" class="btn btn-primary" data-action="exit-verify">Return to Grad Guide ${icons.arrowRight}</button>
+          </section>
+        </div>
+      </main>
+    `;
+  }
+
+  if (!vr.valid || !payload) {
     return `
       <main class="entry-shell">
         <div class="entry-card glass-strong entry-form-card" style="text-align:center;">
-          <h1 style="font-family:var(--font-display);font-size:1.55rem;margin-bottom:10px;">Invalid Verification Link</h1>
+          <div class="verify-tampered-icon" style="margin:0 auto 14px;">${icons.shieldAlert}</div>
+          <h1 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:10px;">Credential Not Found</h1>
           <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:22px;">
-            This credential link appears incomplete or expired. Please check the full URL from the certificate or QR code.
+            ${escapeHtml(vr?.error || 'No signed Grad Guide credential matches this verification ID.')}
           </p>
           <button type="button" class="btn btn-primary" data-action="exit-verify">
             Explore Grad Guide ${icons.arrowRight}
@@ -2081,6 +2743,8 @@ function renderVerificationPage() {
       </main>
     `;
   }
+
+  const shareUrl = buildVercelShareUrl(payload.certId || state.verifyToken);
 
   return `
     <main class="verify-shell">
@@ -2099,15 +2763,15 @@ function renderVerificationPage() {
           <div class="verify-shield-badge">
             <span class="verify-shield-icon">${icons.shieldCheck}</span>
             <div>
-              <div class="verify-status-title">Verified Student Progress &amp; Certificate</div>
-              <div class="verify-status-sub">Authentic Grad Guide Digital Credential · ${escapeHtml(payload.progress || 100)}% Completed</div>
+              <div class="verify-status-title">Cryptographically Signed &amp; Verified</div>
+              <div class="verify-status-sub">HMAC-SHA256 Server Signature Validated · ${escapeHtml(payload.courseTitle || payload.title)}</div>
             </div>
           </div>
 
           <div class="verify-details-grid">
             <div class="verify-detail-card">
               <span class="verify-detail-label">Student Name</span>
-              <strong class="verify-detail-val">${escapeHtml(payload.name)}</strong>
+              <strong class="verify-detail-val">${escapeHtml(payload.studentName || payload.name)}</strong>
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Branch &amp; Year</span>
@@ -2118,17 +2782,31 @@ function renderVerificationPage() {
               <code class="verify-detail-code">${escapeHtml(payload.certId)}</code>
             </div>
             <div class="verify-detail-card">
-              <span class="verify-detail-label">Completion Date</span>
+              <span class="verify-detail-label">Issued On</span>
               <strong class="verify-detail-val">${escapeHtml(payload.date)}</strong>
             </div>
           </div>
 
-          <div class="verify-courses-box">
-            <div class="section-eyebrow" style="margin-bottom:8px;">Completed Course(s) — ${escapeHtml(payload.title)}</div>
-            <div class="chip-row">
-              ${(payload.courses && payload.courses.length ? payload.courses : [payload.title])
-                .map((c) => `<span class="badge badge-free">✓ ${escapeHtml(c)}</span>`)
-                .join('')}
+          <div class="verify-audit-grid">
+            <div class="verify-detail-card">
+              <span class="verify-detail-label">Proctored Score</span>
+              <strong class="verify-detail-val" style="color:#047857;">${escapeHtml(payload.score ?? '—')}/${escapeHtml(payload.total || 10)}</strong>
+            </div>
+            <div class="verify-detail-card">
+              <span class="verify-detail-label">Time Taken</span>
+              <strong class="verify-detail-val">${formatDurationMMSS(payload.durationSec || 0)}</strong>
+            </div>
+            <div class="verify-detail-card">
+              <span class="verify-detail-label">Tab Violations</span>
+              <strong class="verify-detail-val" style="color:#047857;">${escapeHtml(payload.tabStrikes ?? 0)}</strong>
+            </div>
+            <div class="verify-detail-card">
+              <span class="verify-detail-label">GitHub Project</span>
+              ${
+                payload.projectUrl
+                  ? `<a href="${escapeHtml(payload.projectUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link" style="font-size:0.84rem;">${icons.github} Verified Repo ↗</a>`
+                  : `<span style="font-size:0.85rem;color:var(--ink-subtle);">Not attached</span>`
+              }
             </div>
           </div>
 
@@ -2137,15 +2815,138 @@ function renderVerificationPage() {
           </div>
 
           <div class="verify-actions-row">
-            <button type="button" class="btn btn-primary" data-action="download-verify-cert">
-              ${icons.download} Download Certificate (PNG)
-            </button>
-            <button type="button" class="btn btn-glass" data-action="copy-verify-link" id="copy-verify-btn">
-              ${icons.copy} Copy Verification Link
-            </button>
             <a href="${escapeHtml(buildLinkedInProfileCertUrl({ payload, verificationUrl }))}" target="_blank" rel="noopener noreferrer" class="btn-linkedin">
               ${icons.linkedin} Add to LinkedIn Profile
             </a>
+            <a href="${escapeHtml(buildLinkedInShareOffsiteUrl(shareUrl))}" target="_blank" rel="noopener noreferrer" class="btn btn-primary">
+              ${icons.share} Share Verified Post
+            </a>
+            <button type="button" class="btn btn-glass" data-action="download-verify-cert">
+              ${icons.download} Download PNG
+            </button>
+            <button type="button" class="btn btn-glass" data-action="copy-verify-link" id="copy-verify-btn">
+              ${icons.copy} Copy Link
+            </button>
+          </div>
+        </section>
+      </div>
+    </main>
+  `;
+}
+
+function renderPassportPage() {
+  if (state.passportLoading) {
+    return `
+      <main class="entry-shell">
+        <div class="entry-card glass-strong entry-form-card" style="text-align:center;">
+          <h1 style="font-family:var(--font-display);font-size:1.4rem;margin-bottom:8px;">Loading Skill Passport...</h1>
+          <p style="font-size:0.9rem;color:var(--ink-muted);">Fetching verified credentials…</p>
+        </div>
+      </main>
+    `;
+  }
+
+  const passport = state.passportData;
+  if (!passport) {
+    return `
+      <main class="entry-shell">
+        <div class="entry-card glass-strong entry-form-card" style="text-align:center;">
+          <h1 style="font-family:var(--font-display);font-size:1.5rem;margin-bottom:10px;">Skill Passport Not Found</h1>
+          <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:22px;">
+            This student has not published any verified credentials yet.
+          </p>
+          <button type="button" class="btn btn-primary" data-action="exit-passport">
+            Explore Grad Guide ${icons.arrowRight}
+          </button>
+        </div>
+      </main>
+    `;
+  }
+
+  const creds = Array.isArray(passport.credentials) ? passport.credentials : [];
+  const shareUrl = `https://miniproject-chi-eight.vercel.app/api/share?passport=${encodeURIComponent(state.passportUid)}`;
+
+  return `
+    <main class="verify-shell passport-shell">
+      <div class="container">
+        <header class="verify-top-bar">
+          <div class="brand">
+            <span class="brand-mark">${icons.cap}</span>
+            <span>Grad Guide</span>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <a href="${escapeHtml(buildLinkedInShareOffsiteUrl(shareUrl))}" target="_blank" rel="noopener noreferrer" class="btn-linkedin">
+              ${icons.linkedin} Share Passport
+            </a>
+            <button type="button" class="btn btn-glass btn-sm" data-action="exit-passport">
+              Explore Grad Guide ${icons.arrowRight}
+            </button>
+          </div>
+        </header>
+
+        <section class="verify-hero glass-strong">
+          <div class="passport-hero-top">
+            <div class="passport-avatar">${escapeHtml((passport.name || 'S').charAt(0).toUpperCase())}</div>
+            <div style="flex:1;min-width:220px;">
+              <span class="badge badge-free" style="margin-bottom:6px;">${icons.shieldCheck} Verified Skill Passport</span>
+              <h1 style="font-family:var(--font-display);font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-0.025em;">
+                ${escapeHtml(passport.name)}
+              </h1>
+              <p style="font-size:0.92rem;color:var(--ink-muted);">
+                ${escapeHtml([passport.designation, passport.branch, passport.year].filter(Boolean).join(' · '))}
+              </p>
+            </div>
+            <div class="passport-readiness-box">
+              <div style="font-size:0.74rem;font-weight:700;text-transform:uppercase;color:var(--ink-subtle);">Target Role</div>
+              <div style="font-family:var(--font-display);font-weight:700;font-size:1.02rem;color:var(--ink);margin:2px 0 8px;">
+                ${escapeHtml(passport.targetRole || 'General Engineering')}
+              </div>
+              <div class="mini-progress-meta" style="margin-bottom:5px;">
+                <span>Role Readiness</span>
+                <strong style="color:var(--indigo);">${escapeHtml(passport.readinessPct || 0)}%</strong>
+              </div>
+              <div class="progress-track" style="height:8px;">
+                <div class="progress-fill" style="--p:${((Number(passport.readinessPct) || 0) / 100).toFixed(4)};"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top:24px;">
+            <div class="section-eyebrow" style="margin-bottom:10px;">Verified Proctored Credentials (${creds.length})</div>
+            ${
+              creds.length
+                ? `
+                  <div class="grid-2">
+                    ${creds
+                      .map(
+                        (c) => `
+                        <article class="passport-cred-card glass">
+                          <div class="card-top-row">
+                            <span class="badge badge-free">✓ ${escapeHtml(c.score)}/${escapeHtml(c.total || 10)}</span>
+                            <code style="font-size:0.78rem;color:var(--indigo);font-weight:700;">${escapeHtml(c.certId)}</code>
+                          </div>
+                          <h3 style="font-family:var(--font-display);font-size:1.08rem;margin:8px 0 4px;">
+                            ${escapeHtml(c.courseTitle)}
+                          </h3>
+                          <div style="font-size:0.8rem;color:var(--ink-muted);margin-bottom:12px;">
+                            Issued ${escapeHtml(c.date)} · ${escapeHtml(c.tabStrikes || 0)} violations · ${formatDurationMMSS(c.durationSec || 0)}
+                          </div>
+                          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                            <a href="${escapeHtml(buildVerificationUrl(c.certId))}" class="btn btn-primary btn-sm">Verify Signature ↗</a>
+                            ${
+                              c.projectUrl
+                                ? `<a href="${escapeHtml(c.projectUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">${icons.github} Project Repo ↗</a>`
+                                : ''
+                            }
+                          </div>
+                        </article>
+                      `
+                      )
+                      .join('')}
+                  </div>
+                `
+                : `<div class="empty-state glass"><p style="color:var(--ink-muted);">No verified proctored credentials published yet.</p></div>`
+            }
           </div>
         </section>
       </div>
@@ -2237,14 +3038,18 @@ function render() {
   if (state.verifyToken) {
     root.innerHTML = renderVerificationPage();
     bindEvents();
-    const payload =
-      state.verifyRecord ||
-      decodeVerificationToken(state.verifyToken) ||
-      findStoredCertificateById(state.verifyToken);
+    const payload = state.verifyResult?.valid ? state.verifyResult.certificate : null;
     const vCanvas = document.getElementById('verify-cert-canvas');
     if (payload && vCanvas) {
       renderCertificateCanvas(vCanvas, payload, buildVerificationUrl(state.verifyToken)).catch(() => {});
     }
+    renderToast();
+    return;
+  }
+
+  if (state.passportUid) {
+    root.innerHTML = renderPassportPage();
+    bindEvents();
     renderToast();
     return;
   }
@@ -2260,6 +3065,7 @@ function render() {
         ${renderMobileBottomNav()}
       </div>
       ${renderOnboardingModal()}
+      ${renderExamModal()}
       ${renderCertificateModal()}
       ${renderVideoModal()}
       ${renderSearchModal()}
@@ -2384,8 +3190,9 @@ function bindEvents() {
 
   // Generic actions
   document.querySelectorAll('[data-action]').forEach((el) => {
-    el.addEventListener('click', () => {
+    el.addEventListener('click', (e) => {
       const action = el.getAttribute('data-action');
+      if (action === 'open-my-passport') e.preventDefault();
       switch (action) {
         case 'open-track-certificate':
           openCertificateModal({ courseId: null });
@@ -2408,8 +3215,8 @@ function bindEvents() {
         }
         case 'download-verify-cert': {
           const canvas = document.getElementById('verify-cert-canvas');
-          const payload = decodeVerificationToken(state.verifyToken) || findStoredCertificateById(state.verifyToken);
-          if (downloadCertificatePng(canvas, payload?.name)) {
+          const payload = state.verifyResult?.certificate || null;
+          if (downloadCertificatePng(canvas, payload?.studentName || payload?.name)) {
             showToast('Certificate PNG downloaded!');
           }
           break;
@@ -2430,12 +3237,65 @@ function bindEvents() {
         }
         case 'exit-verify':
           state.verifyToken = '';
-          state.verifyRecord = null;
+          state.verifyResult = null;
           state.verifyLoading = false;
           try {
             window.history.replaceState({}, '', window.location.pathname);
           } catch {}
           render();
+          break;
+        case 'exit-passport':
+          state.passportUid = '';
+          state.passportData = null;
+          state.passportLoading = false;
+          try {
+            window.history.replaceState({}, '', window.location.pathname);
+          } catch {}
+          render();
+          break;
+        case 'open-my-passport':
+          if (!state.user?.uid) break;
+          state.userMenuOpen = false;
+          syncUserPassportToFirestore().catch(() => {});
+          state.passportUid = state.user.uid;
+          try {
+            window.history.replaceState({}, '', `${window.location.pathname}?passport=${encodeURIComponent(state.user.uid)}`);
+          } catch {}
+          hydratePassportRecord();
+          break;
+        case 'share-passport': {
+          const url = el.getAttribute('data-passport-share-url') || '';
+          if (url && navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(url).catch(() => {});
+          }
+          showToast('Skill Passport preview link copied!');
+          if (url) {
+            window.open(buildLinkedInShareOffsiteUrl(url), '_blank', 'noopener,noreferrer');
+          }
+          break;
+        }
+        case 'close-exam':
+          closeExamModal();
+          break;
+        case 'close-exam-result':
+          detachExamAntiCheatListeners();
+          state.examModal = null;
+          render();
+          break;
+        case 'exam-prev':
+          if (state.examModal && state.examModal.currentIdx > 0) {
+            state.examModal.currentIdx -= 1;
+            render();
+          }
+          break;
+        case 'exam-next':
+          if (state.examModal && state.examModal.currentIdx < state.examModal.questions.length - 1) {
+            state.examModal.currentIdx += 1;
+            render();
+          }
+          break;
+        case 'exam-submit':
+          finalizeProctoredExam();
           break;
         case 'open-login':
           openAuthModal('login');
@@ -2459,6 +3319,7 @@ function bindEvents() {
               state.authFormDraft.password = '';
               state.authFormDraft.confirmPassword = '';
               startProfileSubscription(user.uid);
+              loadUserCredentialsAndCooldowns(user.uid);
               state.catalogScope = 'recommended';
               state.view = 'home';
               showToast(`Welcome, ${user.name}!`);
@@ -2514,9 +3375,13 @@ function bindEvents() {
           render();
           break;
         case 'sign-out':
+          detachExamAntiCheatListeners();
           stopProfileSubscription();
           signOutAccount().catch(() => {});
           state.user = null;
+          state.userCertificates = {};
+          state.examCooldowns = {};
+          state.examModal = null;
           state.userMenuOpen = false;
           state.editingDesignation = false;
           state.entryScreen = 'landing';
@@ -2675,17 +3540,74 @@ function bindEvents() {
     });
   });
 
-  // Certificate Modal "Post on LinkedIn" button (auto-downloads PNG + copies caption + 1s tooltip)
+  // Certificate Modal "Share Verified Post on LinkedIn" (opens rich OG preview + copies caption)
   const certPostLi = document.getElementById('cert-post-linkedin-btn');
   if (certPostLi && state.certificateModal) {
     certPostLi.addEventListener('click', () => {
-      const canvas = document.getElementById('certificate-canvas');
-      downloadCertificatePng(canvas, state.certificateModal.payload.name);
       if (navigator.clipboard?.writeText) {
         navigator.clipboard.writeText(state.certificateModal.caption).catch(() => {});
       }
-      showInlineTooltip(certPostLi, 'Certificate image downloaded — attach it in the LinkedIn post window!');
-      showToast('Certificate PNG downloaded & caption copied!');
+      showInlineTooltip(certPostLi, 'Recruiter-ready caption copied — paste it into LinkedIn!');
+      showToast('Opening LinkedIn with verified preview card!');
+    });
+  }
+
+  // Start Proctored Exam buttons
+  document.querySelectorAll('[data-start-exam]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      openCourseExamModal(el.getAttribute('data-start-exam'));
+    });
+  });
+
+  // Target Role selector (live Readiness % + Firestore sync)
+  const roleSelect = document.getElementById('target-role-select');
+  if (roleSelect) {
+    roleSelect.addEventListener('change', (e) => {
+      const nextRole = e.target.value;
+      if (state.user) {
+        state.user = { ...state.user, targetRole: nextRole };
+        saveUserProfilePatch(state.user.uid, { targetRole: nextRole }).catch(() => {});
+        syncUserPassportToFirestore().catch(() => {});
+        showToast(`Target role updated: ${nextRole}`);
+        render();
+      }
+    });
+  }
+
+  // Exam option pick & question jump & anti-copy block
+  document.querySelectorAll('[data-exam-pick]').forEach((el) => {
+    el.addEventListener('click', () => {
+      if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
+      const qid = el.getAttribute('data-exam-qid');
+      const idx = Number(el.getAttribute('data-exam-pick'));
+      state.examModal.answers[qid] = idx;
+      render();
+    });
+  });
+
+  document.querySelectorAll('[data-exam-jump]').forEach((el) => {
+    el.addEventListener('click', () => {
+      if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
+      state.examModal.currentIdx = Number(el.getAttribute('data-exam-jump'));
+      render();
+    });
+  });
+
+  const examProjInput = document.getElementById('exam-project-url');
+  if (examProjInput) {
+    examProjInput.addEventListener('input', (e) => {
+      if (state.examModal) state.examModal.projectUrl = e.target.value;
+    });
+  }
+
+  const protectedArea = document.getElementById('exam-protected-area');
+  if (protectedArea) {
+    ['copy', 'cut', 'contextmenu'].forEach((evt) => {
+      protectedArea.addEventListener(evt, (e) => {
+        e.preventDefault();
+        showToast('Copying is disabled during a proctored exam.');
+      });
     });
   }
 
@@ -2746,6 +3668,7 @@ function bindEvents() {
         state.authFormDraft.password = '';
         state.editingDesignation = false;
         startProfileSubscription(user.uid);
+        loadUserCredentialsAndCooldowns(user.uid);
         state.catalogScope = user.onboardingComplete ? 'recommended' : 'all';
         state.view = 'home';
         showToast(`Welcome back, ${user.name}!`);
@@ -2908,6 +3831,7 @@ function bindEvents() {
         state.otpInput = '';
         stopOtpCooldown();
         startProfileSubscription(user.uid);
+        loadUserCredentialsAndCooldowns(user.uid);
         state.catalogScope = 'recommended';
         state.view = 'home';
         const yearInfo = getYearInfo(user.year);
@@ -3116,6 +4040,8 @@ window.addEventListener('keydown', (e) => {
   } else if (e.key === 'Escape') {
     if (state.videoModal) {
       closeVideoModal();
+    } else if (state.examModal) {
+      closeExamModal();
     } else if (state.certificateModal) {
       closeModalSmooth('[data-backdrop="certificate"]', () => {
         state.certificateModal = null;
@@ -3183,18 +4109,57 @@ function startOtpCooldown(seconds = 60) {
 
 async function hydrateVerifyRecord() {
   if (!state.verifyToken) return;
-  if (isFirebaseConfigured()) {
-    state.verifyLoading = true;
-    render();
-    try {
-      const record = await fetchCertificateFromFirestore(state.verifyToken);
-      if (record) {
-        state.verifyRecord = record;
-      }
-    } catch {}
-    state.verifyLoading = false;
-  }
+  state.verifyLoading = true;
+  state.verifyResult = null;
   render();
+  try {
+    state.verifyResult = await verifyCertificateCrypto(state.verifyToken);
+  } catch (err) {
+    state.verifyResult = {
+      valid: false,
+      tampered: false,
+      error: err?.message || 'Unable to verify signature right now.',
+    };
+  }
+  state.verifyLoading = false;
+  render();
+}
+
+async function hydratePassportRecord() {
+  if (!state.passportUid) return;
+  state.passportLoading = true;
+  state.passportData = null;
+  render();
+  try {
+    state.passportData = await fetchUserPassport(state.passportUid);
+  } catch {
+    state.passportData = null;
+  }
+  state.passportLoading = false;
+  render();
+}
+
+function startGlobalCooldownTicker() {
+  setInterval(() => {
+    const buttons = document.querySelectorAll('[data-cooldown-course]');
+    let expiredAny = false;
+    buttons.forEach((btn) => {
+      const cid = btn.getAttribute('data-cooldown-course');
+      const unlockAt = getCourseCooldownUnlockAt(cid);
+      if (unlockAt <= Date.now()) {
+        expiredAny = true;
+      } else {
+        btn.innerHTML = `${icons.lock} Retry in ${formatCooldownHHMMSS(unlockAt - Date.now())}`;
+      }
+    });
+    const resEl = document.getElementById('exam-result-cooldown');
+    if (resEl && state.examModal?.result?.unlockAt) {
+      resEl.textContent = formatCooldownHHMMSS(state.examModal.result.unlockAt - Date.now());
+    }
+    if (expiredAny) {
+      render();
+    }
+  }, 1000);
 }
 
 function closeVideoModal() {
@@ -3256,10 +4221,13 @@ async function checkAppVersion() {
   }
 }
 
-// Boot: version freshness check + verify route + Firebase Auth listener + live Firestore sync
+// Boot: version freshness check + verify/passport route + Firebase Auth listener + live Firestore sync
 checkAppVersion();
+startGlobalCooldownTicker();
 if (state.verifyToken) {
   hydrateVerifyRecord();
+} else if (state.passportUid) {
+  hydratePassportRecord();
 } else {
   render();
 }
@@ -3269,9 +4237,14 @@ subscribeAuthState((profile) => {
   if (profile) {
     state.user = profile;
     startProfileSubscription(profile.uid);
+    loadUserCredentialsAndCooldowns(profile.uid);
   } else {
     stopProfileSubscription();
     state.user = null;
+    state.userCertificates = {};
+    state.examCooldowns = {};
   }
-  render();
+  if (!state.verifyToken && !state.passportUid) {
+    render();
+  }
 });

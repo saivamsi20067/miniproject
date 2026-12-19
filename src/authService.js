@@ -24,6 +24,10 @@ import {
   setDoc,
   updateDoc,
   onSnapshot,
+  collection,
+  query,
+  where,
+  getDocs,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
@@ -158,6 +162,7 @@ export function normalizeUserProfile(uid, data = {}, fallbackUser = null) {
     designation: data.designation || 'student',
     branch: data.branch || 'cse',
     year: data.year || 'year1',
+    targetRole: data.targetRole || '',
     onboardingComplete: true,
     selectedCourses,
     selectedCourseIds: selectedCourses,
@@ -385,6 +390,7 @@ export async function saveUserProfilePatch(uid, patch) {
   if (patch.designation !== undefined) cleanPatch.designation = patch.designation;
   if (patch.branch !== undefined) cleanPatch.branch = patch.branch;
   if (patch.year !== undefined) cleanPatch.year = patch.year;
+  if (patch.targetRole !== undefined) cleanPatch.targetRole = patch.targetRole;
   if (patch.onboardingComplete !== undefined) cleanPatch.onboardingComplete = Boolean(patch.onboardingComplete);
   if (patch.selectedCourses !== undefined) cleanPatch.selectedCourses = patch.selectedCourses;
   if (patch.completedResources !== undefined) cleanPatch.completedResources = patch.completedResources;
@@ -457,6 +463,159 @@ export async function fetchCertificateFromFirestore(certId) {
     };
   } catch (err) {
     console.error('Certificate Firestore lookup error:', err);
+    return null;
+  }
+}
+
+/* ==================================
+   Proctored Assessment, Cooldowns, Signed Certs & Skill Passport
+   ================================== */
+export async function startProctoredExam({ uid, courseId }) {
+  const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/assessment?action=start`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ uid, courseId }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Unable to start verified assessment.');
+  }
+  return data; // { examToken, startedAt, expiresAt, durationSec, questions }
+}
+
+export async function submitProctoredExam(payload) {
+  const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/assessment?action=grade`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok && data.error) {
+    throw new Error(data.error);
+  }
+  return data;
+}
+
+export async function verifyCertificateCrypto(certId) {
+  const res = await fetch(
+    `${API_BASE_URL.replace(/\/$/, '')}/api/assessment?action=verify&cert=${encodeURIComponent(certId)}`,
+    { method: 'GET', cache: 'no-store' }
+  );
+  const data = await res.json().catch(() => ({}));
+  if (res.status === 404) {
+    return { valid: false, tampered: false, notFound: true, error: data.error || 'Certificate not found.' };
+  }
+  return data; // { valid, tampered, certificate, error }
+}
+
+export async function saveSignedCertificateToFirestore(record) {
+  if (!db || !auth?.currentUser || !record?.certId) return false;
+  const ref = doc(db, 'certificates', record.certId);
+  await setDoc(ref, {
+    certId: record.certId,
+    uid: auth.currentUser.uid,
+    name: record.name || record.studentName,
+    studentName: record.studentName || record.name,
+    designation: record.designation || 'College Student',
+    branch: record.branch || 'General',
+    year: record.year || 'Student',
+    courseId: record.courseId,
+    courseTitle: record.courseTitle || record.title,
+    title: record.title || record.courseTitle,
+    courses: Array.isArray(record.courses) ? record.courses : [record.courseTitle || record.title],
+    score: Number(record.score),
+    total: Number(record.total || 10),
+    durationSec: Number(record.durationSec || 0),
+    tabStrikes: Number(record.tabStrikes || 0),
+    projectUrl: String(record.projectUrl || ''),
+    signature: record.signature,
+    issuedAt: record.issuedAt,
+    progress: 100,
+    date: record.date,
+    dateIso: record.dateIso || record.issuedAt,
+    issueYear: Number(record.issueYear),
+    issueMonth: Number(record.issueMonth),
+    completedAt: serverTimestamp(),
+  });
+  return true;
+}
+
+export async function fetchUserCertificates(uid) {
+  if (!db || !uid) return [];
+  try {
+    const q = query(collection(db, 'certificates'), where('uid', '==', uid));
+    const snap = await getDocs(q);
+    return snap.docs.map((d) => d.data());
+  } catch (err) {
+    console.error('fetchUserCertificates error:', err);
+    return [];
+  }
+}
+
+export async function fetchExamCooldown(uid, courseId) {
+  if (!db || !uid || !courseId) return null;
+  try {
+    const ref = doc(db, 'examCooldowns', `${uid}_${courseId}`);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    return snap.data();
+  } catch {
+    return null;
+  }
+}
+
+export async function setExamCooldown(uid, courseId, unlockAt, reason = 'RETRY_COOLDOWN') {
+  if (!db || !uid || !courseId) return false;
+  try {
+    const ref = doc(db, 'examCooldowns', `${uid}_${courseId}`);
+    await setDoc(ref, {
+      courseId,
+      unlockAt: Number(unlockAt),
+      reason: String(reason).slice(0, 200),
+      updatedAt: serverTimestamp(),
+    });
+    return true;
+  } catch (err) {
+    console.error('setExamCooldown error:', err);
+    return false;
+  }
+}
+
+export async function upsertUserPassport(uid, payload) {
+  if (!db || !uid) return false;
+  try {
+    const ref = doc(db, 'passports', uid);
+    await setDoc(
+      ref,
+      {
+        uid,
+        name: String(payload.name || 'Student').slice(0, 120),
+        branch: String(payload.branch || '').slice(0, 100),
+        year: String(payload.year || '').slice(0, 80),
+        designation: String(payload.designation || 'College Student').slice(0, 80),
+        targetRole: String(payload.targetRole || '').slice(0, 100),
+        readinessPct: Math.max(0, Math.min(100, Math.round(Number(payload.readinessPct || 0)))),
+        credentials: Array.isArray(payload.credentials) ? payload.credentials.slice(0, 100) : [],
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return true;
+  } catch (err) {
+    console.error('upsertUserPassport error:', err);
+    return false;
+  }
+}
+
+export async function fetchUserPassport(uid) {
+  if (!db || !uid) return null;
+  try {
+    const ref = doc(db, 'passports', uid);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    return snap.data();
+  } catch (err) {
+    console.error('fetchUserPassport error:', err);
     return null;
   }
 }

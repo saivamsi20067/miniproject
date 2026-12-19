@@ -170,10 +170,19 @@ export function buildLinkedInPostUrl(caption) {
   return `https://www.linkedin.com/feed/?shareActive=true&text=${encodeURIComponent(caption)}`;
 }
 
+export function buildLinkedInShareOffsiteUrl(shareUrl) {
+  return `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
+}
+
+export function buildVercelShareUrl(certId) {
+  return `https://miniproject-chi-eight.vercel.app/api/share?cert=${encodeURIComponent(certId)}`;
+}
+
 export function buildLinkedInProfileCertUrl({ payload, verificationUrl }) {
+  const courseName = payload.courseTitle || payload.title || 'Grad Guide Credential';
   const params = new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
-    name: `Grad Guide — ${payload.title}`,
+    name: courseName,
     organizationName: 'Grad Guide',
     issueYear: String(payload.issueYear || new Date().getFullYear()),
     issueMonth: String(payload.issueMonth || new Date().getMonth() + 1),
@@ -502,45 +511,61 @@ export async function renderCertificateCanvas(canvas, payload, verificationUrl) 
   ctx.fillText(profileLine, W / 2, 554);
 
   // 5. Completed Course / Career Track Title
+  const hasProctoredScore = Number.isFinite(Number(payload.score)) && Boolean(payload.total);
   ctx.fillStyle = '#475569';
   ctx.font = '500 22px "Plus Jakarta Sans", -apple-system, sans-serif';
-  ctx.fillText('for successfully completing 100% of curated resources in', W / 2, 622);
+  ctx.fillText(
+    hasProctoredScore
+      ? 'for passing the proctored proof-of-skill assessment in'
+      : 'for successfully completing 100% of curated resources in',
+    W / 2,
+    616
+  );
 
   ctx.fillStyle = '#0f172a';
   ctx.font = '700 40px "Outfit", "Plus Jakarta Sans", -apple-system, sans-serif';
-  const titleLines = wrapText(ctx, payload.title || 'Grad Guide Learning Track', 1180).slice(0, 2);
-  let yCursor = 674;
+  const titleLines = wrapText(ctx, payload.title || payload.courseTitle || 'Grad Guide Learning Track', 1180).slice(0, 2);
+  let yCursor = 666;
   titleLines.forEach((line) => {
     ctx.fillText(line, W / 2, yCursor);
-    yCursor += 50;
+    yCursor += 46;
   });
 
   // Course summary list when multiple courses completed
   if (payload.courses && payload.courses.length > 1) {
     ctx.fillStyle = '#64748b';
-    ctx.font = '500 19px "Plus Jakarta Sans", -apple-system, sans-serif';
+    ctx.font = '500 18px "Plus Jakarta Sans", -apple-system, sans-serif';
     const joined = payload.courses.join('  •  ');
     const cLines = wrapText(ctx, joined, 1220).slice(0, 2);
     cLines.forEach((line, i) => {
       const display = i === 1 && cLines.length === 2 && joined.length > line.length + 10 ? `${line}...` : line;
-      ctx.fillText(display, W / 2, yCursor + 2);
-      yCursor += 28;
+      ctx.fillText(display, W / 2, yCursor);
+      yCursor += 25;
     });
   }
 
-  // 100% Completion Badge
-  const badgeText = `✓  ${payload.progress || 100}% COMPLETION VERIFIED`;
-  ctx.font = '700 18px "Plus Jakarta Sans", -apple-system, sans-serif';
-  const badgeW = ctx.measureText(badgeText).width + 52;
-  const badgeY = Math.max(yCursor + 12, 742);
+  // Verified Proctored Audit Trail Badge
+  const badgeText = hasProctoredScore
+    ? `✓  PROCTORED EXAM · ${payload.score}/${payload.total} · ${payload.tabStrikes || 0} VIOLATIONS · SIGNED`
+    : `✓  ${payload.progress || 100}% COMPLETION VERIFIED`;
+  ctx.font = '700 16px "Plus Jakarta Sans", -apple-system, sans-serif';
+  const badgeW = Math.min(1300, ctx.measureText(badgeText).width + 52);
+  const badgeY = Math.min(payload.projectUrl ? 752 : 776, Math.max(yCursor + 6, 720));
   ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
   ctx.strokeStyle = 'rgba(5, 150, 105, 0.45)';
   ctx.lineWidth = 1.6;
-  drawRoundedRect(ctx, (W - badgeW) / 2, badgeY, badgeW, 42, 21);
+  drawRoundedRect(ctx, (W - badgeW) / 2, badgeY, badgeW, 40, 20);
   ctx.fill();
   ctx.stroke();
   ctx.fillStyle = '#047857';
-  ctx.fillText(badgeText, W / 2, badgeY + 28);
+  ctx.fillText(badgeText, W / 2, badgeY + 26);
+
+  if (payload.projectUrl) {
+    ctx.fillStyle = '#475569';
+    ctx.font = '600 15px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const shortRepo = payload.projectUrl.replace(/^https:\/\//, '');
+    ctx.fillText(`Verified Project: ${shortRepo}`, W / 2, Math.min(820, badgeY + 64));
+  }
 
   // 6. Footer credential strip: Date / ID / Signature + Real QR Code
   const footerTop = 838;
