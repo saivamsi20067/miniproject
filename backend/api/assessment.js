@@ -1,14 +1,15 @@
-// backend/api/assessment.js — Live Gemini Exam Generator, AES-256-GCM Anti-Cheat & Cryptographic Verification API
+// backend/api/assessment.js — Live Gemini 25-Question / 60-Minute Proctored Exam, AES-256-GCM Anti-Cheat & Verification API
 // Pure CommonJS using ONLY Node built-ins (crypto + global fetch). Zero Firebase SDKs or new npm packages.
 const crypto = require('crypto');
 const { getCourseQuestions } = require('../lib/questionBank.js');
 
 const PROJECT_ID = 'grad-guide-org';
-const EXAM_DURATION_SEC = 480; // 8 minutes
-const EXAM_GRACE_MS = 10000; // 10 seconds network grace
-const PASS_SCORE = 8; // >= 8/10 (80%)
-const TOTAL_QUESTIONS = 10;
-const GEMINI_TIMEOUT_MS = 9000;
+const QUESTION_COUNT = 25;
+const DURATION_SEC = 3600; // 60 minutes (1 hour)
+const EXAM_GRACE_MS = 15000; // 15 seconds network grace for auto-submit at 00:00
+const PASS_SCORE = 20; // >= 20/25 (80%)
+const GEMINI_TIMEOUT_MS = 40000;
+const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const EXPLICIT_ORIGINS = [
   'https://grad-guide-org.web.app',
@@ -113,7 +114,7 @@ function computeCertificateSignature(record, secret) {
     record.studentName || record.name || '',
     record.courseId,
     String(record.score),
-    String(record.total || TOTAL_QUESTIONS),
+    String(record.total || QUESTION_COUNT),
     String(record.durationSec),
     String(record.tabStrikes || 0),
     record.projectUrl || '',
@@ -142,57 +143,50 @@ function shuffleArray(list) {
   return copy;
 }
 
-/** Validate raw array of 10 MCQ items (strict check for Gemini or fallback output) */
-function validateQuestionsArray(raw) {
-  if (!Array.isArray(raw) || raw.length !== TOTAL_QUESTIONS) return null;
+function sanitizeQuestionItem(item) {
+  if (!item || typeof item !== 'object') return null;
+  const prompt = typeof item.prompt === 'string' ? item.prompt.trim() : '';
+  if (!prompt || prompt.length < 10) return null;
+
+  if (!Array.isArray(item.options) || item.options.length !== 4) return null;
+  const options = item.options.map((o) => String(o ?? '').trim());
+  if (options.some((o) => !o)) return null;
+  const unique = new Set(options.map((o) => o.toLowerCase()));
+  if (unique.size !== 4) return null;
+
+  const correctIndex = Number(item.correctIndex);
+  if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) return null;
+
+  const codeSnippet =
+    typeof item.codeSnippet === 'string' && item.codeSnippet.trim()
+      ? item.codeSnippet.trim()
+      : '';
+
+  const rawDiff = String(item.difficulty || 'medium').trim().toLowerCase();
+  const difficulty = rawDiff === 'tough' || rawDiff === 'hard' ? 'tough' : 'medium';
+
+  return { prompt, codeSnippet, options, correctIndex, difficulty };
+}
+
+/** Extract all individually valid, deduplicated MCQs from a parsed Gemini array */
+function extractValidQuestions(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seenPrompts = new Set();
   const cleaned = [];
-  for (let i = 0; i < raw.length; i += 1) {
-    const item = raw[i];
-    if (!item || typeof item !== 'object') return null;
-    const prompt = typeof item.prompt === 'string' ? item.prompt.trim() : '';
-    if (!prompt || prompt.length < 8) return null;
-
-    if (!Array.isArray(item.options) || item.options.length !== 4) return null;
-    const options = item.options.map((o) => String(o ?? '').trim());
-    if (options.some((o) => !o)) return null;
-    // Ensure 4 distinct options (case-insensitive check)
-    const unique = new Set(options.map((o) => o.toLowerCase()));
-    if (unique.size !== 4) return null;
-
-    const correctIndex = Number(item.correctIndex);
-    if (!Number.isInteger(correctIndex) || correctIndex < 0 || correctIndex > 3) return null;
-
-    const codeSnippet =
-      typeof item.codeSnippet === 'string' && item.codeSnippet.trim()
-        ? item.codeSnippet.trim()
-        : '';
-
-    cleaned.push({ prompt, codeSnippet, options, correctIndex });
+  for (const item of raw) {
+    const q = sanitizeQuestionItem(item);
+    if (!q) continue;
+    const key = q.prompt.toLowerCase().replace(/\s+/g, ' ');
+    if (seenPrompts.has(key)) continue;
+    seenPrompts.add(key);
+    cleaned.push(q);
+    if (cleaned.length >= QUESTION_COUNT) break;
   }
   return cleaned;
 }
 
-/** Call Gemini REST API using ONLY courseTitle and topics (zero student PII) */
-async function generateQuestionsWithGemini(courseTitle, topics) {
-  const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return null;
-
-  const model = (process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite').trim();
+async function callGeminiModel(model, systemPrompt, apiKey) {
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent`;
-
-  const safeTitle = String(courseTitle || 'Engineering Course').trim().slice(0, 140);
-  const safeTopics = String(topics || 'Core fundamentals, debugging, and practical problem solving').trim().slice(0, 420);
-
-  const systemPrompt = [
-    `Generate exactly 10 brand-new, non-trivial undergraduate engineering multiple-choice questions for the course: "${safeTitle}".`,
-    `Key topics covered: ${safeTopics}.`,
-    `Prioritize short code-output prediction, bug-spotting, complexity/edge-case reasoning, and applied engineering scenarios rather than easily Googleable definition trivia.`,
-    `If a question does not require code, set "codeSnippet" to "".`,
-    `Each question must have exactly 4 distinct plausible options and one unambiguously correct integer "correctIndex" (0, 1, 2, or 3).`,
-    `Respond ONLY with a valid JSON array matching this exact schema:`,
-    `[{ "prompt": string, "codeSnippet": string, "options": [string, string, string, string], "correctIndex": 0|1|2|3 }]`,
-  ].join('\n');
-
   const res = await fetch(endpoint, {
     method: 'POST',
     headers: {
@@ -203,23 +197,25 @@ async function generateQuestionsWithGemini(courseTitle, topics) {
       contents: [{ parts: [{ text: systemPrompt }] }],
       generationConfig: {
         responseMimeType: 'application/json',
-        temperature: 0.85,
+        temperature: 0.75,
+        maxOutputTokens: 8192,
       },
     }),
     signal: AbortSignal.timeout(GEMINI_TIMEOUT_MS),
   });
 
   if (!res.ok) {
-    throw new Error(`Gemini HTTP ${res.status}`);
+    const err = new Error(`Gemini ${model} HTTP ${res.status}`);
+    err.status = res.status;
+    throw err;
   }
 
   const data = await res.json();
   const text = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
   if (!text) {
-    throw new Error('Gemini returned empty text');
+    throw new Error(`Gemini ${model} returned empty text`);
   }
 
-  // Strip optional markdown code fences just in case
   const stripped = String(text)
     .trim()
     .replace(/^```(?:json)?\s*/i, '')
@@ -227,14 +223,98 @@ async function generateQuestionsWithGemini(courseTitle, topics) {
     .trim();
 
   const parsed = JSON.parse(stripped);
-  const validated = validateQuestionsArray(parsed);
-  if (!validated) {
-    throw new Error('Gemini response failed strict 10-question validation');
-  }
-  return validated;
+  return extractValidQuestions(parsed);
 }
 
-/** Assign q1-q10 IDs, shuffle each question's 4 options, return publicQuestions + answerKey */
+/** Call Gemini REST API using ONLY courseTitle and topics (zero student PII), with model fallback */
+async function generateQuestionsWithGemini(courseTitle, topics) {
+  const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) return [];
+
+  const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
+  const safeTitle = String(courseTitle || 'Engineering Course').trim().slice(0, 140);
+  const safeTopics = String(topics || 'Core fundamentals, debugging, complexity, and engineering trade-offs').trim().slice(0, 480);
+
+  const systemPrompt = [
+    `Generate exactly 25 unique, undergraduate/placement-level multiple-choice questions for the course: "${safeTitle}".`,
+    `Key topics covered: ${safeTopics}.`,
+    `STRICT DIFFICULTY SPLIT: exactly 15 questions with "difficulty": "medium" and exactly 10 questions with "difficulty": "tough".`,
+    `Prioritize multi-line code output tracing, subtle bug/memory/concurrency traps, edge-case debugging, time/space complexity analysis, and real engineering design trade-offs.`,
+    `STRICTLY BAN trivial definition questions or simple fact recall.`,
+    `Include a concise "codeSnippet" where relevant (or "" if conceptual/scenario-based).`,
+    `Provide exactly 4 distinct, plausible distractors/options and one unambiguously correct integer "correctIndex" (0, 1, 2, or 3).`,
+    `Respond ONLY with a valid JSON array matching this exact schema:`,
+    `[{ "prompt": string, "codeSnippet": string, "difficulty": "medium" | "tough", "options": [string, string, string, string], "correctIndex": 0|1|2|3 }]`,
+  ].join('\n');
+
+  try {
+    return await callGeminiModel(primaryModel, systemPrompt, apiKey);
+  } catch (err) {
+    const shouldTryFallback =
+      primaryModel !== FALLBACK_GEMINI_MODEL &&
+      (err?.status === 429 || err?.status === 404 || err?.status === 503 || err?.name === 'TimeoutError');
+    if (shouldTryFallback) {
+      console.warn(`Primary Gemini model (${primaryModel}) failed (${err.status || err.name}), falling back to ${FALLBACK_GEMINI_MODEL}`);
+      try {
+        return await callGeminiModel(FALLBACK_GEMINI_MODEL, systemPrompt, apiKey);
+      } catch (fbErr) {
+        console.warn(`Fallback Gemini model (${FALLBACK_GEMINI_MODEL}) failed:`, fbErr?.message || fbErr);
+        return [];
+      }
+    }
+    console.warn('Gemini generation error:', err?.message || err);
+    return [];
+  }
+}
+
+/** Smart Fallback Blending: keep valid Gemini items and top up to exact 25 from questionBank.js */
+function blendQuestionsWithFallback(aiQuestions, pool) {
+  const seen = new Set();
+  const result = [];
+
+  for (const q of aiQuestions) {
+    const key = q.prompt.toLowerCase().replace(/\s+/g, ' ');
+    if (seen.has(key)) continue;
+    seen.add(key);
+    result.push(q);
+    if (result.length >= QUESTION_COUNT) break;
+  }
+
+  const aiCount = result.length;
+  if (result.length < QUESTION_COUNT) {
+    const mediumPool = shuffleArray(pool.filter((q) => (q.difficulty || 'medium') === 'medium'));
+    const toughPool = shuffleArray(pool.filter((q) => q.difficulty === 'tough'));
+    const aiMedium = result.filter((q) => q.difficulty === 'medium').length;
+    const aiTough = result.filter((q) => q.difficulty === 'tough').length;
+
+    const needMedium = Math.max(0, 15 - aiMedium);
+    const needTough = Math.max(0, 10 - aiTough);
+
+    const orderedBackup = [
+      ...mediumPool.slice(0, needMedium),
+      ...toughPool.slice(0, needTough),
+      ...mediumPool.slice(needMedium),
+      ...toughPool.slice(needTough),
+    ];
+
+    for (const raw of orderedBackup) {
+      if (result.length >= QUESTION_COUNT) break;
+      const clean = sanitizeQuestionItem(raw);
+      if (!clean) continue;
+      const key = clean.prompt.toLowerCase().replace(/\s+/g, ' ');
+      if (seen.has(key)) continue;
+      seen.add(key);
+      result.push(clean);
+    }
+  }
+
+  const questionSource =
+    aiCount >= QUESTION_COUNT ? 'gemini' : aiCount > 0 ? 'blended' : 'fallback';
+
+  return { questions: shuffleArray(result).slice(0, QUESTION_COUNT), questionSource, aiCount };
+}
+
+/** Assign q1-q25 IDs, shuffle each question's 4 options, return publicQuestions + answerKey */
 function prepareEncryptedExamQuestions(rawQuestions) {
   const publicQuestions = [];
   const answerKey = {};
@@ -252,6 +332,7 @@ function prepareEncryptedExamQuestions(rawQuestions) {
     const pub = {
       id: qId,
       prompt: q.prompt,
+      difficulty: q.difficulty || 'medium',
       options: shuffled.map((o) => o.text),
     };
     if (q.codeSnippet) {
@@ -374,7 +455,7 @@ module.exports = async function handler(req, res) {
       const uid = String(body.uid || '').trim();
       const courseId = String(body.courseId || '').trim();
       const courseTitle = String(body.courseTitle || courseId).trim().slice(0, 140);
-      const topics = String(body.topics || '').trim().slice(0, 420);
+      const topics = String(body.topics || '').trim().slice(0, 480);
 
       if (!uid) {
         return res.status(400).json({ error: 'Missing user ID (uid). Please sign in first.' });
@@ -383,38 +464,33 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ error: 'Missing courseId.' });
       }
 
-      let selectedQuestions = null;
-      let questionSource = 'fallback';
+      const pool = getCourseQuestions(courseId);
+      let aiQuestions = [];
 
-      // Primary: Live Gemini REST call (no student PII sent)
       if (process.env.GEMINI_API_KEY) {
-        try {
-          const aiQuestions = await generateQuestionsWithGemini(courseTitle, topics);
-          if (aiQuestions && aiQuestions.length === TOTAL_QUESTIONS) {
-            selectedQuestions = aiQuestions;
-            questionSource = 'gemini';
-          }
-        } catch (aiErr) {
-          console.warn('Gemini exam generation fell back to bank:', aiErr?.message || aiErr);
-        }
+        aiQuestions = await generateQuestionsWithGemini(courseTitle, topics);
       }
 
-      // Seamless fallback to local 16-course questionBank.js
-      if (!selectedQuestions) {
-        const pool = getCourseQuestions(courseId);
-        if (pool.length < TOTAL_QUESTIONS) {
-          return res.status(404).json({ error: `No assessment bank found for course "${courseId}".` });
-        }
-        selectedQuestions = shuffleArray(pool).slice(0, TOTAL_QUESTIONS);
-        questionSource = 'fallback';
+      if (aiQuestions.length < QUESTION_COUNT && pool.length < QUESTION_COUNT - aiQuestions.length) {
+        return res.status(404).json({ error: `Insufficient question bank for course "${courseId}".` });
       }
 
-      const { publicQuestions, answerKey } = prepareEncryptedExamQuestions(selectedQuestions);
+      const { questions: finalQuestions, questionSource } = blendQuestionsWithFallback(aiQuestions, pool);
+      const { publicQuestions, answerKey } = prepareEncryptedExamQuestions(finalQuestions);
+
       const startedAt = Date.now();
-      const expiresAt = startedAt + EXAM_DURATION_SEC * 1000;
+      const expiresAt = startedAt + DURATION_SEC * 1000;
 
       const examToken = encryptExamToken(
-        { uid, courseId, answerKey, questionSource, startedAt, expiresAt },
+        {
+          uid,
+          courseId,
+          answerKey,
+          questionSource,
+          total: QUESTION_COUNT,
+          startedAt,
+          expiresAt,
+        },
         secret
       );
 
@@ -422,7 +498,10 @@ module.exports = async function handler(req, res) {
         examToken,
         startedAt,
         expiresAt,
-        durationSec: EXAM_DURATION_SEC,
+        durationSec: DURATION_SEC,
+        total: QUESTION_COUNT,
+        passScore: PASS_SCORE,
+        difficulty: 'Medium–Tough',
         questionSource,
         questions: publicQuestions,
       });
@@ -461,14 +540,18 @@ module.exports = async function handler(req, res) {
         });
       }
 
+      const total = Number(tokenPayload.total || Object.keys(tokenPayload.answerKey).length || QUESTION_COUNT);
+      const passRequired = total === 25 ? PASS_SCORE : Math.ceil(total * 0.8);
       const now = Date.now();
+
       if (now > Number(tokenPayload.expiresAt) + EXAM_GRACE_MS) {
         return res.status(400).json({
           passed: false,
           reason: 'TIME_EXPIRED',
           score: 0,
-          total: TOTAL_QUESTIONS,
-          message: 'Exam time limit expired. You can retry after the 24-hour cooldown.',
+          total,
+          percentage: 0,
+          message: 'Exam submission arrived past the 60-minute deadline + 15s grace window. Retry after 24 hours.',
         });
       }
 
@@ -477,7 +560,8 @@ module.exports = async function handler(req, res) {
           passed: false,
           reason: 'TAB_VIOLATION',
           score: 0,
-          total: TOTAL_QUESTIONS,
+          total,
+          percentage: 0,
           tabStrikes,
           message: 'Exam terminated due to switching tabs/windows twice. A 24-hour retry cooldown applies.',
         });
@@ -504,22 +588,23 @@ module.exports = async function handler(req, res) {
           score += 1;
         }
       }
-
+      const percentage = Math.round((score / total) * 100);
       const durationSec = Math.max(
         1,
-        Math.min(EXAM_DURATION_SEC + 15, Math.round((now - Number(tokenPayload.startedAt)) / 1000))
+        Math.min(DURATION_SEC + 15, Math.round((now - Number(tokenPayload.startedAt)) / 1000))
       );
 
-      if (score < PASS_SCORE) {
+      if (score < passRequired) {
         return res.status(200).json({
           passed: false,
           reason: 'BELOW_PASS_SCORE',
           score,
-          total: TOTAL_QUESTIONS,
+          total,
+          percentage,
           durationSec,
           tabStrikes,
           questionSource: tokenPayload.questionSource || 'fallback',
-          message: `You scored ${score}/${TOTAL_QUESTIONS}. Passing requires at least ${PASS_SCORE}/${TOTAL_QUESTIONS} (80%). Please retry after 24 hours.`,
+          message: `You scored ${score}/${total} (${percentage}%). Passing requires at least ${passRequired}/${total} (80%). Please retry after 24 hours.`,
         });
       }
 
@@ -545,7 +630,7 @@ module.exports = async function handler(req, res) {
         title: courseTitle || tokenPayload.courseId,
         courses: [courseTitle || tokenPayload.courseId],
         score,
-        total: TOTAL_QUESTIONS,
+        total,
         durationSec,
         tabStrikes,
         projectUrl: cleanProjectUrl,
@@ -561,9 +646,11 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({
         passed: true,
         score,
-        total: TOTAL_QUESTIONS,
+        total,
+        percentage,
         durationSec,
         tabStrikes,
+        difficulty: 'Medium–Tough (60m Proctored)',
         questionSource: tokenPayload.questionSource || 'fallback',
         certificateRecord,
       });
@@ -597,10 +684,14 @@ module.exports = async function handler(req, res) {
 
       const expectedSig = computeCertificateSignature(cert, secret);
       const sigOk = timingSafeMatch(cert.signature, expectedSig);
+      const total = Number(cert.total || QUESTION_COUNT);
+      const percentage = Math.round((Number(cert.score || 0) / total) * 100);
 
       return res.status(200).json({
         valid: sigOk,
         tampered: !sigOk,
+        percentage,
+        difficulty: 'Medium–Tough (60m Proctored)',
         certificate: cert,
       });
     }

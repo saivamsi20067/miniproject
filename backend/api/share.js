@@ -68,7 +68,7 @@ function verifyCertSignature(cert) {
     cert.studentName || cert.name || '',
     cert.courseId,
     String(cert.score),
-    String(cert.total || 10),
+    String(cert.total || 25),
     String(cert.durationSec),
     String(cert.tabStrikes || 0),
     cert.projectUrl || '',
@@ -134,11 +134,13 @@ module.exports = async function handler(req, res) {
       const cert = await fetchDoc('certificates', certId);
       const isValid = cert ? verifyCertSignature(cert) : false;
 
+      const total = Number(cert?.total || 25);
+      const pct = cert ? Math.round((Number(cert.score || 0) / total) * 100) : 0;
       const title = isValid
-        ? `Verified Credential: ${cert.studentName || cert.name} passed ${cert.courseTitle || cert.title} (${cert.score}/${cert.total || 10}) — Grad Guide`
+        ? `Verified Credential: ${cert.studentName || cert.name} passed ${cert.courseTitle || cert.title} (${cert.score}/${total} · ${pct}%) — Grad Guide`
         : 'Grad Guide — Credential Verification';
       const description = isValid
-        ? `${cert.branch} · ${cert.year} | AI-Generated Proctored Exam | Signed ID: ${cert.certId}`
+        ? `${cert.branch} · ${cert.year} | Score: ${cert.score}/${total} (${pct}%) | Difficulty: Medium–Tough (60m Proctored) | Signed ID: ${cert.certId}`
         : 'Open this link to check the cryptographic verification status of this Grad Guide credential.';
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

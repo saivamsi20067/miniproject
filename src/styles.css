@@ -4122,3 +4122,224 @@ select:focus-visible {
     grid-template-columns: 1fr;
   }
 }
+
+/* ================================
+   1-Hour / 25-Question Exam Modal Upgrade
+   (Timer states, Medium/Tough pills, 1-25 Palette)
+   ================================ */
+.exam-modal-wide {
+  max-width: 980px;
+}
+
+.exam-sticky-head {
+  position: sticky;
+  top: 0;
+  z-index: 8;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border-radius: 16px 16px 0 0;
+}
+
+.exam-timer.is-warning {
+  background: rgba(254, 243, 199, 0.98);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.55);
+}
+
+.exam-timer.is-critical {
+  background: rgba(254, 226, 226, 0.98);
+  color: #b91c1c;
+  border-color: rgba(220, 38, 38, 0.65);
+  animation: timerPulse 1s ease-in-out infinite;
+}
+
+@keyframes timerPulse {
+  0%, 100% { transform: scale(1); opacity: 1; }
+  50% { transform: scale(1.06); opacity: 0.78; }
+}
+
+.exam-layout-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 252px;
+  gap: 18px;
+  align-items: start;
+  margin-top: 12px;
+}
+
+.exam-main-pane {
+  min-width: 0;
+}
+
+.exam-q-meta-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.exam-q-num {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--ink-subtle);
+}
+
+.exam-diff-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 10px;
+  border-radius: var(--r-pill);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.diff-medium {
+  background: rgba(14, 165, 233, 0.14);
+  color: #0369a1;
+  border: 1px solid rgba(14, 165, 233, 0.34);
+}
+
+.diff-tough {
+  background: rgba(225, 29, 72, 0.13);
+  color: #be123c;
+  border: 1px solid rgba(225, 29, 72, 0.32);
+}
+
+.exam-flag-indicator {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: #b45309;
+  background: rgba(254, 243, 199, 0.92);
+  border: 1px solid rgba(217, 119, 6, 0.38);
+  border-radius: var(--r-pill);
+  padding: 2px 9px;
+}
+
+.btn-flagged {
+  background: rgba(254, 243, 199, 0.95);
+  color: #b45309;
+  border-color: rgba(217, 119, 6, 0.45);
+}
+
+.exam-footer-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.exam-palette-toggle-btn {
+  display: none;
+}
+
+.exam-palette-panel {
+  padding: 14px;
+  border-radius: 16px;
+  background: rgba(248, 250, 252, 0.94);
+  border: 1px solid rgba(148, 163, 184, 0.28);
+  position: sticky;
+  top: 96px;
+}
+
+.exam-palette-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-family: var(--font-display);
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
+}
+
+.exam-q-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.exam-q-grid .exam-q-dot {
+  width: 100%;
+  height: 36px;
+  border-radius: 9px;
+  position: relative;
+}
+
+.exam-q-dot.flagged {
+  border-color: #d97706 !important;
+  box-shadow: inset 0 0 0 1px #d97706;
+}
+
+.exam-q-dot.flagged::after {
+  content: '';
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: #f59e0b;
+}
+
+.exam-q-dot.flagged.answered {
+  background: rgba(254, 243, 199, 0.95);
+  color: #92400e;
+}
+
+.exam-palette-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px 8px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.exam-palette-legend span {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.leg-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  display: inline-block;
+  flex-shrink: 0;
+}
+.leg-ans { background: #a7f3d0; border: 1px solid #10b981; }
+.leg-cur { background: var(--grad-accent); }
+.leg-flag { background: #fef3c7; border: 1.5px solid #d97706; }
+.leg-un { background: #f1f5f9; border: 1px solid #cbd5e1; }
+
+@media (max-width: 820px) {
+  .exam-layout-grid {
+    grid-template-columns: 1fr;
+    gap: 12px;
+  }
+
+  .exam-palette-toggle-btn {
+    display: inline-flex;
+  }
+
+  .exam-palette-panel {
+    display: none;
+    position: static;
+  }
+
+  .exam-palette-panel.is-open {
+    display: block;
+  }
+
+  .exam-q-grid .exam-q-dot {
+    height: 42px;
+  }
+}

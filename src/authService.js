@@ -524,7 +524,7 @@ export async function saveSignedCertificateToFirestore(record) {
     title: record.title || record.courseTitle,
     courses: Array.isArray(record.courses) ? record.courses : [record.courseTitle || record.title],
     score: Number(record.score),
-    total: Number(record.total || 10),
+    total: Number(record.total || 25),
     durationSec: Number(record.durationSec || 0),
     tabStrikes: Number(record.tabStrikes || 0),
     projectUrl: String(record.projectUrl || ''),

@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-9';
+} from './courseCatalog.js?v=20261219-10';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -70,7 +70,7 @@ import {
   fetchUserPassport,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-9';
+} from './authService.js?v=20261219-10';
 import {
   buildVerificationUrl,
   buildCertificatePostCaption,
@@ -79,7 +79,11 @@ import {
   buildLinkedInProfileCertUrl,
   downloadCertificatePng,
   renderCertificateCanvas,
-} from './certificate.js?v=20261219-9';
+} from './certificate.js?v=20261219-10';
+import {
+  renderExamModal as renderExamModalView,
+  getTimerUrgencyClass,
+} from './examModal.js?v=20261219-10';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -662,8 +666,10 @@ async function loadUserCredentialsAndCooldowns(uid) {
 
 function buildProctoredPostCaption(payload, verificationUrl) {
   const courseName = payload.courseTitle || payload.title || 'Grad Guide Course';
+  const total = Number(payload.total || 25);
+  const pct = Number.isFinite(Number(payload.score)) ? Math.round((Number(payload.score) / total) * 100) : 100;
   const scoreLine = Number.isFinite(Number(payload.score))
-    ? `\nProctored Score: ${payload.score}/${payload.total || 10} · ${payload.tabStrikes || 0} Tab Violations`
+    ? `\nScore: ${payload.score}/${total} (${pct}%) · Difficulty: Medium–Tough (60m Proctored) · ${payload.tabStrikes || 0} Tab Violations`
     : '';
   const projLine = payload.projectUrl ? `\nProject: ${payload.projectUrl}` : '';
   return `Proud to earn my Verified Credential in "${courseName}" on Grad Guide! 🎓${scoreLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify this signed credential:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #CareerGrowth`;
@@ -750,15 +756,19 @@ function attachExamAntiCheatListeners() {
   window.addEventListener('blur', handleWindowBlur);
   if (examTimerInterval) clearInterval(examTimerInterval);
   examTimerInterval = setInterval(() => {
-    if (!state.examModal || state.examModal.result || state.examModal.submitting) return;
+    if (!state.examModal || state.examModal.loading || state.examModal.loadError || state.examModal.result || state.examModal.submitting) return;
     const remSec = Math.max(0, Math.ceil((state.examModal.expiresAt - Date.now()) / 1000));
     const el = document.getElementById('exam-timer');
     if (el) {
       el.textContent = formatDurationMMSS(remSec);
-      el.classList.toggle('is-urgent', remSec <= 60);
+      const uClass = getTimerUrgencyClass(remSec);
+      el.classList.toggle('is-warning', uClass === 'is-warning');
+      el.classList.toggle('is-critical', uClass === 'is-critical');
     }
     if (remSec <= 0) {
-      finalizeProctoredExam({ forceReason: 'TIME_EXPIRED' });
+      // Auto-submit all selected answers inside the 15s grace window instead of discarding work!
+      showToast('Time is up! Auto-submitting your selected answers…');
+      finalizeProctoredExam({ forceReason: 'AUTO_SUBMIT' });
     }
   }, 1000);
 }
@@ -795,7 +805,7 @@ async function openCourseExamModal(courseId) {
     return;
   }
 
-  // Show smooth loading modal immediately while Gemini generates unique questions
+  // Show smooth loading modal immediately while Gemini generates 25 medium-to-tough questions
   state.examModal = {
     courseId,
     courseTitle: course.title,
@@ -808,6 +818,8 @@ async function openCourseExamModal(courseId) {
     questions: [],
     currentIdx: 0,
     answers: {},
+    flagged: [],
+    paletteOpen: false,
     tabStrikes: 0,
     warningBanner: '',
     projectUrl: '',
@@ -845,6 +857,8 @@ async function openCourseExamModal(courseId) {
       questions: data.questions || [],
       currentIdx: 0,
       answers: {},
+      flagged: [],
+      paletteOpen: false,
       tabStrikes: 0,
       warningBanner: '',
       projectUrl: '',
@@ -869,7 +883,8 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
 
   modal.submitting = true;
   modal.error = '';
-  if (forceReason === 'TAB_VIOLATION' || forceReason === 'TIME_EXPIRED') {
+  const isAutoSubmit = forceReason === 'AUTO_SUBMIT';
+  if (forceReason === 'TAB_VIOLATION' || forceReason === 'TIME_EXPIRED' || isAutoSubmit) {
     detachExamAntiCheatListeners();
   }
   render();
@@ -884,13 +899,13 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
     courseTitle: modal.courseTitle,
     answers: modal.answers,
     tabStrikes: forceReason === 'TAB_VIOLATION' ? Math.max(2, modal.tabStrikes) : modal.tabStrikes,
-    projectUrl: forceReason ? '' : (modal.projectUrl || '').trim(),
+    projectUrl: forceReason === 'TAB_VIOLATION' ? '' : (modal.projectUrl || '').trim(),
   };
 
   try {
     const res = await submitProctoredExam(payload);
 
-    if (res.reason === 'INVALID_REPO') {
+    if (res.reason === 'INVALID_REPO' && !isAutoSubmit) {
       modal.submitting = false;
       modal.error = res.error || 'Invalid GitHub repository URL. Fix or clear it and submit again.';
       render();
@@ -909,7 +924,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
       await syncUserPassportToFirestore();
       state.examModal = null;
       launchConfettiBurst();
-      showToast(`Passed ${record.score}/${record.total}! Official Certificate unlocked.`);
+      showToast(`Passed ${record.score}/${record.total} (${Math.round((record.score / record.total) * 100)}%)! Official Certificate unlocked.`);
       openSignedCertificateModal(record);
       return;
     }
@@ -917,44 +932,48 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
     // Fail / Tab Violation / Time Expired -> 24-hour cooldown
     detachExamAntiCheatListeners();
     const unlockAt = Date.now() + 24 * 60 * 60 * 1000;
-    const reason = forceReason || res.reason || 'BELOW_PASS_SCORE';
+    const reason = forceReason === 'TAB_VIOLATION' ? 'TAB_VIOLATION' : res.reason || (isAutoSubmit ? 'TIME_EXPIRED' : 'BELOW_PASS_SCORE');
     if (state.user?.uid) {
       await setExamCooldown(state.user.uid, modal.courseId, unlockAt, reason);
     }
     state.examCooldowns = { ...state.examCooldowns, [modal.courseId]: unlockAt };
+    const total = Number(res.total || modal.questions?.length || 25);
+    const score = Number(res.score ?? 0);
+    const pct = Math.round((score / total) * 100);
     modal.submitting = false;
     modal.result = {
       passed: false,
       reason,
-      score: Number(res.score ?? 0),
-      total: Number(res.total ?? 10),
+      score,
+      total,
       message:
         reason === 'TAB_VIOLATION'
           ? 'Exam terminated due to switching tabs/windows twice. A 24-hour retry cooldown is now active.'
           : reason === 'TIME_EXPIRED'
-          ? 'Exam time limit (08:00) expired. A 24-hour retry cooldown is now active.'
-          : res.message || `You scored ${res.score || 0}/10. Passing requires ≥ 8/10. Retry in 24 hours.`,
+          ? 'Exam submission arrived past the 60-minute deadline + 15s grace window. A 24-hour retry cooldown is now active.'
+          : res.message || `You scored ${score}/${total} (${pct}%). Passing requires ≥ 20/25 (80%). Retry in 24 hours.`,
       unlockAt,
     };
     render();
   } catch (err) {
-    if (forceReason === 'TAB_VIOLATION' || forceReason === 'TIME_EXPIRED') {
+    if (forceReason === 'TAB_VIOLATION' || forceReason === 'TIME_EXPIRED' || isAutoSubmit) {
       detachExamAntiCheatListeners();
       const unlockAt = Date.now() + 24 * 60 * 60 * 1000;
+      const reason = forceReason === 'TAB_VIOLATION' ? 'TAB_VIOLATION' : 'TIME_EXPIRED';
       if (state.user?.uid) {
-        setExamCooldown(state.user.uid, modal.courseId, unlockAt, forceReason).catch(() => {});
+        setExamCooldown(state.user.uid, modal.courseId, unlockAt, reason).catch(() => {});
       }
       state.examCooldowns = { ...state.examCooldowns, [modal.courseId]: unlockAt };
       modal.submitting = false;
       modal.result = {
         passed: false,
-        reason: forceReason,
+        reason,
         score: 0,
-        total: 10,
+        total: modal.questions?.length || 25,
         message:
-          forceReason === 'TAB_VIOLATION'
+          reason === 'TAB_VIOLATION'
             ? 'Exam terminated due to tab switching violation. A 24-hour retry cooldown is now active.'
-            : 'Exam time limit expired. A 24-hour retry cooldown is now active.',
+            : 'Exam time limit expired (60:00). A 24-hour retry cooldown is now active.',
         unlockAt,
       };
     } else {
@@ -991,7 +1010,7 @@ function renderCourseActionButton(course, fullWidth = false) {
     if (cd > Date.now()) {
       return `<button type="button" class="btn cooldown-pill btn-sm" style="${widthStyle}" data-cooldown-course="${escapeHtml(course.id)}" disabled>${icons.lock} Retry in ${formatCooldownHHMMSS(cd - Date.now())}</button>`;
     }
-    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified AI Assessment (10 Qs · 8 Min)</button>`;
+    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified Assessment (25 Qs · 60 Min · Medium–Tough)</button>`;
   }
   return '';
 }
@@ -1402,7 +1421,7 @@ function renderOverallProgressCard() {
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
         <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">
-          Complete 100% of any course's personal study resources to unlock its Verified AI Assessment (10 Qs · 8 Min · ≥ 8/10 to earn a signed certificate).
+          Complete 100% of any course's personal study resources to unlock its Verified Assessment (25 Qs · 60 Min · Medium–Tough · ≥ 20/25 to earn a signed certificate).
         </div>
         ${
           trackedCourses.length
@@ -1777,8 +1796,8 @@ function renderHuddleView() {
                   getVerifiedCertForCourse(activeCourse.id)
                     ? 'Verified credential earned & cryptographically signed.'
                     : progress.pct === 100
-                    ? 'Study complete! Pass the proctored exam (≥ 8/10) to earn your signed certificate.'
-                    : 'Reach 100% Personal Study Progress to unlock the Verified AI Assessment (10 Qs · 8 Min).'
+                    ? 'Study complete! Pass the proctored exam (≥ 20/25 · 60m) to earn your signed certificate.'
+                    : 'Reach 100% Personal Study Progress to unlock the Verified Assessment (25 Qs · 60 Min · Medium–Tough).'
                 }
               </div>
             </div>
@@ -2512,13 +2531,16 @@ function renderCertificateModal() {
   const { payload, verificationUrl, linkedInShareOffsiteUrl, linkedInProfileUrl } = cert;
   const hasScore = Number.isFinite(Number(payload.score)) && payload.total;
 
+  const total = Number(payload.total || 25);
+  const pct = hasScore ? Math.round((Number(payload.score) / total) * 100) : 100;
+
   return `
     <div class="modal-backdrop" data-backdrop="certificate">
       <div class="modal-card glass-strong cert-modal" role="dialog" aria-modal="true" aria-label="Official Grad Guide Verified Credential">
         <div class="cert-modal-head">
           <div>
             <span class="badge badge-free" style="margin-bottom:6px;">
-              ${icons.shieldCheck} ${hasScore ? `Proctored Exam · ${payload.score}/${payload.total} · ${payload.tabStrikes || 0} Violations · Signed` : 'Verified Signed Credential'}
+              ${icons.shieldCheck} ${hasScore ? `Score: ${payload.score}/${total} (${pct}%) · Medium–Tough (60m Proctored) · ${payload.tabStrikes || 0} Violations` : 'Verified Signed Credential'}
             </span>
             <h2 style="font-family:var(--font-display);font-size:1.38rem;font-weight:700;letter-spacing:-0.02em;">
               ${escapeHtml(payload.courseTitle || payload.title || 'Official Completion Certificate')}
@@ -2573,194 +2595,12 @@ function renderCertificateModal() {
 }
 
 function renderExamModal() {
-  const modal = state.examModal;
-  if (!modal) return '';
-
-  if (modal.loading) {
-    return `
-      <div class="modal-backdrop" data-backdrop="exam">
-        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Generating unique assessment">
-          <div class="exam-modal-head">
-            <div>
-              <span class="badge badge-indigo" style="margin-bottom:6px;">Proctored AI Assessment</span>
-              <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
-            </div>
-            <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam" aria-label="Cancel">${icons.close}</button>
-          </div>
-          <div class="exam-loading-box">
-            <div class="exam-spinner" aria-hidden="true"></div>
-            <h3 style="font-family:var(--font-display);font-size:1.18rem;margin:14px 0 6px;">Generating unique assessment...</h3>
-            <p style="font-size:0.86rem;color:var(--ink-muted);max-width:380px;margin:0 auto;">
-              Building 10 randomized engineering questions &amp; encrypting your 8-minute session token.
-            </p>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  if (modal.loadError) {
-    return `
-      <div class="modal-backdrop" data-backdrop="exam">
-        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Assessment Error">
-          <div class="exam-modal-head">
-            <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
-            <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam-result" aria-label="Close">${icons.close}</button>
-          </div>
-          <div class="exam-result-box">
-            <div class="verify-shield-icon exam-fail-icon">${icons.shieldAlert}</div>
-            <h3 style="font-family:var(--font-display);font-size:1.2rem;margin:10px 0 6px;">Could Not Start Assessment</h3>
-            <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:18px;">${escapeHtml(modal.loadError)}</p>
-            <button type="button" class="btn btn-primary" data-action="close-exam-result">Close</button>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  if (modal.result) {
-    const unlockMs = modal.result.unlockAt - Date.now();
-    return `
-      <div class="modal-backdrop" data-backdrop="exam">
-        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Assessment Result">
-          <div class="exam-modal-head">
-            <div>
-              <span class="badge badge-audit" style="margin-bottom:6px;">${icons.lock} Assessment Locked (24h Cooldown)</span>
-              <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
-            </div>
-            <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam-result" aria-label="Close result">${icons.close}</button>
-          </div>
-          <div class="exam-result-box">
-            <div class="verify-shield-icon exam-fail-icon">${icons.shieldAlert}</div>
-            <h3 style="font-family:var(--font-display);font-size:1.28rem;margin:10px 0 6px;">
-              ${modal.result.reason === 'TAB_VIOLATION' ? 'Tab-Switch Violation Detected' : modal.result.reason === 'TIME_EXPIRED' ? 'Time Limit Expired' : `Score: ${modal.result.score}/${modal.result.total} (Need ≥ 8/10)`}
-            </h3>
-            <p style="font-size:0.9rem;color:var(--ink-muted);max-width:460px;margin:0 auto 14px;">
-              ${escapeHtml(modal.result.message)}
-            </p>
-            <div class="cooldown-banner">
-              ${icons.clock} Retry available in <strong id="exam-result-cooldown">${formatCooldownHHMMSS(unlockMs)}</strong>
-            </div>
-            <div style="margin-top:18px;">
-              <button type="button" class="btn btn-primary" data-action="close-exam-result">Return to Dashboard</button>
-            </div>
-          </div>
-        </div>
-      </div>
-    `;
-  }
-
-  const questions = modal.questions || [];
-  const q = questions[modal.currentIdx] || null;
-  const remSec = Math.max(0, Math.ceil((modal.expiresAt - Date.now()) / 1000));
-  const answeredCount = Object.keys(modal.answers || {}).length;
-  const isLast = modal.currentIdx >= questions.length - 1;
-
-  return `
-    <div class="modal-backdrop" data-backdrop="exam">
-      <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Proctored Verified Assessment">
-        <div class="exam-modal-head">
-          <div style="min-width:0;flex:1;">
-            <div class="exam-meta-badges">
-              <span class="badge badge-indigo">Q ${modal.currentIdx + 1}/${questions.length}</span>
-              <span class="badge ${modal.questionSource === 'gemini' ? 'badge-free' : 'badge-slate'}">${modal.questionSource === 'gemini' ? 'AI-Generated' : 'Verified Bank'}</span>
-              <span class="badge ${modal.tabStrikes > 0 ? 'badge-audit' : 'badge-slate'}">Strikes: ${modal.tabStrikes}/2</span>
-              <span class="exam-timer ${remSec <= 60 ? 'is-urgent' : ''}" id="exam-timer">${formatDurationMMSS(remSec)}</span>
-            </div>
-            <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
-          </div>
-          <button type="button" class="auth-close-btn" style="position:static;flex-shrink:0;" data-action="close-exam" aria-label="Close exam">${icons.close}</button>
-        </div>
-
-        ${
-          modal.warningBanner
-            ? `<div class="exam-warning-banner" role="alert">${icons.shieldAlert} <span>${escapeHtml(modal.warningBanner)}</span></div>`
-            : ''
-        }
-
-        ${
-          modal.error
-            ? `<div class="alert-banner alert-error" role="alert" style="margin-top:10px;">${escapeHtml(modal.error)}</div>`
-            : ''
-        }
-
-        ${
-          q
-            ? `
-              <div class="exam-anti-copy" id="exam-protected-area">
-                <div class="exam-question-prompt">${escapeHtml(q.prompt)}</div>
-                ${
-                  q.codeSnippet
-                    ? `<pre class="exam-code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>`
-                    : ''
-                }
-                <div class="exam-options-list">
-                  ${(q.options || [])
-                    .map((opt, idx) => {
-                      const picked = Number(modal.answers[q.id]) === idx;
-                      return `
-                        <button type="button" class="exam-option-card ${picked ? 'selected' : ''}" data-exam-pick="${idx}" data-exam-qid="${escapeHtml(q.id)}">
-                          <span class="exam-opt-letter">${String.fromCharCode(65 + idx)}</span>
-                          <span class="exam-opt-text">${escapeHtml(opt)}</span>
-                        </button>
-                      `;
-                    })
-                    .join('')}
-                </div>
-              </div>
-            `
-            : ''
-        }
-
-        <div class="exam-q-dots" aria-label="Question navigator">
-          ${questions
-            .map((item, idx) => {
-              const hasAns = item.id in (modal.answers || {});
-              return `<button type="button" class="exam-q-dot ${idx === modal.currentIdx ? 'current' : ''} ${hasAns ? 'answered' : ''}" data-exam-jump="${idx}">${idx + 1}</button>`;
-            })
-            .join('')}
-        </div>
-
-        ${
-          isLast
-            ? `
-              <div class="exam-project-box">
-                <label class="form-label" for="exam-project-url">Attach GitHub Project Repo (Optional · Auto-Verified)</label>
-                <input
-                  id="exam-project-url"
-                  class="form-input"
-                  type="url"
-                  placeholder="https://github.com/username/original-project"
-                  value="${escapeHtml(modal.projectUrl || '')}"
-                />
-                <div style="font-size:0.74rem;color:var(--ink-subtle);margin-top:4px;">
-                  Must be a public, non-forked GitHub repository with code pushed.
-                </div>
-              </div>
-            `
-            : ''
-        }
-
-        <div class="exam-modal-footer">
-          <div style="font-size:0.8rem;color:var(--ink-muted);font-weight:600;">
-            ${answeredCount}/${questions.length} answered · Passing: ≥ 8/10
-          </div>
-          <div class="exam-footer-btns">
-            ${
-              modal.currentIdx > 0
-                ? `<button type="button" class="btn btn-glass btn-sm" data-action="exam-prev" ${modal.submitting ? 'disabled' : ''}>← Prev</button>`
-                : ''
-            }
-            ${
-              isLast
-                ? `<button type="button" class="btn btn-primary btn-sm" id="exam-submit-btn" data-action="exam-submit" ${modal.submitting ? 'disabled' : ''}>${modal.submitting ? 'Grading & Signing...' : 'Submit Assessment'}</button>`
-                : `<button type="button" class="btn btn-primary btn-sm" data-action="exam-next">Next →</button>`
-            }
-          </div>
-        </div>
-      </div>
-    </div>
-  `;
+  return renderExamModalView({
+    modal: state.examModal,
+    icons,
+    formatDurationMMSS,
+    formatCooldownHHMMSS,
+  });
 }
 
 function renderVerificationPage() {
@@ -2874,16 +2714,16 @@ function renderVerificationPage() {
 
           <div class="verify-audit-grid">
             <div class="verify-detail-card">
-              <span class="verify-detail-label">Proctored Score</span>
-              <strong class="verify-detail-val" style="color:#047857;">${escapeHtml(payload.score ?? '—')}/${escapeHtml(payload.total || 10)}</strong>
+              <span class="verify-detail-label">Score</span>
+              <strong class="verify-detail-val" style="color:#047857;">${escapeHtml(payload.score ?? '—')}/${escapeHtml(payload.total || 25)} (${Math.round((Number(payload.score || 0) / Number(payload.total || 25)) * 100)}%)</strong>
             </div>
             <div class="verify-detail-card">
-              <span class="verify-detail-label">Time Taken</span>
-              <strong class="verify-detail-val">${formatDurationMMSS(payload.durationSec || 0)}</strong>
+              <span class="verify-detail-label">Difficulty</span>
+              <strong class="verify-detail-val">Medium–Tough (60m Proctored)</strong>
             </div>
             <div class="verify-detail-card">
-              <span class="verify-detail-label">Tab Violations</span>
-              <strong class="verify-detail-val" style="color:#047857;">${escapeHtml(payload.tabStrikes ?? 0)}</strong>
+              <span class="verify-detail-label">Time · Violations</span>
+              <strong class="verify-detail-val" style="color:#047857;">${formatDurationMMSS(payload.durationSec || 0)} · ${escapeHtml(payload.tabStrikes ?? 0)} Violations</strong>
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">GitHub Project</span>
@@ -3007,7 +2847,7 @@ function renderPassportPage() {
                         (c) => `
                         <article class="passport-cred-card glass">
                           <div class="card-top-row">
-                            <span class="badge badge-free">✓ ${escapeHtml(c.score)}/${escapeHtml(c.total || 10)}</span>
+                            <span class="badge badge-free">✓ ${escapeHtml(c.score)}/${escapeHtml(c.total || 25)} (${Math.round((Number(c.score || 0) / Number(c.total || 25)) * 100)}%)</span>
                             <code style="font-size:0.78rem;color:var(--indigo);font-weight:700;">${escapeHtml(c.certId)}</code>
                           </div>
                           <h3 style="font-family:var(--font-display);font-size:1.08rem;margin:8px 0 4px;">
@@ -3379,6 +3219,24 @@ function bindEvents() {
             render();
           }
           break;
+        case 'exam-flag': {
+          if (!state.examModal) break;
+          const q = state.examModal.questions[state.examModal.currentIdx];
+          if (!q) break;
+          const list = Array.isArray(state.examModal.flagged) ? [...state.examModal.flagged] : [];
+          const pos = list.indexOf(q.id);
+          if (pos >= 0) list.splice(pos, 1);
+          else list.push(q.id);
+          state.examModal.flagged = list;
+          render();
+          break;
+        }
+        case 'exam-toggle-palette':
+          if (state.examModal) {
+            state.examModal.paletteOpen = !state.examModal.paletteOpen;
+            render();
+          }
+          break;
         case 'exam-submit':
           finalizeProctoredExam();
           break;
@@ -3675,6 +3533,7 @@ function bindEvents() {
     el.addEventListener('click', () => {
       if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
       state.examModal.currentIdx = Number(el.getAttribute('data-exam-jump'));
+      state.examModal.paletteOpen = false;
       render();
     });
   });

@@ -545,10 +545,12 @@ export async function renderCertificateCanvas(canvas, payload, verificationUrl) 
   }
 
   // Verified Proctored Audit Trail Badge
+  const certTotal = Number(payload.total || 25);
+  const certPct = hasProctoredScore ? Math.round((Number(payload.score) / certTotal) * 100) : 100;
   const badgeText = hasProctoredScore
-    ? `✓  PROCTORED EXAM · ${payload.score}/${payload.total} · ${payload.tabStrikes || 0} VIOLATIONS · SIGNED`
+    ? `✓  PROCTORED EXAM · ${payload.score}/${certTotal} (${certPct}%) · MEDIUM–TOUGH (60m) · ${payload.tabStrikes || 0} VIOLATIONS · SIGNED`
     : `✓  ${payload.progress || 100}% COMPLETION VERIFIED`;
-  ctx.font = '700 16px "Plus Jakarta Sans", -apple-system, sans-serif';
+  ctx.font = '700 15px "Plus Jakarta Sans", -apple-system, sans-serif';
   const badgeW = Math.min(1300, ctx.measureText(badgeText).width + 52);
   const badgeY = Math.min(payload.projectUrl ? 752 : 776, Math.max(yCursor + 6, 720));
   ctx.fillStyle = 'rgba(16, 185, 129, 0.14)';
