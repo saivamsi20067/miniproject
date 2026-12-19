@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js';
+} from './courseCatalog.js?v=20261219-2';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -63,7 +63,7 @@ import {
   fetchCertificateFromFirestore,
   evaluatePassword,
   validateEmail,
-} from './authService.js';
+} from './authService.js?v=20261219-2';
 import {
   configureCertificateAdapter,
   getOrCreateCertificateRecord,
@@ -75,7 +75,7 @@ import {
   buildLinkedInProfileCertUrl,
   downloadCertificatePng,
   renderCertificateCanvas,
-} from './certificate.js';
+} from './certificate.js?v=20261219-2';
 
 // Wire Firestore public certificates writer into certificate.js
 configureCertificateAdapter({
