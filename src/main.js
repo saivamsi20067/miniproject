@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-6';
+} from './courseCatalog.js?v=20261219-7';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -63,7 +63,7 @@ import {
   fetchCertificateFromFirestore,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-6';
+} from './authService.js?v=20261219-7';
 import {
   configureCertificateAdapter,
   getOrCreateCertificateRecord,
@@ -75,7 +75,7 @@ import {
   buildLinkedInProfileCertUrl,
   downloadCertificatePng,
   renderCertificateCanvas,
-} from './certificate.js?v=20261219-6';
+} from './certificate.js?v=20261219-7';
 
 // Wire Firestore public certificates writer into certificate.js
 configureCertificateAdapter({
@@ -179,6 +179,10 @@ const icons = {
   download: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
   copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
   play: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>`,
+  home: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 9.5V20a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V9.5"/></svg>`,
+  book: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>`,
+  layers: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
+  info: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
   google: `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.6-.21-2.36H12v4.48h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.74z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.87 8.87 4.76 12 4.76z"/></svg>`,
 };
 
@@ -743,6 +747,15 @@ function renderNavbar() {
                 `
                 )
                 .join('')}
+              ${
+                user
+                  ? `
+                    <div class="mobile-drawer-divider"></div>
+                    <button type="button" class="nav-link" data-action="edit-designation">${icons.edit} Edit Designation</button>
+                    <button type="button" class="nav-link danger" data-action="sign-out">Sign Out</button>
+                  `
+                  : ''
+              }
             </div>
           `
           : ''
@@ -1919,6 +1932,29 @@ function renderSearchModal() {
   `;
 }
 
+function renderMobileBottomNav() {
+  const items = [
+    { id: 'home', label: 'Home', icon: icons.home },
+    { id: 'catalog', label: 'Courses', icon: icons.book },
+    { id: 'huddle', label: 'Huddle', icon: icons.layers },
+    { id: 'about', label: 'About', icon: icons.info },
+  ];
+  return `
+    <nav class="mobile-bottom-nav" aria-label="Mobile navigation">
+      ${items
+        .map(
+          (item) => `
+          <button type="button" class="mobile-bottom-item ${state.view === item.id ? 'active' : ''}" data-nav="${item.id}">
+            ${item.icon}
+            <span>${escapeHtml(item.label)}</span>
+          </button>
+        `
+        )
+        .join('')}
+    </nav>
+  `;
+}
+
 function renderFooter() {
   return `
     <footer class="footer">
@@ -2221,6 +2257,7 @@ function render() {
         ${renderNavbar()}
         <main>${renderMainContent()}</main>
         ${renderFooter()}
+        ${renderMobileBottomNav()}
       </div>
       ${renderOnboardingModal()}
       ${renderCertificateModal()}
