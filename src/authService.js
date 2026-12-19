@@ -1,0 +1,417 @@
+/**
+ * Grad Guide — Production Auth, Email OTP & Cloud Firestore Sync Service
+ *
+ * 1. Set API_BASE_URL to your deployed Vercel backend URL (hosts /api/send-otp & /api/verify-otp).
+ * 2. Paste your Firebase Web App config into firebaseConfig below.
+ */
+
+import { initializeApp, getApps } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+import {
+  getAuth,
+  createUserWithEmailAndPassword,
+  signInWithEmailAndPassword,
+  sendPasswordResetEmail,
+  signOut,
+  onAuthStateChanged,
+  updateProfile,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+import {
+  getFirestore,
+  doc,
+  getDoc,
+  setDoc,
+  updateDoc,
+  onSnapshot,
+  serverTimestamp,
+} from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+// Single clear constant — replace with your live Vercel URL after importing to Vercel
+export const API_BASE_URL = 'https://grad-guide-backend.vercel.app';
+
+// Replace placeholder values with your Firebase Console > Project Settings > Your Apps config
+export const firebaseConfig = {
+  apiKey: 'YOUR_FIREBASE_API_KEY',
+  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
+  projectId: 'YOUR_PROJECT_ID',
+  storageBucket: 'YOUR_PROJECT_ID.appspot.com',
+  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
+  appId: 'YOUR_APP_ID',
+};
+
+export function isFirebaseConfigured() {
+  return Boolean(
+    firebaseConfig.apiKey &&
+      firebaseConfig.projectId &&
+      !firebaseConfig.apiKey.startsWith('YOUR_') &&
+      !firebaseConfig.projectId.startsWith('YOUR_')
+  );
+}
+
+let firebaseApp = null;
+let auth = null;
+let db = null;
+
+if (isFirebaseConfigured()) {
+  try {
+    firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
+    auth = getAuth(firebaseApp);
+    db = getFirestore(firebaseApp);
+  } catch (err) {
+    console.error('Firebase initialization failed:', err);
+  }
+}
+
+export function getFirebaseHandles() {
+  return { app: firebaseApp, auth, db, configured: Boolean(auth && db) };
+}
+
+function assertFirebaseReady() {
+  if (!auth || !db) {
+    throw new Error(
+      'Firebase is not configured yet. Paste your firebaseConfig object into src/authService.js to enable accounts and cloud sync.'
+    );
+  }
+}
+
+export const PASSWORD_RULES = [
+  { id: 'length', label: 'At least 8 characters', test: (pw) => pw.length >= 8 },
+  { id: 'upper', label: 'One uppercase letter (A–Z)', test: (pw) => /[A-Z]/.test(pw) },
+  { id: 'lower', label: 'One lowercase letter (a–z)', test: (pw) => /[a-z]/.test(pw) },
+  { id: 'number', label: 'One number (0–9)', test: (pw) => /[0-9]/.test(pw) },
+  { id: 'special', label: 'One special character (!@#$%...)', test: (pw) => /[^A-Za-z0-9]/.test(pw) },
+];
+
+export const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+
+export function evaluatePassword(password = '') {
+  const results = PASSWORD_RULES.map((rule) => ({
+    ...rule,
+    passed: rule.test(password),
+  }));
+  return {
+    results,
+    allPassed: results.every((r) => r.passed),
+  };
+}
+
+export function validateEmail(email = '') {
+  return EMAIL_REGEX.test(email.trim());
+}
+
+function mapFirebaseAuthError(err) {
+  const code = err?.code || '';
+  switch (code) {
+    case 'auth/invalid-credential':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'Invalid email or password.';
+    case 'auth/email-already-in-use':
+      return 'An account with this email already exists. Please log in instead.';
+    case 'auth/invalid-email':
+      return 'Please enter a valid email address.';
+    case 'auth/weak-password':
+      return 'Password is too weak. Please satisfy all 5 password requirements.';
+    case 'auth/too-many-requests':
+      return 'Too many attempts. Please wait a moment and try again.';
+    case 'auth/network-request-failed':
+      return 'Network error. Please check your internet connection and try again.';
+    case 'auth/user-disabled':
+      return 'This account has been disabled.';
+    default:
+      return err?.message || 'Authentication failed. Please try again.';
+  }
+}
+
+/** Normalize Firestore users/{uid} document into app user object */
+export function normalizeUserProfile(uid, data = {}, fallbackUser = null) {
+  const selectedCourses = Array.isArray(data.selectedCourses)
+    ? data.selectedCourses
+    : Array.isArray(data.selectedCourseIds)
+    ? data.selectedCourseIds
+    : [];
+
+  let completedMap = {};
+  if (data.completedResources && typeof data.completedResources === 'object' && !Array.isArray(data.completedResources)) {
+    completedMap = { ...data.completedResources };
+  } else if (Array.isArray(data.completedResourceIds)) {
+    data.completedResourceIds.forEach((id) => {
+      completedMap[id] = true;
+    });
+  }
+
+  const completedResourceIds = Object.keys(completedMap).filter((k) => Boolean(completedMap[k]));
+
+  return {
+    uid,
+    name: data.name || fallbackUser?.displayName || 'Grad Guide Learner',
+    email: data.email || fallbackUser?.email || '',
+    designation: data.designation || 'student',
+    branch: data.branch || 'cse',
+    year: data.year || 'year1',
+    onboardingComplete: true,
+    selectedCourses,
+    selectedCourseIds: selectedCourses,
+    completedResources: completedMap,
+    completedResourceIds,
+    createdAt: data.createdAt || null,
+    updatedAt: data.updatedAt || null,
+  };
+}
+
+/** Convert array of completed resource IDs into Firestore map { [id]: true } */
+export function arrayToCompletedMap(ids = []) {
+  const map = {};
+  ids.forEach((id) => {
+    if (id) map[id] = true;
+  });
+  return map;
+}
+
+/* ==================================
+   Vercel Gmail SMTP OTP Endpoints
+   ================================== */
+export async function sendEmailOtp({ email, name }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const cleanName = (name || 'Student').trim();
+
+  if (!validateEmail(normalizedEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+
+  const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/send-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: normalizedEmail, name: cleanName }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.error || 'Failed to send verification code. Please try again.');
+  }
+  return data; // { success, token, expiresAt, message }
+}
+
+export async function verifyEmailOtp({ email, otp, token }) {
+  const normalizedEmail = (email || '').trim().toLowerCase();
+  const cleanOtp = String(otp || '').trim();
+
+  if (!/^\d{6}$/.test(cleanOtp)) {
+    throw new Error('Please enter the 6-digit verification code sent to your email.');
+  }
+
+  const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/verify-otp`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ email: normalizedEmail, otp: cleanOtp, token }),
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.verified) {
+    throw new Error(data.error || 'Invalid or expired verification code.');
+  }
+  return data; // { verified: true, email, message }
+}
+
+/* ==================================
+   Firebase Auth + Firestore Profile
+   ================================== */
+export function subscribeAuthState(callback) {
+  if (!auth) {
+    callback(null);
+    return () => {};
+  }
+  return onAuthStateChanged(auth, async (fbUser) => {
+    if (!fbUser) {
+      callback(null);
+      return;
+    }
+    try {
+      const profile = await fetchUserProfile(fbUser.uid, fbUser);
+      callback(profile);
+    } catch {
+      callback(normalizeUserProfile(fbUser.uid, {}, fbUser));
+    }
+  });
+}
+
+export async function fetchUserProfile(uid, fallbackUser = null) {
+  assertFirebaseReady();
+  const ref = doc(db, 'users', uid);
+  const snap = await getDoc(ref);
+  if (snap.exists()) {
+    return normalizeUserProfile(uid, snap.data(), fallbackUser);
+  }
+  return normalizeUserProfile(uid, {}, fallbackUser);
+}
+
+export function subscribeUserProfile(uid, callback) {
+  if (!db || !uid) return () => {};
+  const ref = doc(db, 'users', uid);
+  return onSnapshot(
+    ref,
+    (snap) => {
+      if (snap.exists()) {
+        callback(normalizeUserProfile(uid, snap.data()));
+      }
+    },
+    (err) => {
+      console.error('Profile sync error:', err);
+    }
+  );
+}
+
+export async function signInAccount({ email, password }) {
+  assertFirebaseReady();
+  const normalizedEmail = (email || '').trim().toLowerCase();
+
+  if (!validateEmail(normalizedEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+  if (!password) {
+    throw new Error('Please enter your password.');
+  }
+
+  try {
+    const cred = await signInWithEmailAndPassword(auth, normalizedEmail, password);
+    return await fetchUserProfile(cred.user.uid, cred.user);
+  } catch (err) {
+    throw new Error(mapFirebaseAuthError(err));
+  }
+}
+
+export async function completeSignUpWithFirebase({ name, email, password, designation, branch, year }) {
+  assertFirebaseReady();
+  const cleanName = (name || '').trim();
+  const normalizedEmail = (email || '').trim().toLowerCase();
+
+  try {
+    const cred = await createUserWithEmailAndPassword(auth, normalizedEmail, password);
+    const uid = cred.user.uid;
+
+    try {
+      await updateProfile(cred.user, { displayName: cleanName });
+    } catch {}
+
+    const docPayload = {
+      uid,
+      name: cleanName,
+      email: normalizedEmail,
+      designation: designation || 'student',
+      branch: branch || 'cse',
+      year: year || 'year1',
+      selectedCourses: [],
+      completedResources: {},
+      onboardingComplete: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+
+    await setDoc(doc(db, 'users', uid), docPayload);
+    return normalizeUserProfile(uid, docPayload, cred.user);
+  } catch (err) {
+    throw new Error(mapFirebaseAuthError(err));
+  }
+}
+
+export async function requestPasswordReset({ email }) {
+  assertFirebaseReady();
+  const normalizedEmail = (email || '').trim().toLowerCase();
+
+  if (!validateEmail(normalizedEmail)) {
+    throw new Error('Please enter a valid email address.');
+  }
+
+  try {
+    await sendPasswordResetEmail(auth, normalizedEmail);
+    return {
+      message: `Password reset email sent to ${normalizedEmail}. Check your inbox (and spam folder).`,
+    };
+  } catch (err) {
+    throw new Error(mapFirebaseAuthError(err));
+  }
+}
+
+export async function saveUserProfilePatch(uid, patch) {
+  if (!db || !uid) return null;
+  const ref = doc(db, 'users', uid);
+  const cleanPatch = { updatedAt: serverTimestamp() };
+
+  if (patch.name !== undefined) cleanPatch.name = patch.name;
+  if (patch.designation !== undefined) cleanPatch.designation = patch.designation;
+  if (patch.branch !== undefined) cleanPatch.branch = patch.branch;
+  if (patch.year !== undefined) cleanPatch.year = patch.year;
+  if (patch.onboardingComplete !== undefined) cleanPatch.onboardingComplete = Boolean(patch.onboardingComplete);
+  if (patch.selectedCourses !== undefined) cleanPatch.selectedCourses = patch.selectedCourses;
+  if (patch.completedResources !== undefined) cleanPatch.completedResources = patch.completedResources;
+
+  try {
+    await updateDoc(ref, cleanPatch);
+  } catch {
+    await setDoc(ref, { uid, ...cleanPatch }, { merge: true });
+  }
+  return true;
+}
+
+export async function signOutAccount() {
+  if (!auth) return;
+  await signOut(auth);
+}
+
+/* ==================================
+   Cloud Firestore Public Certificates
+   ================================== */
+export async function saveCertificateToFirestore(record) {
+  if (!db || !auth?.currentUser) return false;
+  const uid = auth.currentUser.uid;
+  const ref = doc(db, 'certificates', record.certId);
+  try {
+    const existing = await getDoc(ref);
+    if (existing.exists()) {
+      return true; // Immutable once written
+    }
+    await setDoc(ref, {
+      certId: record.certId,
+      uid,
+      name: record.name,
+      designation: record.designation,
+      branch: record.branch,
+      year: record.year,
+      title: record.title,
+      courses: Array.isArray(record.courses) ? record.courses : [],
+      date: record.date,
+      issueYear: record.issueYear,
+      issueMonth: record.issueMonth,
+      progress: 100,
+      completedAt: serverTimestamp(),
+    });
+    return true;
+  } catch (err) {
+    console.error('Certificate Firestore save error:', err);
+    return false;
+  }
+}
+
+export async function fetchCertificateFromFirestore(certId) {
+  if (!db || !certId) return null;
+  try {
+    const ref = doc(db, 'certificates', certId);
+    const snap = await getDoc(ref);
+    if (!snap.exists()) return null;
+    const data = snap.data();
+    return {
+      ...data,
+      date:
+        data.date ||
+        (data.completedAt?.toDate
+          ? data.completedAt.toDate().toLocaleDateString('en-US', {
+              year: 'numeric',
+              month: 'long',
+              day: 'numeric',
+            })
+          : ''),
+    };
+  } catch (err) {
+    console.error('Certificate Firestore lookup error:', err);
+    return null;
+  }
+}
