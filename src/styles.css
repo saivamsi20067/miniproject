@@ -25,7 +25,7 @@
   --glass-inset: inset 0 1px 0 rgba(255, 255, 255, 0.9);
   --glass-shadow: 0 12px 36px rgba(15, 23, 42, 0.07);
   --glass-shadow-hover: 0 22px 48px rgba(79, 70, 229, 0.14), 0 8px 20px rgba(15, 23, 42, 0.06);
-  --glass-blur: blur(22px) saturate(180%);
+  --glass-blur: blur(16px) saturate(160%);
 
   /* Typography */
   --font-display: 'Outfit', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -106,41 +106,43 @@ select:focus-visible {
   overflow: hidden;
   pointer-events: none;
   z-index: 0;
+  contain: strict;
 }
 
 .ambient-orb {
   position: absolute;
   border-radius: 50%;
-  filter: blur(90px);
-  -webkit-filter: blur(90px);
-  opacity: 0.72;
+  opacity: 0.82;
   will-change: transform;
+  transform: translate3d(0, 0, 0);
+  pointer-events: none;
+  backface-visibility: hidden;
 }
 
 .orb-sky {
-  width: 520px;
-  height: 520px;
-  top: -120px;
-  left: -80px;
-  background: radial-gradient(circle, rgba(56, 189, 248, 0.55) 0%, rgba(14, 165, 233, 0.08) 70%);
+  width: 680px;
+  height: 680px;
+  top: -180px;
+  left: -140px;
+  background: radial-gradient(circle, rgba(56, 189, 248, 0.44) 0%, rgba(14, 165, 233, 0.16) 42%, rgba(14, 165, 233, 0) 72%);
   animation: driftSky 22s ease-in-out infinite alternate;
 }
 
 .orb-violet {
-  width: 580px;
-  height: 580px;
-  top: 18%;
-  right: -130px;
-  background: radial-gradient(circle, rgba(139, 92, 246, 0.42) 0%, rgba(99, 102, 241, 0.08) 70%);
+  width: 740px;
+  height: 740px;
+  top: 10%;
+  right: -200px;
+  background: radial-gradient(circle, rgba(139, 92, 246, 0.36) 0%, rgba(99, 102, 241, 0.14) 44%, rgba(99, 102, 241, 0) 72%);
   animation: driftViolet 26s ease-in-out infinite alternate;
 }
 
 .orb-peach {
-  width: 540px;
-  height: 540px;
-  bottom: -140px;
-  left: 22%;
-  background: radial-gradient(circle, rgba(251, 146, 60, 0.36) 0%, rgba(254, 215, 170, 0.1) 70%);
+  width: 700px;
+  height: 700px;
+  bottom: -210px;
+  left: 18%;
+  background: radial-gradient(circle, rgba(251, 146, 60, 0.3) 0%, rgba(254, 215, 170, 0.12) 45%, rgba(254, 215, 170, 0) 72%);
   animation: driftPeach 24s ease-in-out infinite alternate;
 }
 
@@ -170,6 +172,7 @@ select:focus-visible {
   border-bottom-color: var(--glass-border-bottom);
   border-right-color: rgba(255, 255, 255, 0.65);
   box-shadow: var(--glass-inset), var(--glass-shadow);
+  contain: layout style;
 }
 
 .glass-strong {
@@ -178,6 +181,7 @@ select:focus-visible {
   -webkit-backdrop-filter: var(--glass-blur);
   border: var(--glass-border);
   box-shadow: var(--glass-inset), 0 18px 48px rgba(15, 23, 42, 0.1);
+  contain: layout style;
 }
 
 /* Light-glint hover sheen on interactive glass cards */
@@ -185,7 +189,8 @@ select:focus-visible {
   position: relative;
   overflow: hidden;
   border-radius: var(--r-lg);
-  transition: transform var(--t-smooth), box-shadow var(--t-smooth), border-color var(--t-smooth), background var(--t-smooth);
+  contain: layout style;
+  transition: transform 280ms var(--ease), opacity 240ms ease, background-color 220ms ease, border-color 220ms ease;
 }
 
 .glass-card::before {
@@ -198,21 +203,21 @@ select:focus-visible {
     rgba(255, 255, 255, 0.62) 50%,
     transparent 65%
   );
-  transform: translateX(-100%) rotate(8deg);
-  transition: transform 680ms var(--ease);
+  transform: translate3d(-100%, 0, 0) rotate(8deg);
+  transition: transform 640ms var(--ease);
   pointer-events: none;
   z-index: 1;
 }
 
 .glass-card:hover {
-  transform: translateY(-5px);
+  transform: translate3d(0, -4px, 0);
   border-color: rgba(255, 255, 255, 1);
-  background: rgba(255, 255, 255, 0.78);
+  background-color: rgba(255, 255, 255, 0.78);
   box-shadow: var(--glass-inset), var(--glass-shadow-hover);
 }
 
 .glass-card:hover::before {
-  transform: translateX(100%) rotate(8deg);
+  transform: translate3d(100%, 0, 0) rotate(8deg);
 }
 
 .glass-card > * {
@@ -246,37 +251,37 @@ select:focus-visible {
 @keyframes viewEnter {
   from {
     opacity: 0;
-    transform: translateY(14px);
+    transform: translate3d(0, 12px, 0);
   }
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
 .stagger-item {
   opacity: 0;
-  transform: translateY(14px);
-  animation: itemReveal 480ms var(--ease) forwards;
+  transform: translate3d(0, 12px, 0);
+  animation: itemReveal 440ms var(--ease) forwards;
   animation-delay: calc(var(--i, 0) * 50ms);
 }
 
 .reveal-observe {
   opacity: 0;
-  transform: translateY(16px);
-  transition: opacity 460ms var(--ease), transform 460ms var(--ease);
+  transform: translate3d(0, 14px, 0);
+  transition: opacity 420ms var(--ease), transform 420ms var(--ease);
   transition-delay: calc(var(--i, 0) * 50ms);
 }
 
 .reveal-observe.in-view {
   opacity: 1;
-  transform: translateY(0);
+  transform: translate3d(0, 0, 0);
 }
 
 @keyframes itemReveal {
   to {
     opacity: 1;
-    transform: translateY(0);
+    transform: translate3d(0, 0, 0);
   }
 }
 
@@ -378,7 +383,7 @@ select:focus-visible {
   color: var(--ink-muted);
   font-size: 0.82rem;
   font-weight: 600;
-  transition: all var(--t-fast);
+  transition: transform 280ms var(--ease), opacity 240ms ease, background-color 220ms ease, border-color 220ms ease;
 }
 
 .nav-search-btn:hover {
@@ -450,7 +455,7 @@ select:focus-visible {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink);
-  transition: all var(--t-fast);
+  transition: transform 280ms var(--ease), opacity 240ms ease, background-color 220ms ease, border-color 220ms ease;
 }
 
 .user-pill:hover {
@@ -851,7 +856,7 @@ select:focus-visible {
   -webkit-backdrop-filter: blur(14px);
   border: 1px solid rgba(255, 255, 255, 0.85);
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.04);
-  transition: all var(--t-fast);
+  transition: transform 280ms var(--ease), opacity 240ms ease, background-color 220ms ease, border-color 220ms ease;
   white-space: nowrap;
 }
 
@@ -1079,7 +1084,7 @@ select:focus-visible {
   font-size: 0.82rem;
   font-weight: 600;
   color: var(--ink-muted);
-  transition: all var(--t-fast);
+  transition: transform 280ms var(--ease), opacity 240ms ease, background-color 220ms ease, border-color 220ms ease;
 }
 
 .toggle-pill:active {
@@ -1168,10 +1173,14 @@ select:focus-visible {
 }
 
 .progress-fill {
+  width: 100%;
   height: 100%;
   border-radius: var(--r-pill);
   background: var(--grad-accent);
-  transition: width 520ms var(--ease);
+  transform-origin: left center;
+  transform: scaleX(var(--p, 0));
+  transition: transform 420ms var(--ease);
+  will-change: transform;
 }
 
 .course-footer {
@@ -1271,7 +1280,7 @@ select:focus-visible {
   display: grid;
   place-items: center;
   color: #fff;
-  transition: all var(--t-fast);
+  transition: transform 240ms var(--ease), opacity 200ms ease, background-color 200ms ease, border-color 200ms ease;
 }
 
 .check-toggle.checked {
@@ -1398,7 +1407,17 @@ select:focus-visible {
   background: rgba(15, 23, 42, 0.28);
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
-  animation: backdropFade 240ms var(--ease) both;
+  visibility: visible;
+  pointer-events: auto;
+  opacity: 1;
+  transition: opacity 220ms ease, visibility 220ms ease;
+  animation: backdropFade 220ms var(--ease) both;
+}
+
+.modal-backdrop.is-closing {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 @keyframes backdropFade {
@@ -1410,18 +1429,24 @@ select:focus-visible {
   width: 100%;
   max-width: 720px;
   border-radius: var(--r-xl);
-  animation: modalCardIn 320ms var(--ease) both;
+  animation: modalCardIn 280ms var(--ease) both;
+  transition: transform 240ms var(--ease), opacity 200ms ease;
   position: relative;
+}
+
+.modal-backdrop.is-closing .modal-card {
+  opacity: 0;
+  transform: translate3d(0, 10px, 0) scale(0.97);
 }
 
 @keyframes modalCardIn {
   from {
     opacity: 0;
-    transform: scale(0.94) translateY(10px);
+    transform: translate3d(0, 10px, 0) scale(0.97);
   }
   to {
     opacity: 1;
-    transform: scale(1) translateY(0);
+    transform: translate3d(0, 0, 0) scale(1);
   }
 }
 
@@ -1521,7 +1546,7 @@ select:focus-visible {
   display: grid;
   place-items: center;
   color: var(--ink-muted);
-  transition: all var(--t-fast);
+  transition: transform 240ms var(--ease), opacity 200ms ease, background-color 200ms ease, border-color 200ms ease;
 }
 
 .auth-close-btn:hover {
@@ -1545,7 +1570,7 @@ select:focus-visible {
   font-size: 0.78rem;
   font-weight: 600;
   color: var(--ink-muted);
-  transition: all var(--t-fast);
+  transition: transform 240ms var(--ease), opacity 200ms ease, background-color 200ms ease, border-color 200ms ease;
 }
 
 .auth-tab.active {
@@ -1637,7 +1662,7 @@ select:focus-visible {
   display: grid;
   place-items: center;
   flex-shrink: 0;
-  transition: all var(--t-fast);
+  transition: transform 240ms var(--ease), opacity 200ms ease, background-color 200ms ease, border-color 200ms ease;
 }
 
 .pw-rule.passed {
@@ -1719,15 +1744,17 @@ select:focus-visible {
 }
 
 .step-pill-fill {
+  width: 100%;
   height: 100%;
-  width: 0;
   border-radius: var(--r-pill);
   background: var(--grad-accent);
-  transition: width 360ms var(--ease);
+  transform-origin: left center;
+  transform: scaleX(0);
+  transition: transform 340ms var(--ease);
 }
 
 .step-pill.done .step-pill-fill {
-  width: 100%;
+  transform: scaleX(1);
 }
 
 .step-track-viewport {
@@ -1760,7 +1787,7 @@ select:focus-visible {
   background: rgba(255, 255, 255, 0.65);
   border: 1.5px solid rgba(255, 255, 255, 0.9);
   box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
-  transition: all var(--t-fast);
+  transition: transform 280ms var(--ease), opacity 240ms ease, background-color 220ms ease, border-color 220ms ease;
 }
 
 .option-tile:hover {
@@ -1819,7 +1846,7 @@ select:focus-visible {
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  transition: all var(--t-fast);
+  transition: transform 240ms var(--ease), opacity 200ms ease, background-color 200ms ease, border-color 200ms ease;
 }
 
 .palette-row:hover {

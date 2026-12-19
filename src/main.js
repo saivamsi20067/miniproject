@@ -697,7 +697,7 @@ function renderNavbar() {
                                   <strong id="profile-progress-label">${ov.done}/${ov.total} · ${ov.pct}%</strong>
                                 </div>
                                 <div class="progress-track" style="height:7px;">
-                                  <div class="progress-fill" id="profile-progress-bar" style="width:${ov.pct}%;"></div>
+                                  <div class="progress-fill" id="profile-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
                                 </div>
                                 <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
                                   ${
@@ -808,7 +808,7 @@ function renderCourseCard(course, idx = 0) {
           <span>${progress.done}/${progress.total} done (${progress.pct}%)</span>
         </div>
         <div class="progress-track">
-          <div class="progress-fill" style="width:${progress.pct}%;"></div>
+          <div class="progress-fill" style="--p:${(progress.pct / 100).toFixed(4)};"></div>
         </div>
       </div>
 
@@ -873,7 +873,7 @@ function renderOverallProgressCard() {
           </div>
         </div>
         <div class="progress-track" style="height:12px;margin-top:14px;">
-          <div class="progress-fill" id="overall-progress-bar" style="width:${ov.pct}%;"></div>
+          <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
         ${
           trackedCourses.length
@@ -889,7 +889,7 @@ function renderOverallProgressCard() {
                           <strong>${p.pct}%</strong>
                         </div>
                         <div class="progress-track" style="height:6px;">
-                          <div class="progress-fill" style="width:${p.pct}%;"></div>
+                          <div class="progress-fill" style="--p:${(p.pct / 100).toFixed(4)};"></div>
                         </div>
                       </button>
                     `;
@@ -1237,7 +1237,7 @@ function renderHuddleView() {
                 <strong id="huddle-progress-label">${progress.done}/${progress.total} · ${progress.pct}%</strong>
               </div>
               <div class="progress-track" style="height:10px;">
-                <div class="progress-fill" id="huddle-progress-bar" style="width:${progress.pct}%;"></div>
+                <div class="progress-fill" id="huddle-progress-bar" style="--p:${(progress.pct / 100).toFixed(4)};"></div>
               </div>
               <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
                 ${
@@ -2133,7 +2133,7 @@ function updateHuddleProgressDOM(resourceId) {
   const label = document.getElementById('huddle-progress-label');
   const bar = document.getElementById('huddle-progress-bar');
   if (label) label.textContent = `${done}/${total} · ${pct}%`;
-  if (bar) bar.style.width = `${pct}%`;
+  if (bar) bar.style.setProperty('--p', (pct / 100).toFixed(4));
 
   const huddleLinkedIn = document.getElementById('huddle-linkedin-btn');
   if (huddleLinkedIn) {
@@ -2152,7 +2152,7 @@ function updateHuddleProgressDOM(resourceId) {
   });
   ['overall-progress-bar', 'profile-progress-bar'].forEach((id) => {
     const el = document.getElementById(id);
-    if (el) el.style.width = `${ov.pct}%`;
+    if (el) el.style.setProperty('--p', (ov.pct / 100).toFixed(4));
   });
   ['overall-linkedin-btn', 'profile-linkedin-btn'].forEach((id) => {
     const el = document.getElementById(id);
@@ -2237,8 +2237,10 @@ function bindEvents() {
           openCertificateModal({ courseId: null });
           break;
         case 'close-certificate':
-          state.certificateModal = null;
-          render();
+          closeModalSmooth('[data-backdrop="certificate"]', () => {
+            state.certificateModal = null;
+            render();
+          });
           break;
         case 'download-certificate': {
           const canvas = document.getElementById('certificate-canvas');
@@ -2424,8 +2426,10 @@ function bindEvents() {
           render();
           break;
         case 'close-search':
-          state.searchModalOpen = false;
-          render();
+          closeModalSmooth('[data-backdrop="search"]', () => {
+            state.searchModalOpen = false;
+            render();
+          });
           break;
         case 'clear-hero-query':
           state.heroQuery = '';
@@ -2822,9 +2826,17 @@ function bindEvents() {
     el.addEventListener('click', (e) => {
       if (e.target !== el) return;
       const type = el.getAttribute('data-backdrop');
-      if (type === 'search') state.searchModalOpen = false;
-      if (type === 'certificate') state.certificateModal = null;
-      render();
+      if (type === 'search') {
+        closeModalSmooth('[data-backdrop="search"]', () => {
+          state.searchModalOpen = false;
+          render();
+        });
+      } else if (type === 'certificate') {
+        closeModalSmooth('[data-backdrop="certificate"]', () => {
+          state.certificateModal = null;
+          render();
+        });
+      }
     });
   });
 
@@ -2882,11 +2894,15 @@ window.addEventListener('keydown', (e) => {
     render();
   } else if (e.key === 'Escape') {
     if (state.certificateModal) {
-      state.certificateModal = null;
-      render();
+      closeModalSmooth('[data-backdrop="certificate"]', () => {
+        state.certificateModal = null;
+        render();
+      });
     } else if (state.searchModalOpen) {
-      state.searchModalOpen = false;
-      render();
+      closeModalSmooth('[data-backdrop="search"]', () => {
+        state.searchModalOpen = false;
+        render();
+      });
     } else if (state.userMenuOpen) {
       state.userMenuOpen = false;
       render();
@@ -2958,7 +2974,56 @@ async function hydrateVerifyRecord() {
   render();
 }
 
-// Boot: verify route + Firebase Auth listener + live Firestore sync
+function closeModalSmooth(selector, onDone) {
+  const backdrop = document.querySelector(selector);
+  if (!backdrop) {
+    onDone();
+    return;
+  }
+  if (backdrop.classList.contains('is-closing')) return;
+  backdrop.classList.add('is-closing');
+  setTimeout(onDone, 220);
+}
+
+const APP_VERSION_KEY = 'gg_app_version';
+
+async function checkAppVersion() {
+  try {
+    const res = await fetch(`/version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const data = await res.json();
+    const remoteVersion = String(data?.version || '').trim();
+    if (!remoteVersion) return;
+
+    const storedVersion = localStorage.getItem(APP_VERSION_KEY);
+    if (!storedVersion) {
+      localStorage.setItem(APP_VERSION_KEY, remoteVersion);
+      return;
+    }
+
+    if (storedVersion !== remoteVersion) {
+      localStorage.setItem(APP_VERSION_KEY, remoteVersion);
+      if ('serviceWorker' in navigator && navigator.serviceWorker.getRegistrations) {
+        try {
+          const regs = await navigator.serviceWorker.getRegistrations();
+          await Promise.all(regs.map((r) => r.unregister()));
+        } catch {}
+      }
+      if ('caches' in window && caches.keys) {
+        try {
+          const keys = await caches.keys();
+          await Promise.all(keys.map((k) => caches.delete(k)));
+        } catch {}
+      }
+      window.location.reload();
+    }
+  } catch {
+    // Ignore offline / transient version-check errors
+  }
+}
+
+// Boot: version freshness check + verify route + Firebase Auth listener + live Firestore sync
+checkAppVersion();
 if (state.verifyToken) {
   hydrateVerifyRecord();
 } else {
