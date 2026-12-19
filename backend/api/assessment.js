@@ -107,8 +107,33 @@ function decryptExamToken(token, secret) {
   }
 }
 
+function sanitizeCompletedSources(raw) {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object') continue;
+    const platform = String(item.platform || '').trim().slice(0, 40);
+    const title = String(item.title || '').trim().slice(0, 140);
+    const provider = String(item.provider || '').trim().slice(0, 100);
+    const url = String(item.url || '').trim().slice(0, 400);
+    if (!platform || !title) continue;
+    if (url && !/^https?:\/\/\S+$/i.test(url)) continue;
+    const dedupeKey = `${platform.toLowerCase()}|${title.toLowerCase()}|${url.toLowerCase()}`;
+    if (seen.has(dedupeKey)) continue;
+    seen.add(dedupeKey);
+    out.push({ platform, title, provider, url });
+    if (out.length >= 12) break;
+  }
+  return out;
+}
+
+function computeSourcesHash(sources) {
+  return crypto.createHash('sha256').update(JSON.stringify(sources || [])).digest('hex');
+}
+
 function computeCertificateSignature(record, secret) {
-  const canonical = [
+  const parts = [
     record.certId,
     record.uid,
     record.studentName || record.name || '',
@@ -119,8 +144,12 @@ function computeCertificateSignature(record, secret) {
     String(record.tabStrikes || 0),
     record.projectUrl || '',
     record.issuedAt,
-  ].join('|');
-  return crypto.createHmac('sha256', secret).update(canonical).digest('hex');
+  ];
+  // Backward-compatible: include sourcesHash when present on new certificates
+  if (record.sourcesHash) {
+    parts.push(String(record.sourcesHash));
+  }
+  return crypto.createHmac('sha256', secret).update(parts.join('|')).digest('hex');
 }
 
 function generateCertId() {
@@ -530,6 +559,8 @@ module.exports = async function handler(req, res) {
       const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
       const tabStrikes = Math.max(0, Math.min(10, Number(body.tabStrikes || 0)));
       const rawProjectUrl = String(body.projectUrl || '').trim();
+      const completedSources = sanitizeCompletedSources(body.completedSources);
+      const sourcesHash = computeSourcesHash(completedSources);
 
       const tokenPayload = decryptExamToken(examToken, secret);
       if (!tokenPayload || !tokenPayload.answerKey || !tokenPayload.courseId || !tokenPayload.uid) {
@@ -634,6 +665,9 @@ module.exports = async function handler(req, res) {
         durationSec,
         tabStrikes,
         projectUrl: cleanProjectUrl,
+        projectVerified: Boolean(cleanProjectUrl),
+        completedSources,
+        sourcesHash,
         progress: 100,
         issuedAt,
         date: formattedDate,
@@ -680,6 +714,20 @@ module.exports = async function handler(req, res) {
           error: 'Certificate is missing cryptographic signature fields.',
           certificate: cert,
         });
+      }
+
+      // Verify sourcesHash matches stored completedSources if present (anti-tamper check on sources list)
+      if (cert.sourcesHash) {
+        const normalized = sanitizeCompletedSources(cert.completedSources || []);
+        const expectedSourcesHash = computeSourcesHash(normalized);
+        if (!timingSafeMatch(cert.sourcesHash, expectedSourcesHash)) {
+          return res.status(200).json({
+            valid: false,
+            tampered: true,
+            error: 'Completed learning sources do not match the signed sourcesHash.',
+            certificate: cert,
+          });
+        }
       }
 
       const expectedSig = computeCertificateSignature(cert, secret);

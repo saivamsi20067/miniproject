@@ -62,7 +62,7 @@ async function fetchDoc(collection, id) {
 function verifyCertSignature(cert) {
   const secret = getSecret();
   if (!secret || !cert || !cert.signature || !cert.issuedAt || !cert.courseId) return false;
-  const canonical = [
+  const parts = [
     cert.certId,
     cert.uid,
     cert.studentName || cert.name || '',
@@ -73,9 +73,25 @@ function verifyCertSignature(cert) {
     String(cert.tabStrikes || 0),
     cert.projectUrl || '',
     cert.issuedAt,
-  ].join('|');
-  const expected = crypto.createHmac('sha256', secret).update(canonical).digest('hex');
+  ];
+  if (cert.sourcesHash) {
+    parts.push(String(cert.sourcesHash));
+  }
+  const expected = crypto.createHmac('sha256', secret).update(parts.join('|')).digest('hex');
   return timingSafeMatch(cert.signature, expected);
+}
+
+function getUniquePlatforms(sources) {
+  if (!Array.isArray(sources)) return [];
+  const seen = new Set();
+  const out = [];
+  for (const s of sources) {
+    const p = String(s?.platform || '').trim();
+    if (!p || seen.has(p.toLowerCase())) continue;
+    seen.add(p.toLowerCase());
+    out.push(p);
+  }
+  return out;
 }
 
 function renderOgHtml({ title, description, redirectUrl }) {
@@ -134,13 +150,15 @@ module.exports = async function handler(req, res) {
       const cert = await fetchDoc('certificates', certId);
       const isValid = cert ? verifyCertSignature(cert) : false;
 
+      const platforms = cert ? getUniquePlatforms(cert.completedSources) : [];
+      const sourcesSegment = platforms.length ? ` · Sources: ${platforms.slice(0, 4).join(', ')}` : '';
       const total = Number(cert?.total || 25);
       const pct = cert ? Math.round((Number(cert.score || 0) / total) * 100) : 0;
       const title = isValid
         ? `Verified Credential: ${cert.studentName || cert.name} passed ${cert.courseTitle || cert.title} (${cert.score}/${total} · ${pct}%) — Grad Guide`
         : 'Grad Guide — Credential Verification';
       const description = isValid
-        ? `${cert.branch} · ${cert.year} | Score: ${cert.score}/${total} (${pct}%) | Difficulty: Medium–Tough (60m Proctored) | Signed ID: ${cert.certId}`
+        ? `Score: ${cert.score}/${total} (${pct}%) · Proctored 60m Exam${sourcesSegment} · ID: ${cert.certId}`
         : 'Open this link to check the cryptographic verification status of this Grad Guide credential.';
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
@@ -156,12 +174,24 @@ module.exports = async function handler(req, res) {
 
     if (passportUid) {
       const passport = await fetchDoc('passports', passportUid);
-      const credCount = Array.isArray(passport?.credentials) ? passport.credentials.length : 0;
+      const creds = Array.isArray(passport?.certificates) && passport.certificates.length
+        ? passport.certificates
+        : Array.isArray(passport?.credentials)
+        ? passport.credentials
+        : [];
+      const courseNames = creds
+        .map((c) => String(c?.courseTitle || '').split('(')[0].trim())
+        .filter(Boolean);
+      const shortNames = courseNames.slice(0, 3).map((n) => (n.length > 22 ? n.split(' ').slice(0, 2).join(' ') : n));
+      const allSources = creds.flatMap((c) => (Array.isArray(c?.completedSources) ? c.completedSources : []));
+      const platforms = getUniquePlatforms(allSources).slice(0, 4);
+      const viaText = platforms.length ? ` via ${platforms.join(', ')}` : '';
+      const coursesText = shortNames.length ? ` (${shortNames.join(', ')}${courseNames.length > 3 ? ` +${courseNames.length - 3}` : ''})` : '';
       const title = passport?.name
         ? `${passport.name}'s Verified Skill Passport — Grad Guide`
         : 'Grad Guide — Verified Skill Passport';
-      const description = passport?.targetRole
-        ? `${passport.targetRole} (${passport.readinessPct || 0}% Ready) | ${credCount} Verified Credentials`
+      const description = passport?.name
+        ? `${creds.length} Verified Course${creds.length === 1 ? '' : 's'}${coursesText}${viaText} · ${passport.readinessPct || 0}% Ready`
         : 'Explore verified proctored credentials and projects on Grad Guide.';
 
       res.setHeader('Content-Type', 'text/html; charset=utf-8');

@@ -323,15 +323,23 @@ select:focus-visible {
 }
 
 .brand-mark {
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 12px;
-  background: var(--grad-accent);
-  color: #fff;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(238, 242, 255, 0.92));
+  border: 1px solid rgba(79, 70, 229, 0.16);
   display: grid;
   place-items: center;
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.4);
+  padding: 5px;
+  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
   flex-shrink: 0;
+}
+
+.brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  display: block;
 }
 
 .nav-links {
@@ -4341,5 +4349,117 @@ select:focus-visible {
 
   .exam-q-grid .exam-q-dot {
     height: 42px;
+  }
+}
+
+/* ================================
+   New Logo, Swiss-Minimalist Certificate Maker
+   & Verified Sources Transcript Styles
+   ================================ */
+.welcome-brand-mark {
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(238, 242, 255, 0.92)) !important;
+  border: 1px solid rgba(79, 70, 229, 0.18) !important;
+  padding: 8px !important;
+  box-shadow: 0 12px 30px rgba(79, 70, 229, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+.welcome-brand-mark .brand-logo-img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.cert-controls-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.cert-canvas-frame.is-square {
+  max-width: 560px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
+.cert-canvas-frame.is-obsidian {
+  background: #09090b;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+.cert-actions-grid.cert-actions-5 {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.cert-actions-grid.cert-actions-5 .cert-action-li {
+  grid-column: span 2;
+}
+
+.verify-sources-card {
+  margin-top: 18px;
+  padding: 18px 20px;
+  border-radius: var(--r-lg);
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(15, 23, 42, 0.1);
+}
+
+.sources-transcript-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.source-transcript-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 12px;
+  background: rgba(248, 250, 252, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+.source-transcript-title {
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.passport-sources-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.passport-sources-list a.platform-pill {
+  text-decoration: none;
+  transition: transform 160ms var(--ease), opacity 160ms ease;
+}
+
+.passport-sources-list a.platform-pill:hover {
+  transform: translateY(-1px);
+  opacity: 0.9;
+}
+
+@media (max-width: 780px) {
+  .sources-transcript-grid {
+    grid-template-columns: 1fr;
+  }
+  .cert-actions-grid.cert-actions-5 {
+    grid-template-columns: 1fr;
+  }
+  .cert-actions-grid.cert-actions-5 .cert-action-li {
+    grid-column: span 1;
+  }
+  .cert-controls-bar .toggle-pill-group {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
   }
 }

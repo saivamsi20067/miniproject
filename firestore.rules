@@ -55,6 +55,9 @@ rules_version = '2';
 //   - dateIso: string (optional, immutable; ISO 8601 date string, 1..60 chars)
 //   - issueYear: int (optional, immutable; 2020..2100)
 //   - issueMonth: int (optional, immutable; 1..12)
+//   - completedSources: list of maps (optional, immutable; 0..12 items, boundary elements map with <= 10 keys)
+//   - sourcesHash: string (optional, immutable; 1..128 chars)
+//   - projectVerified: bool (optional, immutable)
 //
 // Collection: passports
 // Document ID: {uid} (must match Firebase Auth request.auth.uid)
@@ -71,6 +74,7 @@ rules_version = '2';
 //   - targetRole: string (optional, 1..100 chars)
 //   - readinessPct: number (optional, 0..100)
 //   - credentials: list (optional, max 100 items, boundary elements string 1..128 or map max 20 keys)
+//   - certificates: list (optional, max 100 items, boundary elements string 1..128 or map max 20 keys)
 //   - updatedAt: timestamp or ISO 8601 date string (optional)
 //
 // Collection: examCooldowns
@@ -218,13 +222,22 @@ service cloud.firestore {
         (entry is map && entry.size() <= 20);
     }
 
-    // Validate passport credentials list (max 100 items, boundary element checks)
+    // Validate passport credentials / certificates list (max 100 items, boundary element checks)
     function isValidCredentialsList(items) {
       return items is list &&
         items.size() <= 100 &&
         (items.size() == 0 ||
           (isValidCredentialEntry(items[0]) &&
            isValidCredentialEntry(items[items.size() - 1])));
+    }
+
+    // Validate certificate completedSources list (max 12 items, boundary elements maps <= 10 keys)
+    function isValidCompletedSourcesList(items) {
+      return items is list &&
+        items.size() <= 12 &&
+        (items.size() == 0 ||
+          ((items[0] is map && items[0].size() <= 10) &&
+           (items[items.size() - 1] is map && items[items.size() - 1].size() <= 10)));
     }
 
     // Validate safe certificate identifier format
@@ -294,7 +307,10 @@ service cloud.firestore {
           'date',
           'dateIso',
           'issueYear',
-          'issueMonth'
+          'issueMonth',
+          'completedSources',
+          'sourcesHash',
+          'projectVerified'
         ]) &&
         hasRequiredFields([
           'certId',
@@ -331,7 +347,10 @@ service cloud.firestore {
         isValidOptionalString(data, 'date', 1, 60) &&
         (!('dateIso' in data) || isValidDateString(data.dateIso)) &&
         (!('issueYear' in data) || (data.issueYear is int && data.issueYear >= 2020 && data.issueYear <= 2100)) &&
-        (!('issueMonth' in data) || (data.issueMonth is int && data.issueMonth >= 1 && data.issueMonth <= 12));
+        (!('issueMonth' in data) || (data.issueMonth is int && data.issueMonth >= 1 && data.issueMonth <= 12)) &&
+        (!('completedSources' in data) || isValidCompletedSourcesList(data.completedSources)) &&
+        isValidOptionalString(data, 'sourcesHash', 1, 128) &&
+        (!('projectVerified' in data) || data.projectVerified is bool);
     }
 
     function isValidPassport(data, uid) {
@@ -344,6 +363,7 @@ service cloud.firestore {
           'targetRole',
           'readinessPct',
           'credentials',
+          'certificates',
           'updatedAt'
         ]) &&
         hasRequiredFields(['uid']) &&
@@ -359,6 +379,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'targetRole', 1, 100) &&
         (!('readinessPct' in data) || (data.readinessPct is number && data.readinessPct >= 0 && data.readinessPct <= 100)) &&
         (!('credentials' in data) || isValidCredentialsList(data.credentials)) &&
+        (!('certificates' in data) || isValidCredentialsList(data.certificates)) &&
         isValidOptionalDateValue(data, 'updatedAt');
     }
 

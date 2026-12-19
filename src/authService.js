@@ -511,7 +511,7 @@ export async function verifyCertificateCrypto(certId) {
 export async function saveSignedCertificateToFirestore(record) {
   if (!db || !auth?.currentUser || !record?.certId) return false;
   const ref = doc(db, 'certificates', record.certId);
-  await setDoc(ref, {
+  const docData = {
     certId: record.certId,
     uid: auth.currentUser.uid,
     name: record.name || record.studentName,
@@ -528,6 +528,7 @@ export async function saveSignedCertificateToFirestore(record) {
     durationSec: Number(record.durationSec || 0),
     tabStrikes: Number(record.tabStrikes || 0),
     projectUrl: String(record.projectUrl || ''),
+    projectVerified: Boolean(record.projectVerified || record.projectUrl),
     signature: record.signature,
     issuedAt: record.issuedAt,
     progress: 100,
@@ -536,7 +537,14 @@ export async function saveSignedCertificateToFirestore(record) {
     issueYear: Number(record.issueYear),
     issueMonth: Number(record.issueMonth),
     completedAt: serverTimestamp(),
-  });
+  };
+  if (Array.isArray(record.completedSources)) {
+    docData.completedSources = record.completedSources.slice(0, 12);
+  }
+  if (record.sourcesHash) {
+    docData.sourcesHash = String(record.sourcesHash);
+  }
+  await setDoc(ref, docData);
   return true;
 }
 
@@ -585,6 +593,7 @@ export async function upsertUserPassport(uid, payload) {
   if (!db || !uid) return false;
   try {
     const ref = doc(db, 'passports', uid);
+    const certs = Array.isArray(payload.certificates) ? payload.certificates.slice(0, 100) : (Array.isArray(payload.credentials) ? payload.credentials.slice(0, 100) : []);
     await setDoc(
       ref,
       {
@@ -595,7 +604,8 @@ export async function upsertUserPassport(uid, payload) {
         designation: String(payload.designation || 'College Student').slice(0, 80),
         targetRole: String(payload.targetRole || '').slice(0, 100),
         readinessPct: Math.max(0, Math.min(100, Math.round(Number(payload.readinessPct || 0)))),
-        credentials: Array.isArray(payload.credentials) ? payload.credentials.slice(0, 100) : [],
+        credentials: Array.isArray(payload.credentials) ? payload.credentials.slice(0, 100) : certs,
+        certificates: certs,
         updatedAt: serverTimestamp(),
       },
       { merge: true }
