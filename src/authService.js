@@ -174,6 +174,7 @@ export function normalizeUserProfile(uid, data = {}, fallbackUser = null) {
     branch: data.branch || 'cse',
     year: data.year || 'year1',
     targetRole: data.targetRole || '',
+    photoDataUrl: data.photoDataUrl || '',
     onboardingComplete: true,
     selectedCourses,
     selectedCourseIds: selectedCourses,
@@ -385,7 +386,7 @@ export async function requestPasswordReset({ email }) {
   try {
     await sendPasswordResetEmail(auth, normalizedEmail);
     return {
-      message: `Password reset email sent to ${normalizedEmail}. Check your inbox (and spam folder).`,
+      message: `Verification code sent to ${normalizedEmail}. Don't see it? Please check your Spam or Junk folder.`,
     };
   } catch (err) {
     throw new Error(mapFirebaseAuthError(err));
@@ -402,6 +403,7 @@ export async function saveUserProfilePatch(uid, patch) {
   if (patch.branch !== undefined) cleanPatch.branch = patch.branch;
   if (patch.year !== undefined) cleanPatch.year = patch.year;
   if (patch.targetRole !== undefined) cleanPatch.targetRole = patch.targetRole;
+  if (patch.photoDataUrl !== undefined) cleanPatch.photoDataUrl = patch.photoDataUrl;
   if (patch.onboardingComplete !== undefined) cleanPatch.onboardingComplete = Boolean(patch.onboardingComplete);
   if (patch.selectedCourses !== undefined) cleanPatch.selectedCourses = patch.selectedCourses;
   if (patch.completedResources !== undefined) cleanPatch.completedResources = patch.completedResources;
@@ -556,6 +558,10 @@ export async function saveSignedCertificateToFirestore(record) {
   if (record.sourcesHash) {
     docData.sourcesHash = String(record.sourcesHash);
   }
+  // Kept strictly OUTSIDE HMAC-SHA256 signature so existing certs remain 100% compatible
+  if (record.studentPhotoDataUrl && typeof record.studentPhotoDataUrl === 'string' && record.studentPhotoDataUrl.length <= 150000) {
+    docData.studentPhotoDataUrl = record.studentPhotoDataUrl;
+  }
   await setDoc(ref, docData);
   return true;
 }
@@ -606,9 +612,7 @@ export async function upsertUserPassport(uid, payload) {
   try {
     const ref = doc(db, 'passports', uid);
     const certs = Array.isArray(payload.certificates) ? payload.certificates.slice(0, 100) : (Array.isArray(payload.credentials) ? payload.credentials.slice(0, 100) : []);
-    await setDoc(
-      ref,
-      {
+    const docData = {
         uid,
         name: String(payload.name || 'Student').slice(0, 120),
         branch: String(payload.branch || '').slice(0, 100),
@@ -619,9 +623,11 @@ export async function upsertUserPassport(uid, payload) {
         credentials: Array.isArray(payload.credentials) ? payload.credentials.slice(0, 100) : certs,
         certificates: certs,
         updatedAt: serverTimestamp(),
-      },
-      { merge: true }
-    );
+      };
+    if (payload.photoDataUrl !== undefined) {
+      docData.photoDataUrl = typeof payload.photoDataUrl === 'string' ? payload.photoDataUrl.slice(0, 150000) : '';
+    }
+    await setDoc(ref, docData, { merge: true });
     return true;
   } catch (err) {
     console.error('upsertUserPassport error:', err);

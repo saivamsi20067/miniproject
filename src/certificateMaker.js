@@ -422,10 +422,70 @@ function drawSourcePillsBand(ctx, x, y, width, sources, t) {
   return cy + pillH + 18;
 }
 
+function drawCircularPortrait(ctx, img, x, y, size, t) {
+  if (!img) return;
+  const cx = x + size / 2;
+  const cy = y + size / 2;
+  const r = size / 2;
+  const ringColor = t.isDark ? 'rgba(255, 255, 255, 0.25)' : 'rgba(15, 23, 42, 0.14)';
+  const outerRing = t.isDark ? 'rgba(255, 255, 255, 0.10)' : 'rgba(15, 23, 42, 0.07)';
+
+  ctx.save();
+  // Subtle soft drop shadow behind outer plate
+  ctx.shadowColor = t.isDark ? 'rgba(0, 0, 0, 0.45)' : 'rgba(15, 23, 42, 0.12)';
+  ctx.shadowBlur = 22;
+  ctx.shadowOffsetX = 0;
+  ctx.shadowOffsetY = 8;
+  ctx.fillStyle = t.isDark ? '#111827' : '#FFFFFF';
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 6, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // Hairline double ring
+  ctx.save();
+  ctx.strokeStyle = outerRing;
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 10, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.strokeStyle = ringColor;
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r + 4, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.restore();
+
+  // Circular clip & center-cover portrait draw
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.closePath();
+  ctx.clip();
+
+  const sw = img.naturalWidth || img.width;
+  const sh = img.naturalHeight || img.height;
+  const side = Math.min(sw, sh);
+  const sx = (sw - side) / 2;
+  const sy = (sh - side) / 2;
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(img, sx, sy, side, side, x, y, size, size);
+  ctx.restore();
+}
+
 /**
  * 1. 3x Retina Landscape Certificate (2400 × 1600 PNG)
  */
-export async function renderCertificateLandscape(canvas, payload, verificationUrl, themeId = 'alabaster') {
+export async function renderCertificateLandscape(
+  canvas,
+  payload,
+  verificationUrl,
+  themeId = 'alabaster',
+  options = {}
+) {
+  const { showPhoto = true, fallbackPhotoUrl = '' } = options || {};
   const t = THEMES[themeId] || THEMES.alabaster;
   const W = 2400;
   const H = 1600;
@@ -433,7 +493,11 @@ export async function renderCertificateLandscape(canvas, payload, verificationUr
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const { darkLogo, gradLogo } = await preloadFontsAndLogos();
+  const rawPhotoUrl = showPhoto ? (payload.studentPhotoDataUrl || fallbackPhotoUrl || '') : '';
+  const [{ darkLogo, gradLogo }, portraitImg] = await Promise.all([
+    preloadFontsAndLogos(),
+    rawPhotoUrl ? loadImageDecoded(rawPhotoUrl) : Promise.resolve(null),
+  ]);
   drawArchitecturalFrame(ctx, W, H, t, 36);
 
   // Security right-side monochrome logo watermark (3.5% opacity)
@@ -472,39 +536,48 @@ export async function renderCertificateLandscape(canvas, payload, verificationUr
   ctx.lineTo(W - padX, 224);
   ctx.stroke();
 
-  // Editorial Left-Aligned Centerpiece
+  // Editorial Left-Aligned Centerpiece (shifts cleanly right when circular 168×168 portrait is shown)
   ctx.fillStyle = t.inkMuted;
   ctx.font = '600 19px "JetBrains Mono", ui-monospace, monospace';
-  drawSpacedText(ctx, 'CERTIFICATE OF VERIFIED MASTERY  ·  PROCTORED ASSESSMENT', padX, 314, 2.8);
+  drawSpacedText(ctx, 'CERTIFICATE OF VERIFIED MASTERY  ·  PROCTORED ASSESSMENT', padX, 304, 2.8);
+
+  const hasPortrait = Boolean(portraitImg);
+  const portraitSize = 168;
+  const textX = hasPortrait ? padX + portraitSize + 44 : padX;
+  const textMaxW = hasPortrait ? contentW - portraitSize - 180 : contentW - 140;
+
+  if (hasPortrait) {
+    drawCircularPortrait(ctx, portraitImg, padX, 362, portraitSize, t);
+  }
 
   // Student Full Name (96px bold Outfit, smoothly scaled down to 64px if long)
   const studentName = String(payload.studentName || payload.name || 'Grad Guide Learner').trim();
   let nameSize = 96;
   ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
-  while (ctx.measureText(studentName).width > contentW - 140 && nameSize > 64) {
+  while (ctx.measureText(studentName).width > textMaxW && nameSize > 64) {
     nameSize -= 4;
     ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
   }
   ctx.fillStyle = t.ink;
-  ctx.fillText(studentName, padX, 434);
+  ctx.fillText(studentName, textX, 434);
 
   // Bridge line
   ctx.fillStyle = t.inkSub;
   ctx.font = '400 28px "Outfit", -apple-system, sans-serif';
   ctx.fillText(
     'has demonstrated verified proficiency and passed the 60-minute proctored examination in',
-    padX,
-    502
+    textX,
+    500
   );
 
   // Course Title (52px semibold Outfit)
   const courseTitle = String(payload.courseTitle || payload.title || 'Engineering Credential').trim();
   ctx.fillStyle = t.ink;
   ctx.font = '600 52px "Outfit", -apple-system, sans-serif';
-  const titleLines = wrapText(ctx, courseTitle, contentW - 180).slice(0, 2);
-  let y = 584;
+  const titleLines = wrapText(ctx, courseTitle, textMaxW - 20).slice(0, 2);
+  let y = 582;
   titleLines.forEach((line) => {
-    ctx.fillText(line, padX, y);
+    ctx.fillText(line, textX, y);
     y += 62;
   });
 
@@ -512,7 +585,7 @@ export async function renderCertificateLandscape(canvas, payload, verificationUr
   const metaLine = [payload.branch, payload.year].filter(Boolean).join('  ·  ');
   ctx.fillStyle = t.inkMuted;
   ctx.font = '500 24px "Outfit", -apple-system, sans-serif';
-  ctx.fillText(metaLine || 'Grad Guide Verified Learner', padX, y + 6);
+  ctx.fillText(metaLine || 'Grad Guide Verified Learner', textX, y + 6);
   y += 42;
 
   // Conditional Verified GitHub Project Pill
@@ -520,15 +593,15 @@ export async function renderCertificateLandscape(canvas, payload, verificationUr
     const shortRepo = String(payload.projectUrl).replace(/^https?:\/\//i, '');
     const projLabel = `✓  VERIFIED PROJECT REPO  ·  ${shortRepo}`;
     ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
-    const pw = Math.min(contentW, ctx.measureText(projLabel).width + 44);
+    const pw = Math.min(textMaxW, ctx.measureText(projLabel).width + 44);
     ctx.fillStyle = t.pillBg;
     ctx.strokeStyle = t.pillBorder;
     ctx.lineWidth = 1.5;
-    drawRoundedRect(ctx, padX, y + 4, pw, 48, 10);
+    drawRoundedRect(ctx, textX, y + 4, pw, 48, 10);
     ctx.fill();
     ctx.stroke();
     ctx.fillStyle = t.ink;
-    ctx.fillText(projLabel, padX + 22, y + 35);
+    ctx.fillText(projLabel, textX + 22, y + 35);
     y += 70;
   }
 
@@ -640,14 +713,25 @@ export async function renderCertificateLandscape(canvas, payload, verificationUr
 /**
  * 2. LinkedIn Square Milestone Card (1600 × 1600 PNG)
  */
-export async function renderLinkedInSquareCard(canvas, payload, verificationUrl, themeId = 'alabaster') {
+export async function renderLinkedInSquareCard(
+  canvas,
+  payload,
+  verificationUrl,
+  themeId = 'alabaster',
+  options = {}
+) {
+  const { showPhoto = true, fallbackPhotoUrl = '' } = options || {};
   const t = THEMES[themeId] || THEMES.alabaster;
   const S = 1600;
   canvas.width = S;
   canvas.height = S;
   const ctx = canvas.getContext('2d');
 
-  const { darkLogo, gradLogo } = await preloadFontsAndLogos();
+  const rawPhotoUrl = showPhoto ? (payload.studentPhotoDataUrl || fallbackPhotoUrl || '') : '';
+  const [{ darkLogo, gradLogo }, portraitImg] = await Promise.all([
+    preloadFontsAndLogos(),
+    rawPhotoUrl ? loadImageDecoded(rawPhotoUrl) : Promise.resolve(null),
+  ]);
   drawArchitecturalFrame(ctx, S, S, t, 32);
 
   if (darkLogo) {
@@ -684,23 +768,39 @@ export async function renderLinkedInSquareCard(canvas, payload, verificationUrl,
 
   ctx.fillStyle = t.inkMuted;
   ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
-  drawSpacedText(ctx, 'VERIFIED ENGINEERING CREDENTIAL', padX, 324, 2.6);
+  drawSpacedText(ctx, 'VERIFIED ENGINEERING CREDENTIAL', padX, 314, 2.6);
+
+  const hasPortrait = Boolean(portraitImg);
+  const portraitSize = 140;
+  const sqNameX = hasPortrait ? padX + portraitSize + 36 : padX;
+  const sqNameMaxW = hasPortrait ? contentW - portraitSize - 36 : contentW;
+
+  if (hasPortrait) {
+    drawCircularPortrait(ctx, portraitImg, padX, 344, portraitSize, t);
+  }
 
   const studentName = String(payload.studentName || payload.name || 'Grad Guide Learner').trim();
   let nameSize = 84;
   ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
-  while (ctx.measureText(studentName).width > contentW && nameSize > 52) {
+  while (ctx.measureText(studentName).width > sqNameMaxW && nameSize > 52) {
     nameSize -= 4;
     ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
   }
   ctx.fillStyle = t.ink;
-  ctx.fillText(studentName, padX, 434);
+  ctx.fillText(studentName, sqNameX, hasPortrait ? 416 : 434);
+
+  if (hasPortrait) {
+    const metaLine = [payload.branch, payload.year].filter(Boolean).join(' · ');
+    ctx.fillStyle = t.inkMuted;
+    ctx.font = '500 22px "Outfit", -apple-system, sans-serif';
+    ctx.fillText(metaLine || 'Grad Guide Verified Learner', sqNameX, 462);
+  }
 
   const courseTitle = String(payload.courseTitle || payload.title || 'Engineering Track').trim();
   ctx.fillStyle = t.inkSub;
   ctx.font = '600 48px "Outfit", -apple-system, sans-serif';
   const cLines = wrapText(ctx, courseTitle, contentW).slice(0, 3);
-  let y = 550;
+  let y = hasPortrait ? 572 : 550;
   cLines.forEach((line) => {
     ctx.fillText(line, padX, y);
     y += 60;
@@ -782,7 +882,14 @@ export async function renderLinkedInSquareCard(canvas, payload, verificationUrl,
 /**
  * 3. Master Engineering Skill License Certificate (2400 × 1600 PNG) from Skill Passport
  */
-export async function renderMasterLicenseCertificate(canvas, passport, passportUrl, themeId = 'alabaster') {
+export async function renderMasterLicenseCertificate(
+  canvas,
+  passport,
+  passportUrl,
+  themeId = 'alabaster',
+  options = {}
+) {
+  const { showPhoto = true, fallbackPhotoUrl = '' } = options || {};
   const t = THEMES[themeId] || THEMES.alabaster;
   const W = 2400;
   const H = 1600;
@@ -790,7 +897,11 @@ export async function renderMasterLicenseCertificate(canvas, passport, passportU
   canvas.height = H;
   const ctx = canvas.getContext('2d');
 
-  const { darkLogo, gradLogo } = await preloadFontsAndLogos();
+  const rawPhotoUrl = showPhoto ? (passport.photoDataUrl || fallbackPhotoUrl || '') : '';
+  const [{ darkLogo, gradLogo }, portraitImg] = await Promise.all([
+    preloadFontsAndLogos(),
+    rawPhotoUrl ? loadImageDecoded(rawPhotoUrl) : Promise.resolve(null),
+  ]);
   drawArchitecturalFrame(ctx, W, H, t, 36);
 
   if (darkLogo) {
@@ -826,25 +937,33 @@ export async function renderMasterLicenseCertificate(canvas, passport, passportU
   ctx.stroke();
 
   const studentName = String(passport.name || 'Grad Guide Learner').trim();
+  const hasPortrait = Boolean(portraitImg);
+  const portraitSize = 144;
+  const mTextX = hasPortrait ? padX + portraitSize + 36 : padX;
+
+  if (hasPortrait) {
+    drawCircularPortrait(ctx, portraitImg, padX, 294, portraitSize, t);
+  }
+
   ctx.fillStyle = t.inkMuted;
   ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
-  drawSpacedText(ctx, 'MASTER SKILL LICENSE  ·  VERIFIED CURRICULUM TRANSCRIPT', padX, 286, 2.4);
+  drawSpacedText(ctx, 'MASTER SKILL LICENSE  ·  VERIFIED CURRICULUM TRANSCRIPT', mTextX, 286, 2.4);
 
   let nameSize = 78;
   ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
-  while (ctx.measureText(studentName).width > contentW - 460 && nameSize > 52) {
+  while (ctx.measureText(studentName).width > contentW - (hasPortrait ? 640 : 460) && nameSize > 52) {
     nameSize -= 4;
     ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
   }
   ctx.fillStyle = t.ink;
-  ctx.fillText(studentName, padX, 376);
+  ctx.fillText(studentName, mTextX, 376);
 
   ctx.fillStyle = t.inkSub;
   ctx.font = '500 24px "Outfit", -apple-system, sans-serif';
   const metaLine = [passport.branch, passport.year, passport.targetRole ? `Target: ${passport.targetRole}` : '']
     .filter(Boolean)
     .join('  ·  ');
-  ctx.fillText(metaLine, padX, 424);
+  ctx.fillText(metaLine, mTextX, 424);
 
   // Completed Courses & Sources Table
   const creds = Array.isArray(passport.certificates) && passport.certificates.length

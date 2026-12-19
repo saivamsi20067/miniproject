@@ -5,7 +5,7 @@
  * (collapsible drawer on mobile).
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261219-14';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261219-15';
 
 function escapeHtml(str) {
   return String(str ?? '')

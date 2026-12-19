@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-14';
+} from './courseCatalog.js?v=20261219-15';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -77,12 +77,12 @@ import {
   deleteAdminFeedbackDoc,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-14';
+} from './authService.js?v=20261219-15';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261219-14';
+} from './certificate.js?v=20261219-15';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -96,25 +96,31 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261219-14';
+} from './certificateMaker.js?v=20261219-15';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261219-14';
+} from './examModal.js?v=20261219-15';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261219-14';
+} from './demoAccounts.js?v=20261219-15';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261219-14';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261219-14';
+} from './feedbackUI.js?v=20261219-15';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261219-15';
+import {
+  processProfilePhotoFile,
+  isValidPhotoDataUrl,
+  renderAvatarHtml,
+  renderProfilePhotoModal,
+} from './profilePhoto.js?v=20261219-15';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -191,6 +197,11 @@ const state = {
   masterLicenseModal: null, // { passport, passportUrl }
   certTheme: 'alabaster', // 'alabaster' | 'obsidian'
   certFormat: 'landscape', // 'landscape' | 'square'
+  showCertPhoto: true,
+  profileModalOpen: false,
+  profilePhotoBusy: false,
+  profilePhotoError: '',
+  profilePhotoSuccess: '',
   videoModal: null, // { courseId, videoId }
   coursePickerOpen: false,
   pickerOtherOpen: false,
@@ -691,6 +702,7 @@ function buildPassportPayload() {
     year: profile.yearLabel,
     designation: profile.designationLabel,
     targetRole: activeRole?.role || '',
+    photoDataUrl: isValidPhotoDataUrl(state.user?.photoDataUrl) ? state.user.photoDataUrl : '',
     readinessPct,
     credentials: certs,
     certificates: certs,
@@ -770,7 +782,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261219-14" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261219-15" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1103,7 +1115,13 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
 
     if (res.passed && res.certificateRecord) {
       detachExamAntiCheatListeners();
-      const record = res.certificateRecord;
+      const record = {
+        ...res.certificateRecord,
+        // Snapshotted strictly OUTSIDE the HMAC-SHA256 signature payload
+        ...(isValidPhotoDataUrl(state.user?.photoDataUrl)
+          ? { studentPhotoDataUrl: state.user.photoDataUrl }
+          : {}),
+      };
       if (!state.user?.isDemo) {
         await saveSignedCertificateToFirestore(record);
       }
@@ -1352,18 +1370,25 @@ function renderNavbar() {
             user
               ? `
                 <div class="user-menu-wrap">
-                  <button type="button" class="user-pill" data-action="toggle-user-menu" aria-expanded="${state.userMenuOpen}">
-                    <span class="user-avatar">${userInitial}</span>
-                    <span>${escapeHtml(user.name.split(' ')[0])}</span>
-                    <span class="user-branch-tag">${escapeHtml(branchBadge)}</span>
-                  </button>
+                  <div class="user-pill-split">
+                    <button type="button" class="user-avatar-btn" data-action="open-profile-modal" title="Profile &amp; Photo Settings" aria-label="Open Profile Photo Settings">
+                      ${renderAvatarHtml({ photoUrl: user.photoDataUrl, name: user.name, className: 'user-avatar' })}
+                    </button>
+                    <button type="button" class="user-pill-trigger" data-action="toggle-user-menu" aria-expanded="${state.userMenuOpen}">
+                      <span>${escapeHtml(user.name.split(' ')[0])}</span>
+                      <span class="user-branch-tag">${escapeHtml(branchBadge)}</span>
+                    </button>
+                  </div>
                   ${
                     state.userMenuOpen
                       ? `
                         <div class="user-dropdown glass-strong" role="menu">
-                          <div class="dropdown-header">
-                            <div class="dropdown-name">${escapeHtml(user.name)}</div>
-                            <div class="dropdown-email">${escapeHtml(user.email)}</div>
+                          <div class="dropdown-header" style="display:flex;align-items:center;gap:10px;">
+                            ${renderAvatarHtml({ photoUrl: user.photoDataUrl, name: user.name, className: 'dropdown-avatar' })}
+                            <div style="min-width:0;flex:1;">
+                              <div class="dropdown-name">${escapeHtml(user.name)}</div>
+                              <div class="dropdown-email">${escapeHtml(user.email)}</div>
+                            </div>
                           </div>
                           ${(() => {
                             const ov = getOverallProgress();
@@ -1394,6 +1419,7 @@ function renderNavbar() {
                               </div>
                             `;
                           })()}
+                          <button type="button" class="dropdown-item" data-action="open-profile-modal">📷 Profile Photo</button>
                           <button type="button" class="dropdown-item" data-nav="catalog">My Selected Courses (${getSelectedCourseIds().length})</button>
                           <button type="button" class="dropdown-item" data-action="edit-designation">${icons.edit} Edit Designation</button>
                           <button type="button" class="dropdown-item danger" data-action="sign-out">Sign Out</button>
@@ -1429,6 +1455,10 @@ function renderNavbar() {
                 user
                   ? `
                     <div class="mobile-drawer-divider"></div>
+                    <button type="button" class="nav-link" data-action="open-profile-modal">
+                      ${renderAvatarHtml({ photoUrl: user.photoDataUrl, name: user.name, className: 'drawer-avatar' })}
+                      <span>Profile Photo</span>
+                    </button>
                     <button type="button" class="nav-link" data-action="open-bug-modal">🐞 Report a Bug</button>
                     <button type="button" class="nav-link" data-action="open-suggest-modal">💡 Suggest a Course</button>
                     <button type="button" class="nav-link" data-action="edit-designation">${icons.edit} Edit Designation</button>
@@ -2339,6 +2369,10 @@ function renderOtpCard() {
             value="${escapeHtml(state.otpInput)}"
             required
           />
+          <div class="spam-hint-box" role="note">
+            ${icons.info}
+            <span>Didn't receive the code? Check your <strong>Spam or Junk</strong> folder (and mark it as &ldquo;Not Spam&rdquo; for instant delivery next time).</span>
+          </div>
         </div>
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
@@ -2519,6 +2553,10 @@ function renderForgotCard() {
             value="${escapeHtml(state.authFormDraft.email)}"
             required
           />
+          <div class="spam-hint-box" role="note">
+            ${icons.info}
+            <span>Didn't receive the code? Check your <strong>Spam or Junk</strong> folder (and mark it as &ldquo;Not Spam&rdquo; for instant delivery next time).</span>
+          </div>
         </div>
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
@@ -2842,6 +2880,16 @@ function renderCertificateModal() {
             <button type="button" class="toggle-pill ${!isSq ? 'active' : ''}" data-cert-format="landscape">Certificate (3:2)</button>
             <button type="button" class="toggle-pill ${isSq ? 'active' : ''}" data-cert-format="square">LinkedIn Card (1:1)</button>
           </div>
+          ${
+            isValidPhotoDataUrl(payload.studentPhotoDataUrl || state.user?.photoDataUrl)
+              ? `
+                <label class="show-photo-toggle">
+                  <input type="checkbox" id="cert-show-photo-toggle" ${state.showCertPhoto ? 'checked' : ''} />
+                  <span>Show Photo</span>
+                </label>
+              `
+              : ''
+          }
         </div>
 
         <div class="cert-canvas-frame ${isSq ? 'is-square' : ''} ${isObs ? 'is-obsidian' : ''}">
@@ -2920,6 +2968,16 @@ function renderMasterLicenseModal() {
             <button type="button" class="toggle-pill ${!isObs ? 'active' : ''}" data-cert-theme="alabaster">Alabaster Frost</button>
             <button type="button" class="toggle-pill ${isObs ? 'active' : ''}" data-cert-theme="obsidian">Obsidian Titanium</button>
           </div>
+          ${
+            isValidPhotoDataUrl(passport.photoDataUrl || state.user?.photoDataUrl)
+              ? `
+                <label class="show-photo-toggle">
+                  <input type="checkbox" id="cert-show-photo-toggle" ${state.showCertPhoto ? 'checked' : ''} />
+                  <span>Show Photo</span>
+                </label>
+              `
+              : ''
+          }
         </div>
 
         <div class="cert-canvas-frame ${isObs ? 'is-obsidian' : ''}">
@@ -3042,7 +3100,11 @@ function renderVerificationPage() {
 
         <section class="verify-hero glass-strong">
           <div class="verify-shield-badge">
-            <span class="verify-shield-icon">${icons.shieldCheck}</span>
+            ${
+              isValidPhotoDataUrl(payload.studentPhotoDataUrl)
+                ? renderAvatarHtml({ photoUrl: payload.studentPhotoDataUrl, name: payload.studentName || payload.name, className: 'verify-student-avatar' })
+                : `<span class="verify-shield-icon">${icons.shieldCheck}</span>`
+            }
             <div>
               <div class="verify-status-title">Cryptographically Signed &amp; Verified</div>
               <div class="verify-status-sub">HMAC-SHA256 Server Signature Validated · ${escapeHtml(payload.courseTitle || payload.title)}</div>
@@ -3200,7 +3262,7 @@ function renderPassportPage() {
 
         <section class="verify-hero glass-strong">
           <div class="passport-hero-top">
-            <div class="passport-avatar">${escapeHtml((passport.name || 'S').charAt(0).toUpperCase())}</div>
+            ${renderAvatarHtml({ photoUrl: passport.photoDataUrl || (passport.uid === state.user?.uid ? state.user?.photoDataUrl : ''), name: passport.name, className: 'passport-avatar' })}
             <div style="flex:1;min-width:220px;">
               <span class="badge badge-free" style="margin-bottom:6px;">${icons.shieldCheck} Verified Skill Passport</span>
               <h1 style="font-family:var(--font-display);font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-0.025em;">
@@ -3377,7 +3439,10 @@ function render() {
     const payload = state.verifyResult?.valid ? state.verifyResult.certificate : null;
     const vCanvas = document.getElementById('verify-cert-canvas');
     if (payload && vCanvas) {
-      renderCertificateLandscape(vCanvas, payload, buildVerificationUrl(state.verifyToken), state.certTheme).catch(() => {});
+      renderCertificateLandscape(vCanvas, payload, buildVerificationUrl(state.verifyToken), state.certTheme, {
+        showPhoto: state.showCertPhoto,
+        fallbackPhotoUrl: '',
+      }).catch(() => {});
     }
     renderToast();
     return;
@@ -3392,7 +3457,8 @@ function render() {
         licCanvas,
         state.masterLicenseModal.passport,
         state.masterLicenseModal.passportUrl,
-        state.certTheme
+        state.certTheme,
+        { showPhoto: state.showCertPhoto, fallbackPhotoUrl: state.user?.photoDataUrl || '' }
       ).catch(() => {});
     }
     renderToast();
@@ -3416,6 +3482,16 @@ function render() {
         ${renderMobileBottomNav()}
       </div>
       ${renderOnboardingModal()}
+      ${renderProfilePhotoModal({
+        open: state.profileModalOpen,
+        user: state.user,
+        busy: state.profilePhotoBusy,
+        error: state.profilePhotoError,
+        success: state.profilePhotoSuccess,
+        branchLabel: getBranchLabel(state.user?.branch),
+        yearLabel: getYearInfo(state.user?.year)?.label || state.user?.year || '',
+        icons,
+      })}
       ${renderCourseOptionsPickerModal({
         open: state.coursePickerOpen,
         activeCourseId: state.activeCourseId,
@@ -3457,7 +3533,10 @@ function render() {
     const cCanvas = document.getElementById('certificate-canvas');
     if (cCanvas) {
       const fn = state.certFormat === 'square' ? renderLinkedInSquareCard : renderCertificateLandscape;
-      fn(cCanvas, state.certificateModal.payload, state.certificateModal.verificationUrl, state.certTheme).catch(() => {});
+      fn(cCanvas, state.certificateModal.payload, state.certificateModal.verificationUrl, state.certTheme, {
+        showPhoto: state.showCertPhoto,
+        fallbackPhotoUrl: state.user?.photoDataUrl || '',
+      }).catch(() => {});
     }
   }
   if (state.masterLicenseModal) {
@@ -3467,7 +3546,8 @@ function render() {
         licCanvas,
         state.masterLicenseModal.passport,
         state.masterLicenseModal.passportUrl,
-        state.certTheme
+        state.certTheme,
+        { showPhoto: state.showCertPhoto, fallbackPhotoUrl: state.user?.photoDataUrl || '' }
       ).catch(() => {});
     }
   }
@@ -3585,6 +3665,45 @@ function bindEvents() {
       const action = el.getAttribute('data-action');
       if (action === 'open-my-passport') e.preventDefault();
       switch (action) {
+        case 'open-profile-modal':
+          state.profileModalOpen = true;
+          state.profilePhotoError = '';
+          state.profilePhotoSuccess = '';
+          state.userMenuOpen = false;
+          state.mobileMenuOpen = false;
+          render();
+          break;
+        case 'close-profile-modal':
+          closeModalSmooth('[data-backdrop="profile-photo"]', () => {
+            state.profileModalOpen = false;
+            render();
+          });
+          break;
+        case 'remove-profile-photo':
+          if (!state.user) break;
+          state.profilePhotoBusy = true;
+          state.profilePhotoError = '';
+          state.profilePhotoSuccess = '';
+          render();
+          (async () => {
+            try {
+              state.user = { ...state.user, photoDataUrl: '' };
+              if (!state.user.isDemo) {
+                await saveUserProfilePatch(state.user.uid, { photoDataUrl: '' });
+                await syncUserPassportToFirestore();
+              }
+              state.profilePhotoSuccess = state.user.isDemo
+                ? 'Photo removed in demo mode (not saved).'
+                : 'Profile photo removed.';
+              showToast('Profile photo removed.');
+            } catch (err) {
+              state.profilePhotoError = err?.message || 'Could not remove photo.';
+            } finally {
+              state.profilePhotoBusy = false;
+              render();
+            }
+          })();
+          break;
         case 'open-course-picker':
           state.coursePickerOpen = true;
           render();
@@ -3936,7 +4055,8 @@ function bindEvents() {
               });
               state.otpToken = res.token;
               state.otpInput = '';
-              state.authSuccess = res.message || `New code sent to ${state.authFormDraft.email}.`;
+              state.authSuccess = `Verification code sent to ${state.authFormDraft.email}. Don't see it? Please check your Spam or Junk folder.`;
+              showToast(`Verification code sent to ${state.authFormDraft.email}. Don't see it? Please check your Spam or Junk folder.`);
               startOtpCooldown(60);
             } catch (err) {
               state.authError = err?.message || 'Unable to resend code right now.';
@@ -4139,6 +4259,48 @@ function bindEvents() {
       openCertificateModal({ courseId: el.getAttribute('data-open-course-cert') });
     });
   });
+
+  // Profile Photo Upload & Client-Side Auto-Cropper
+  const photoInput = document.getElementById('profile-photo-input');
+  if (photoInput) {
+    photoInput.addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      e.target.value = '';
+      if (!file || !state.user) return;
+      state.profilePhotoBusy = true;
+      state.profilePhotoError = '';
+      state.profilePhotoSuccess = '';
+      render();
+      try {
+        const dataUrl = await processProfilePhotoFile(file);
+        state.user = { ...state.user, photoDataUrl: dataUrl };
+        if (!state.user.isDemo) {
+          await saveUserProfilePatch(state.user.uid, { photoDataUrl: dataUrl });
+          await syncUserPassportToFirestore();
+          state.profilePhotoSuccess = 'Profile photo saved and synced!';
+          showToast('Profile photo updated!');
+        } else {
+          state.profilePhotoSuccess = 'Photo updated in Demo Mode (not saved).';
+          showToast('Demo photo preview ready (resets on refresh).');
+        }
+      } catch (err) {
+        state.profilePhotoError = err?.message || 'Failed to upload photo.';
+        showToast(err?.message || 'Failed to upload photo.');
+      } finally {
+        state.profilePhotoBusy = false;
+        render();
+      }
+    });
+  }
+
+  // Certificate Modal "Show Photo" toggle
+  const showPhotoToggle = document.getElementById('cert-show-photo-toggle');
+  if (showPhotoToggle) {
+    showPhotoToggle.addEventListener('change', (e) => {
+      state.showCertPhoto = Boolean(e.target.checked);
+      render();
+    });
+  }
 
   // Certificate Theme & Format Toggles (Alabaster Frost | Obsidian Titanium, 3:2 | 1:1)
   document.querySelectorAll('[data-cert-theme]').forEach((el) => {
@@ -4405,7 +4567,8 @@ function bindEvents() {
         state.otpToken = res.token;
         state.otpInput = '';
         state.entryScreen = 'otp';
-        state.authSuccess = res.message || `6-digit verification code sent to ${email}.`;
+        state.authSuccess = `Verification code sent to ${email}. Don't see it? Please check your Spam or Junk folder.`;
+        showToast(`Verification code sent to ${email}. Don't see it? Please check your Spam or Junk folder.`);
         startOtpCooldown(60);
       } catch (err) {
         state.authError = err?.message || 'Unable to send verification code. Please try again.';
@@ -4506,6 +4669,7 @@ function bindEvents() {
       try {
         const res = await requestPasswordReset({ email });
         state.authSuccess = res.message;
+        showToast(res.message);
       } catch (err) {
         state.authError = err?.message || 'Unable to send verification email. Please try again.';
       } finally {
@@ -4776,6 +4940,11 @@ function bindEvents() {
       } else if (type === 'suggest-course') {
         closeModalSmooth('[data-backdrop="suggest-course"]', () => {
           state.suggestModalOpen = false;
+          render();
+        });
+      } else if (type === 'profile-photo') {
+        closeModalSmooth('[data-backdrop="profile-photo"]', () => {
+          state.profileModalOpen = false;
           render();
         });
       }

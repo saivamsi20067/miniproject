@@ -20,6 +20,7 @@ rules_version = '2';
 //   - selectedCourses: list of strings (optional, max 100 items, boundary elements 1..100 chars)
 //   - completedResources: map (optional, max 500 entries) - Resource completion tracking map
 //   - onboardingComplete: bool (optional)
+//   - photoDataUrl: string (optional, 0..150000 chars) - Base64 compressed JPEG/PNG/WebP data URL (or empty string to clear)
 //   - createdAt: timestamp or ISO 8601 date string (optional, immutable once set)
 //   - updatedAt: timestamp or ISO 8601 date string (optional)
 //
@@ -41,6 +42,7 @@ rules_version = '2';
 // Optional fields:
 //   - passed: bool (optional, immutable; when present must equal true)
 //   - studentName: string (optional, immutable; 1..120 chars)
+//   - studentPhotoDataUrl: string (optional, immutable; 0..150000 chars) - Recipient Base64 photo data URL snapshot
 //   - courseId: string (optional, immutable; 1..80 chars)
 //   - courseTitle: string (optional, immutable; 1..180 chars)
 //   - title: string (optional, immutable; 1..180 chars) - Completed course/track title
@@ -70,6 +72,7 @@ rules_version = '2';
 //   - uid: string (required, immutable; must equal document ID {uid} and request.auth.uid, 1..128 chars)
 //   - certificates: list (required, max 100 items, boundary elements string 1..128 or map max 20 keys)
 //   - name: string (optional, 1..120 chars)
+//   - photoDataUrl: string (optional, 0..150000 chars) - Base64 compressed JPEG/PNG/WebP data URL (or empty string to clear)
 //   - branch: string (optional, 1..100 chars)
 //   - year: string (optional, 1..80 chars)
 //   - designation: string (optional, 1..80 chars)
@@ -327,6 +330,7 @@ service cloud.firestore {
           'selectedCourses',
           'completedResources',
           'onboardingComplete',
+          'photoDataUrl',
           'createdAt',
           'updatedAt'
         ]) &&
@@ -341,6 +345,7 @@ service cloud.firestore {
         (!('selectedCourses' in data) || isValidStringList(data.selectedCourses, 0, 100, 100)) &&
         (!('completedResources' in data) || (data.completedResources is map && data.completedResources.size() <= 500)) &&
         (!('onboardingComplete' in data) || data.onboardingComplete is bool) &&
+        (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 150000)) &&
         isValidOptionalDateValue(data, 'createdAt') &&
         isValidOptionalDateValue(data, 'updatedAt');
     }
@@ -352,6 +357,7 @@ service cloud.firestore {
           'name',
           'progress',
           'studentName',
+          'studentPhotoDataUrl',
           'courseId',
           'courseTitle',
           'title',
@@ -406,6 +412,7 @@ service cloud.firestore {
         isValidCompletedSourcesList(data.completedSources) &&
         (!('passed' in data) || (data.passed is bool && data.passed == true)) &&
         isValidOptionalString(data, 'studentName', 1, 120) &&
+        (!('studentPhotoDataUrl' in data) || (data.studentPhotoDataUrl is string && data.studentPhotoDataUrl.size() <= 150000)) &&
         isValidOptionalString(data, 'courseId', 1, 80) &&
         isValidOptionalString(data, 'courseTitle', 1, 180) &&
         isValidOptionalString(data, 'title', 1, 180) &&
@@ -430,6 +437,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
           'uid',
           'name',
+          'photoDataUrl',
           'branch',
           'year',
           'designation',
@@ -446,6 +454,7 @@ service cloud.firestore {
         data.uid.size() >= 1 &&
         data.uid.size() <= 128 &&
         isValidOptionalString(data, 'name', 1, 120) &&
+        (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 150000)) &&
         isValidOptionalString(data, 'branch', 1, 100) &&
         isValidOptionalString(data, 'year', 1, 80) &&
         isValidOptionalString(data, 'designation', 1, 80) &&
