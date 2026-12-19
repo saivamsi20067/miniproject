@@ -10,6 +10,8 @@ import {
   getAuth,
   createUserWithEmailAndPassword,
   signInWithEmailAndPassword,
+  signInWithPopup,
+  GoogleAuthProvider,
   sendPasswordResetEmail,
   signOut,
   onAuthStateChanged,
@@ -117,6 +119,13 @@ function mapFirebaseAuthError(err) {
       return 'Network error. Please check your internet connection and try again.';
     case 'auth/user-disabled':
       return 'This account has been disabled.';
+    case 'auth/popup-closed-by-user':
+    case 'auth/cancelled-popup-request':
+      return 'Google sign-in popup was closed before completing.';
+    case 'auth/popup-blocked':
+      return 'Popup was blocked by your browser. Please allow popups for this site and try again.';
+    case 'auth/unauthorized-domain':
+      return 'This domain is not authorized for Google Sign-In. Add it in Firebase Console → Authentication → Settings → Authorized domains.';
     default:
       return err?.message || 'Authentication failed. Please try again.';
   }
@@ -258,6 +267,41 @@ export function subscribeUserProfile(uid, callback) {
       console.error('Profile sync error:', err);
     }
   );
+}
+
+export async function signInWithGoogle() {
+  assertFirebaseReady();
+  try {
+    const provider = new GoogleAuthProvider();
+    provider.setCustomParameters({ prompt: 'select_account' });
+    const cred = await signInWithPopup(auth, provider);
+    const fbUser = cred.user;
+    const uid = fbUser.uid;
+    const ref = doc(db, 'users', uid);
+    const snap = await getDoc(ref);
+
+    if (snap.exists()) {
+      return normalizeUserProfile(uid, snap.data(), fbUser);
+    }
+
+    const docPayload = {
+      uid,
+      name: fbUser.displayName || (fbUser.email || 'Learner').split('@')[0],
+      email: (fbUser.email || '').toLowerCase(),
+      designation: 'student',
+      branch: 'cse',
+      year: 'year1',
+      selectedCourses: [],
+      completedResources: {},
+      onboardingComplete: true,
+      createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
+    };
+    await setDoc(ref, docPayload);
+    return normalizeUserProfile(uid, docPayload, fbUser);
+  } catch (err) {
+    throw new Error(mapFirebaseAuthError(err));
+  }
 }
 
 export async function signInAccount({ email, password }) {

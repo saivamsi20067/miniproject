@@ -53,6 +53,7 @@ import {
   sendEmailOtp,
   verifyEmailOtp,
   signInAccount,
+  signInWithGoogle,
   completeSignUpWithFirebase,
   requestPasswordReset,
   saveUserProfilePatch,
@@ -86,43 +87,6 @@ const DESIGNATION_TYPES = [
   { id: 'fresher', label: 'Newly Graduated / Fresher' },
 ];
 
-const GUEST_MODE_KEY = 'gg_guest_mode_v1';
-const GUEST_DATA_KEY = 'gg_guest_progress_v1';
-
-function readGuestMode() {
-  try {
-    return localStorage.getItem(GUEST_MODE_KEY) === '1';
-  } catch {
-    return false;
-  }
-}
-
-function writeGuestMode(enabled) {
-  try {
-    if (enabled) localStorage.setItem(GUEST_MODE_KEY, '1');
-    else localStorage.removeItem(GUEST_MODE_KEY);
-  } catch {}
-}
-
-function readGuestData() {
-  try {
-    const raw = localStorage.getItem(GUEST_DATA_KEY);
-    const parsed = raw ? JSON.parse(raw) : {};
-    return {
-      selectedCourseIds: Array.isArray(parsed.selectedCourseIds) ? parsed.selectedCourseIds : [],
-      completedResourceIds: Array.isArray(parsed.completedResourceIds) ? parsed.completedResourceIds : [],
-    };
-  } catch {
-    return { selectedCourseIds: [], completedResourceIds: [] };
-  }
-}
-
-function writeGuestData(data) {
-  try {
-    localStorage.setItem(GUEST_DATA_KEY, JSON.stringify(data));
-  } catch {}
-}
-
 function readVerifyTokenFromUrl() {
   try {
     const params = new URLSearchParams(window.location.search);
@@ -140,12 +104,10 @@ const state = {
   certificateModal: null, // { payload, token, verificationUrl, caption, linkedInPostUrl, linkedInProfileUrl }
   user: null,
   authReady: !isFirebaseConfigured(),
-  guestMode: readGuestMode(),
-  guestData: readGuestData(),
   mobileMenuOpen: false,
   userMenuOpen: false,
 
-  // Entry flow (shown only when logged out AND not browsing as guest)
+  // Entry flow (shown when logged out)
   entryScreen: 'landing', // 'landing' | 'login' | 'signup' | 'otp' | 'forgot'
   showPassword: false,
   showConfirmPassword: false,
@@ -215,6 +177,7 @@ const icons = {
   shieldCheck: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
   download: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
   copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  google: `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.6-.21-2.36H12v4.48h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.74z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.87 8.87 4.76 12 4.76z"/></svg>`,
 };
 
 function showToast(msg) {
@@ -288,7 +251,7 @@ function getCourseResources(course) {
 }
 
 function getCompletedResourceIds() {
-  return state.user?.completedResourceIds || state.guestData.completedResourceIds || [];
+  return state.user?.completedResourceIds || [];
 }
 
 function getCourseProgress(course) {
@@ -301,7 +264,7 @@ function getCourseProgress(course) {
 }
 
 function getSelectedCourseIds() {
-  return state.user?.selectedCourseIds || state.guestData.selectedCourseIds || [];
+  return state.user?.selectedCourseIds || [];
 }
 
 function getOverallProgress() {
@@ -426,8 +389,6 @@ function setView(view, options = {}) {
 
 function openAuthModal(mode = 'login') {
   const mapped = mode === 'signin' ? 'login' : mode;
-  state.guestMode = false;
-  writeGuestMode(false);
   state.entryScreen = mapped;
   state.authError = '';
   state.authSuccess = '';
@@ -473,9 +434,6 @@ function toggleCourseEnrollment(courseId) {
       console.error('Failed to sync selectedCourses:', err);
       showToast('Could not sync course selection to cloud.');
     });
-  } else {
-    state.guestData.selectedCourseIds = nextIds;
-    writeGuestData(state.guestData);
   }
   showToast(added ? `Added ${course?.title || 'course'} to your courses` : `Removed ${course?.title || 'course'}`);
   render();
@@ -639,9 +597,6 @@ function toggleResourceCompleted(resourceId) {
       console.error('Failed to sync completedResources:', err);
       showToast('Could not sync progress to cloud.');
     });
-  } else {
-    state.guestData.completedResourceIds = nextIds;
-    writeGuestData(state.guestData);
   }
 
   const nowCourseDone = prevActiveCourse ? getCourseProgress(prevActiveCourse).pct === 100 : false;
@@ -1444,9 +1399,6 @@ function renderEntryLanding() {
             <button type="button" class="welcome-start-btn" data-entry-screen="login">
               GET STARTED
             </button>
-            <button type="button" class="welcome-guest-link" data-action="continue-guest">
-              Browse without login ${icons.arrowRight}
-            </button>
           </div>
         </section>
 
@@ -1460,6 +1412,16 @@ function renderEntryLanding() {
         </div>
       </div>
     </div>
+  `;
+}
+
+function renderGoogleAuthButton(label = 'Sign in with Google') {
+  return `
+    <div class="auth-divider"><span>or</span></div>
+    <button type="button" class="btn-google" data-action="google-signin" ${state.authLoading ? 'disabled' : ''}>
+      ${icons.google}
+      <span>${escapeHtml(label)}</span>
+    </button>
   `;
 }
 
@@ -1516,12 +1478,11 @@ function renderLoginCard() {
         </button>
       </form>
 
+      ${renderGoogleAuthButton('Sign in with Google')}
+
       <div class="entry-switch-row">
         <span>Don't have an account?</span>
         <button type="button" class="link-btn" data-entry-screen="signup">Sign Up</button>
-      </div>
-      <div class="entry-switch-row" style="margin-top:8px;">
-        <button type="button" class="entry-inline-link" data-action="continue-guest">Continue as Guest →</button>
       </div>
     </div>
   `;
@@ -1703,6 +1664,8 @@ function renderSignUpCard() {
           ${escapeHtml(submitLabel)}
         </button>
       </form>
+
+      ${renderGoogleAuthButton('Sign up with Google')}
 
       <div class="entry-switch-row">
         <span>Already have an account?</span>
@@ -2134,7 +2097,7 @@ function render() {
     return;
   }
 
-  if (!state.user && !state.guestMode) {
+  if (!state.user) {
     root.innerHTML = renderEntryShell();
   } else {
     root.innerHTML = `
@@ -2321,16 +2284,34 @@ function bindEvents() {
         case 'open-signup':
           openAuthModal('signup');
           break;
-        case 'continue-guest':
-          state.guestMode = true;
-          writeGuestMode(true);
+        case 'google-signin': {
+          if (state.authLoading) break;
+          state.authLoading = true;
           state.authError = '';
           state.authSuccess = '';
-          state.catalogScope = 'all';
-          state.view = 'home';
-          showToast('Exploring Grad Guide as guest.');
-          render();
+          el.disabled = true;
+          const labelSpan = el.querySelector('span');
+          if (labelSpan) labelSpan.textContent = 'Connecting to Google...';
+          (async () => {
+            try {
+              const user = await signInWithGoogle();
+              state.user = user;
+              state.editingDesignation = false;
+              state.authFormDraft.password = '';
+              state.authFormDraft.confirmPassword = '';
+              startProfileSubscription(user.uid);
+              state.catalogScope = 'recommended';
+              state.view = 'home';
+              showToast(`Welcome, ${user.name}!`);
+            } catch (err) {
+              state.authError = err?.message || 'Google sign-in failed. Please try again.';
+            } finally {
+              state.authLoading = false;
+              render();
+            }
+          })();
           break;
+        }
         case 'resend-otp': {
           if (state.otpCooldown > 0 || state.authLoading) break;
           state.authLoading = true;
@@ -2377,8 +2358,6 @@ function bindEvents() {
           stopProfileSubscription();
           signOutAccount().catch(() => {});
           state.user = null;
-          state.guestMode = false;
-          writeGuestMode(false);
           state.userMenuOpen = false;
           state.editingDesignation = false;
           state.entryScreen = 'landing';
@@ -2541,8 +2520,6 @@ function bindEvents() {
       try {
         const user = await signInAccount({ email, password });
         state.user = user;
-        state.guestMode = false;
-        writeGuestMode(false);
         state.authFormDraft.password = '';
         state.editingDesignation = false;
         startProfileSubscription(user.uid);
@@ -2701,8 +2678,6 @@ function bindEvents() {
         });
 
         state.user = user;
-        state.guestMode = false;
-        writeGuestMode(false);
         state.editingDesignation = false;
         state.authFormDraft.password = '';
         state.authFormDraft.confirmPassword = '';
@@ -2901,7 +2876,7 @@ document.addEventListener('click', (e) => {
 // Keyboard shortcuts: ⌘K / Ctrl+K & Escape
 window.addEventListener('keydown', (e) => {
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-    if (!state.user && !state.guestMode) return;
+    if (!state.user) return;
     e.preventDefault();
     state.searchModalOpen = !state.searchModalOpen;
     render();
@@ -2915,7 +2890,7 @@ window.addEventListener('keydown', (e) => {
     } else if (state.userMenuOpen) {
       state.userMenuOpen = false;
       render();
-    } else if (!state.user && !state.guestMode && state.entryScreen !== 'landing') {
+    } else if (!state.user && state.entryScreen !== 'landing') {
       state.entryScreen = state.entryScreen === 'forgot' ? 'login' : 'landing';
       state.authError = '';
       state.authSuccess = '';
@@ -2994,8 +2969,6 @@ subscribeAuthState((profile) => {
   state.authReady = true;
   if (profile) {
     state.user = profile;
-    state.guestMode = false;
-    writeGuestMode(false);
     startProfileSubscription(profile.uid);
   } else {
     stopProfileSubscription();
