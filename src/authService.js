@@ -30,14 +30,15 @@ import {
 // Single clear constant — live Vercel backend URL hosting /api/send-otp, /api/verify-otp & /api/health
 export const API_BASE_URL = 'https://miniproject-chi-eight.vercel.app';
 
-// Replace placeholder values with your Firebase Console > Project Settings > Your Apps config
+// Firebase Web App config (project: grad-guide-org)
 export const firebaseConfig = {
-  apiKey: 'YOUR_FIREBASE_API_KEY',
-  authDomain: 'YOUR_PROJECT_ID.firebaseapp.com',
-  projectId: 'YOUR_PROJECT_ID',
-  storageBucket: 'YOUR_PROJECT_ID.appspot.com',
-  messagingSenderId: 'YOUR_MESSAGING_SENDER_ID',
-  appId: 'YOUR_APP_ID',
+  apiKey: 'AIzaSyBZNZKYhN5JGsvviqnRxZLe16Gq5nmcBxo',
+  authDomain: 'grad-guide-org.firebaseapp.com',
+  projectId: 'grad-guide-org',
+  storageBucket: 'grad-guide-org.firebasestorage.app',
+  messagingSenderId: '369409611518',
+  appId: '1:369409611518:web:423963a241d1d5507137af',
+  measurementId: 'G-4CX7T4PGFX',
 };
 
 export function isFirebaseConfigured() {
