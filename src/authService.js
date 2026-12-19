@@ -25,8 +25,8 @@ import {
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
-// Single clear constant — replace with your live Vercel URL after importing to Vercel
-export const API_BASE_URL = 'https://grad-guide-backend.vercel.app';
+// Single clear constant — live Vercel backend URL hosting /api/send-otp, /api/verify-otp & /api/health
+export const API_BASE_URL = 'https://miniproject-chi-eight.vercel.app';
 
 // Replace placeholder values with your Firebase Console > Project Settings > Your Apps config
 export const firebaseConfig = {

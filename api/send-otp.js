@@ -1,12 +1,13 @@
 // api/send-otp.js — Vercel Serverless Function: Generate & email 6-digit OTP via Gmail SMTP (Nodemailer)
 const crypto = require('crypto');
-const nodemailer = require('nodemailer');
 
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EXPLICIT_ORIGINS = ['https://miniproject-chi-eight.vercel.app'];
 
 function isAllowedOrigin(origin) {
   if (!origin) return false;
+  if (EXPLICIT_ORIGINS.includes(origin)) return true;
   try {
     const { hostname } = new URL(origin);
     if (
@@ -29,7 +30,7 @@ function isAllowedOrigin(origin) {
 }
 
 function setCorsHeaders(req, res) {
-  const origin = req.headers.origin || '';
+  const origin = (req.headers && req.headers.origin) || '';
   if (isAllowedOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
@@ -48,6 +49,12 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
+}
+
+function parseJsonBody(req) {
+  if (!req.body) return {};
+  if (typeof req.body === 'object') return req.body;
+  return JSON.parse(String(req.body));
 }
 
 function signOtpToken({ email, otp, exp }) {
@@ -123,7 +130,13 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    let body;
+    try {
+      body = parseJsonBody(req);
+    } catch {
+      return res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+
     const email = String(body.email || '').trim().toLowerCase();
     const name = String(body.name || 'Student').trim().slice(0, 80);
 
@@ -134,9 +147,17 @@ module.exports = async function handler(req, res) {
     const gmailUser = process.env.GMAIL_USER;
     const gmailPass = process.env.GMAIL_PASS;
     if (!gmailUser || !gmailPass) {
-      console.error('Missing GMAIL_USER or GMAIL_PASS environment variables.');
       return res.status(500).json({
-        error: 'Email service is not configured on the server. Set GMAIL_USER and GMAIL_PASS in Vercel.',
+        error: 'Email service is not configured on the server. Set GMAIL_USER and GMAIL_PASS in Vercel Environment Variables.',
+      });
+    }
+
+    let nodemailer;
+    try {
+      nodemailer = require('nodemailer');
+    } catch {
+      return res.status(500).json({
+        error: 'Server mail dependency (nodemailer) is missing. Redeploy after installing dependencies.',
       });
     }
 
@@ -169,7 +190,7 @@ module.exports = async function handler(req, res) {
   } catch (err) {
     console.error('send-otp error:', err);
     return res.status(500).json({
-      error: 'Failed to send verification email. Please check your email address and try again.',
+      error: 'Failed to send verification email. Verify GMAIL_USER and your 16-character Gmail App Password in Vercel.',
     });
   }
 };

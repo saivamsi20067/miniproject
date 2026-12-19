@@ -2,9 +2,11 @@
 const crypto = require('crypto');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
+const EXPLICIT_ORIGINS = ['https://miniproject-chi-eight.vercel.app'];
 
 function isAllowedOrigin(origin) {
   if (!origin) return false;
+  if (EXPLICIT_ORIGINS.includes(origin)) return true;
   try {
     const { hostname } = new URL(origin);
     if (
@@ -27,7 +29,7 @@ function isAllowedOrigin(origin) {
 }
 
 function setCorsHeaders(req, res) {
-  const origin = req.headers.origin || '';
+  const origin = (req.headers && req.headers.origin) || '';
   if (isAllowedOrigin(origin)) {
     res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
@@ -37,6 +39,12 @@ function setCorsHeaders(req, res) {
   res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
   res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
   res.setHeader('Access-Control-Max-Age', '86400');
+}
+
+function parseJsonBody(req) {
+  if (!req.body) return {};
+  if (typeof req.body === 'object') return req.body;
+  return JSON.parse(String(req.body));
 }
 
 function timingSafeMatch(a, b) {
@@ -58,7 +66,13 @@ module.exports = async function handler(req, res) {
   }
 
   try {
-    const body = typeof req.body === 'string' ? JSON.parse(req.body || '{}') : req.body || {};
+    let body;
+    try {
+      body = parseJsonBody(req);
+    } catch {
+      return res.status(400).json({ error: 'Invalid JSON request body.' });
+    }
+
     const email = String(body.email || '').trim().toLowerCase();
     const otp = String(body.otp || '').trim();
     const token = String(body.token || '').trim();

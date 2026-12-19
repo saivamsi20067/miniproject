@@ -2,7 +2,9 @@
   "name": "grad-guide",
   "version": "2.0.0",
   "description": "Grad Guide - Career Guidance & Multi-Platform Learning Huddle with Firebase & Gmail SMTP OTP",
-  "main": "server.js",
+  "engines": {
+    "node": ">=18.x"
+  },
   "scripts": {
     "start": "node server.js"
   },

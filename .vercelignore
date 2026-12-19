@@ -1,0 +1,6 @@
+server.js
+firestore.rules
+firebase.json
+.git
+.env
+.env.*
