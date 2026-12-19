@@ -3,10 +3,10 @@
   "version": "2.0.0",
   "description": "Grad Guide - Career Guidance & Multi-Platform Learning Huddle with Firebase & Gmail SMTP OTP",
   "engines": {
-    "node": ">=18.x"
+    "node": ">=18"
   },
   "scripts": {
-    "start": "node server.js"
+    "start": "node dev-server.js"
   },
   "dependencies": {
     "nodemailer": "^6.9.16"

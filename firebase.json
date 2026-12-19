@@ -8,6 +8,7 @@
       "firebase.json",
       "firestore.rules",
       "vercel.json",
+      "dev-server.js",
       "server.js",
       "package.json",
       "package-lock.json",
