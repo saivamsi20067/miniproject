@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-11';
+} from './courseCatalog.js?v=20261219-12';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -70,13 +70,15 @@ import {
   fetchUserPassport,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-11';
+} from './authService.js?v=20261219-12';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261219-11';
+} from './certificate.js?v=20261219-12';
 import {
+  canPushCourseLicense,
+  isSignedPassingCert,
   renderCertificateLandscape,
   renderLinkedInSquareCard,
   renderMasterLicenseCertificate,
@@ -87,11 +89,11 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261219-11';
+} from './certificateMaker.js?v=20261219-12';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261219-11';
+} from './examModal.js?v=20261219-12';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -575,12 +577,32 @@ function formatCooldownHHMMSS(msRemaining) {
 }
 
 function getVerifiedCertForCourse(courseId) {
-  return state.userCertificates?.[courseId] || null;
+  const c = state.userCertificates?.[courseId] || null;
+  return isSignedPassingCert(c) ? c : null;
 }
 
 function getAllVerifiedCerts() {
-  return Object.values(state.userCertificates || {}).filter(Boolean);
+  return Object.values(state.userCertificates || {}).filter((c) => isSignedPassingCert(c));
 }
+
+function getUserProgressMap() {
+  const map = {};
+  COURSES.forEach((c) => {
+    const p = getCourseProgress(c);
+    map[c.id] = {
+      ...p,
+      completedSources: getCourseCompletedSourcesSnapshot(c.id),
+    };
+  });
+  return map;
+}
+
+function checkCourseLinkedInEligibility(courseId) {
+  return canPushCourseLicense(courseId, getUserProgressMap(), state.userCertificates);
+}
+
+const LOCKED_LICENSE_MSG =
+  'Complete all course resources and pass the proctored exam to push this license to LinkedIn.';
 
 function getCourseCooldownUnlockAt(courseId) {
   const ts = Number(state.examCooldowns?.[courseId] || 0);
@@ -866,11 +888,14 @@ async function openCourseExamModal(courseId) {
       .join('; ');
     const topics = `${course.summary || ''}${resourceTitles ? ` Resources: ${resourceTitles}` : ''}`;
 
+    const completedSources = getCourseCompletedSourcesSnapshot(courseId);
     const data = await startProctoredExam({
       uid: state.user.uid,
       courseId,
       courseTitle: course.title,
       topics,
+      courseCompleted: prog.pct === 100,
+      completedSources,
     });
     if (!state.examModal || state.examModal.courseId !== courseId || !state.examModal.loading) {
       return; // User closed modal while loading
@@ -930,6 +955,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
     answers: modal.answers,
     tabStrikes: forceReason === 'TAB_VIOLATION' ? Math.max(2, modal.tabStrikes) : modal.tabStrikes,
     projectUrl: forceReason === 'TAB_VIOLATION' ? '' : (modal.projectUrl || '').trim(),
+    courseCompleted: getCourseProgress(COURSES.find((c) => c.id === modal.courseId) || { resources: [] }).pct === 100,
     completedSources: getCourseCompletedSourcesSnapshot(modal.courseId),
   };
 
@@ -1388,6 +1414,11 @@ function renderTargetRoleReadinessCard() {
               ? `Next recommended: <button type="button" class="entry-inline-link" data-open-huddle="${escapeHtml(nextCourse.id)}">${escapeHtml(nextCourse.title)} →</button>`
               : `<span style="color:#047857;font-weight:700;">✓ All target role credentials verified!</span>`
           }
+          ${
+            verifiedCount < 1
+              ? `<div style="font-size:0.74rem;color:var(--ink-subtle);margin-top:4px;">${icons.lock} Pass at least 1 proctored course exam (≥ 20/25) to unlock Master License.</div>`
+              : ''
+          }
         </div>
         <div class="readiness-actions">
           ${
@@ -1396,17 +1427,24 @@ function renderTargetRoleReadinessCard() {
                 <button type="button" class="btn btn-cert btn-sm" data-action="open-master-license">
                   ${icons.award} Master Skill License
                 </button>
-                <a href="${escapeHtml(buildLinkedInMasterLicenseUrl({ uid: state.user.uid, targetRole: activeRole?.role || 'Engineering', credentials: getAllVerifiedCerts() }))}" target="_blank" rel="noopener noreferrer" class="btn-linkedin">
-                  ${icons.linkedin} Add Master License
-                </a>
+                <button type="button" class="btn-linkedin" data-action="linkedin-add-master-license">
+                  ${icons.linkedin} Add Master Digital License to LinkedIn
+                </button>
               `
-              : ''
+              : `
+                <button type="button" class="btn btn-glass btn-sm" disabled title="Complete 1 course and pass its proctored exam first">
+                  ${icons.lock} Master Skill License
+                </button>
+                <button type="button" class="btn btn-glass btn-sm" disabled title="Complete 1 course and pass its proctored exam first">
+                  ${icons.lock} Add Master Digital License
+                </button>
+              `
           }
           <a href="${escapeHtml(directPassportUrl)}" class="btn btn-glass btn-sm" data-action="open-my-passport">
             ${icons.shieldCheck} View Passport
           </a>
-          <button type="button" class="btn btn-primary btn-sm" data-action="share-passport" data-passport-share-url="${escapeHtml(passportUrl)}">
-            ${icons.share} Share Passport
+          <button type="button" class="btn btn-primary btn-sm" data-action="share-passport" data-passport-share-url="${escapeHtml(passportUrl)}" ${verifiedCount < 1 ? 'disabled title="Complete 1 verified course first"' : ''}>
+            ${verifiedCount < 1 ? icons.lock : icons.share} Share Passport
           </button>
         </div>
       </div>
@@ -1831,18 +1869,29 @@ function renderHuddleView() {
               <div class="progress-track" style="height:10px;">
                 <div class="progress-fill" id="huddle-progress-bar" style="--p:${(progress.pct / 100).toFixed(4)};"></div>
               </div>
-              <div style="margin-top:12px;display:flex;flex-direction:column;gap:8px;">
-                ${renderCourseActionButton(activeCourse, true)}
-              </div>
-              <div style="font-size:0.74rem;color:var(--ink-subtle);margin-top:8px;">
-                ${
-                  getVerifiedCertForCourse(activeCourse.id)
-                    ? 'Verified credential earned & cryptographically signed.'
-                    : progress.pct === 100
-                    ? 'Study complete! Pass the proctored exam (≥ 20/25 · 60m) to earn your signed certificate.'
-                    : 'Reach 100% Personal Study Progress to unlock the Verified Assessment (25 Qs · 60 Min · Medium–Tough).'
-                }
-              </div>
+              ${(() => {
+                const elig = checkCourseLinkedInEligibility(activeCourse.id);
+                return `
+                  <div class="unlock-checklist">
+                    <div class="unlock-step ${elig.progressComplete ? 'done' : ''}">
+                      <span>${elig.progressComplete ? '✓' : '1'}</span>
+                      <span>Step 1: Complete all course resources (${progress.done}/${progress.total})</span>
+                    </div>
+                    <div class="unlock-step ${elig.passedExam ? 'done' : ''}">
+                      <span>${elig.passedExam ? '✓' : '2'}</span>
+                      <span>Step 2: Pass 60-min Proctored Exam (≥ 20/25)</span>
+                    </div>
+                  </div>
+                  <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
+                    ${renderCourseActionButton(activeCourse, true)}
+                    ${
+                      elig.eligible
+                        ? ''
+                        : `<button type="button" class="btn btn-glass btn-sm" style="width:100%;" disabled title="${escapeHtml(LOCKED_LICENSE_MSG)}">${icons.lock} Add to LinkedIn Licenses (Locked)</button>`
+                    }
+                  </div>
+                `;
+              })()}
             </div>
           </div>
 
@@ -2652,23 +2701,21 @@ function renderCertificateModal() {
         </div>
 
         <div class="cert-actions-grid cert-actions-5">
-          <a
-            href="${escapeHtml(linkedInProfileUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
+          <button
+            type="button"
             class="btn-linkedin cert-action-li"
+            data-action="cert-add-linkedin-license"
           >
-            ${icons.linkedin} Add to LinkedIn Profile
-          </a>
-          <a
-            href="${escapeHtml(linkedInShareOffsiteUrl)}"
-            target="_blank"
-            rel="noopener noreferrer"
+            ${icons.linkedin} Add to Licenses &amp; Certifications
+          </button>
+          <button
+            type="button"
             class="btn btn-primary"
             id="cert-post-linkedin-btn"
+            data-action="cert-share-linkedin-post"
           >
-            ${icons.share} Share Verified Post
-          </a>
+            ${icons.share} Share as LinkedIn Post
+          </button>
           <button type="button" class="btn btn-glass" data-action="download-certificate">
             ${icons.download} Download PNG
           </button>
@@ -3358,19 +3405,27 @@ function bindEvents() {
           });
           break;
         case 'download-certificate': {
+          const c = state.certificateModal?.payload;
+          if (!c || !isSignedPassingCert(c)) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
           const canvas = document.getElementById('certificate-canvas');
-          const p = state.certificateModal?.payload;
           const suffix = state.certFormat === 'square' ? 'LinkedInCard' : 'Certificate';
-          const fname = `GradGuide-${slugify(p?.courseTitle || p?.title)}-${slugify(p?.studentName || p?.name)}-${suffix}.png`;
+          const fname = `GradGuide-${slugify(c?.courseTitle || c?.title)}-${slugify(c?.studentName || c?.name)}-${suffix}.png`;
           if (downloadCanvasPng(canvas, fname)) {
             showToast(`Downloaded ${state.certFormat === 'square' ? '1600×1600 LinkedIn Card' : '2400×1600 Certificate'} PNG!`);
           }
           break;
         }
         case 'print-certificate-pdf': {
+          const c = state.certificateModal?.payload;
+          if (!c || !isSignedPassingCert(c)) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
           const canvas = document.getElementById('certificate-canvas');
-          const p = state.certificateModal?.payload;
-          printCertificatePdf(canvas, `Grad Guide — ${p?.courseTitle || p?.title || 'Certificate'}`);
+          printCertificatePdf(canvas, `Grad Guide — ${c?.courseTitle || c?.title || 'Certificate'}`);
           break;
         }
         case 'download-verify-cert': {
@@ -3390,6 +3445,10 @@ function bindEvents() {
         }
         case 'open-master-license': {
           if (!state.user?.uid) break;
+          if (getAllVerifiedCerts().length < 1) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
           const pp = buildPassportPayload();
           state.masterLicenseModal = {
             passport: pp,
@@ -3398,10 +3457,64 @@ function bindEvents() {
           render();
           break;
         }
+        case 'linkedin-add-master-license': {
+          const verified = getAllVerifiedCerts();
+          if (!state.user?.uid || verified.length < 1) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
+          const { activeRole } = getRoleReadiness();
+          const url = buildLinkedInMasterLicenseUrl({
+            uid: state.user.uid,
+            targetRole: activeRole?.role || 'Engineering',
+            credentials: verified,
+          });
+          window.open(url, '_blank', 'noopener,noreferrer');
+          break;
+        }
+        case 'cert-add-linkedin-license': {
+          const c = state.certificateModal?.payload;
+          if (!c) { showToast(LOCKED_LICENSE_MSG); break; }
+          const check = state.user ? checkCourseLinkedInEligibility(c.courseId) : { eligible: isSignedPassingCert(c), cert: c };
+          if (!check.eligible || !isSignedPassingCert(c)) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
+          const liUrl = buildLinkedInCourseLicenseUrl({
+            payload: c,
+            verificationUrl: `https://grad-guide-org.web.app/?verify=${encodeURIComponent(c.certId)}`,
+          });
+          window.open(liUrl, '_blank', 'noopener,noreferrer');
+          break;
+        }
+        case 'cert-share-linkedin-post': {
+          const c = state.certificateModal?.payload;
+          if (!c) { showToast(LOCKED_LICENSE_MSG); break; }
+          const check = state.user ? checkCourseLinkedInEligibility(c.courseId) : { eligible: isSignedPassingCert(c), cert: c };
+          if (!check.eligible || !isSignedPassingCert(c)) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
+          if (navigator.clipboard?.writeText) {
+            navigator.clipboard.writeText(state.certificateModal.caption).catch(() => {});
+          }
+          const shareUrl = `https://miniproject-chi-eight.vercel.app/api/share?cert=${encodeURIComponent(c.certId)}`;
+          showInlineTooltip(el, 'Recruiter-ready caption copied — paste it into LinkedIn!');
+          showToast('Opening LinkedIn post composer with verified preview card!');
+          window.open(buildLinkedInShareOffsiteUrl(shareUrl), '_blank', 'noopener,noreferrer');
+          break;
+        }
         case 'open-passport-master-license': {
           if (!state.passportData) break;
+          const listed = Array.isArray(state.passportData.certificates)
+            ? state.passportData.certificates.filter((c) => c && c.certId && Number(c.score) >= 20 && Number(c.total) === 25)
+            : [];
+          if (listed.length < 1) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
           state.masterLicenseModal = {
-            passport: { ...state.passportData, uid: state.passportUid },
+            passport: { ...state.passportData, uid: state.passportUid, certificates: listed, credentials: listed },
             passportUrl: `https://grad-guide-org.web.app/?passport=${encodeURIComponent(state.passportUid)}`,
           };
           render();
@@ -3470,10 +3583,17 @@ function bindEvents() {
           hydratePassportRecord();
           break;
         case 'share-passport': {
-          const url = el.getAttribute('data-passport-share-url') || '';
           const pp = state.passportData || buildPassportPayload();
+          const verified = Array.isArray(pp.certificates)
+            ? pp.certificates.filter((c) => c && c.certId && Number(c.score) >= 20 && Number(c.total) === 25)
+            : [];
+          if (verified.length < 1) {
+            showToast(LOCKED_LICENSE_MSG);
+            break;
+          }
+          const url = el.getAttribute('data-passport-share-url') || '';
           const caption = buildMasterPassportPostCaption(
-            pp,
+            { ...pp, certificates: verified, credentials: verified },
             `https://grad-guide-org.web.app/?passport=${encodeURIComponent(state.passportUid || state.user?.uid || '')}`
           );
           if (navigator.clipboard?.writeText) {
@@ -3799,17 +3919,7 @@ function bindEvents() {
     });
   }
 
-  // Certificate Modal "Share Verified Post on LinkedIn" (opens rich OG preview + copies caption)
-  const certPostLi = document.getElementById('cert-post-linkedin-btn');
-  if (certPostLi && state.certificateModal) {
-    certPostLi.addEventListener('click', () => {
-      if (navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(state.certificateModal.caption).catch(() => {});
-      }
-      showInlineTooltip(certPostLi, 'Recruiter-ready caption copied — paste it into LinkedIn!');
-      showToast('Opening LinkedIn with verified preview card!');
-    });
-  }
+  // (Certificate Modal share button now handled via guarded data-action="cert-share-linkedin-post")
 
   // Start Proctored Exam buttons
   document.querySelectorAll('[data-start-exam]').forEach((el) => {

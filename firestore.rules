@@ -34,7 +34,12 @@ rules_version = '2';
 //   - uid: string (required, immutable; must equal request.auth.uid, 1..128 chars)
 //   - name: string (required, immutable; 1..120 chars) - Recipient display name
 //   - progress: number (required, immutable; must equal 100)
-// Optional fields (legacy & proctored signed credentials):
+//   - score: number (required, immutable; 20..25) - Passing proctored exam score
+//   - total: number (required, immutable; must equal 25) - Proctored exam question count
+//   - signature: string (required, immutable; exact length 64 chars) - Cryptographic credential signature
+//   - completedSources: list of maps (required, immutable; 1..12 items, boundary elements map with <= 10 keys)
+// Optional fields:
+//   - passed: bool (optional, immutable; when present must equal true)
 //   - studentName: string (optional, immutable; 1..120 chars)
 //   - courseId: string (optional, immutable; 1..80 chars)
 //   - courseTitle: string (optional, immutable; 1..180 chars)
@@ -43,19 +48,15 @@ rules_version = '2';
 //   - designation: string (optional, immutable; 1..80 chars)
 //   - branch: string (optional, immutable; 1..100 chars)
 //   - year: string (optional, immutable; 1..80 chars)
-//   - score: number (optional, immutable; 0..100, covers both 8..10 raw and 0..100 pct scores)
-//   - total: number (optional, immutable; 1..100)
 //   - durationSec: number (optional, immutable; 0..7200)
 //   - tabStrikes: number (optional, immutable; 0..2)
 //   - projectUrl: string (optional, immutable; 0..500 chars; http/https URL if non-empty)
-//   - signature: string (optional, immutable; 1..128 chars) - Cryptographic credential signature
 //   - issuedAt: timestamp or ISO 8601 date string (optional, immutable)
 //   - completedAt: timestamp or ISO 8601 date string (optional, immutable)
 //   - date: string (optional, immutable; 1..60 chars) - Formatted issue date label
 //   - dateIso: string (optional, immutable; ISO 8601 date string, 1..60 chars)
 //   - issueYear: int (optional, immutable; 2020..2100)
 //   - issueMonth: int (optional, immutable; 1..12)
-//   - completedSources: list of maps (optional, immutable; 0..12 items, boundary elements map with <= 10 keys)
 //   - sourcesHash: string (optional, immutable; 1..128 chars)
 //   - projectVerified: bool (optional, immutable)
 //
@@ -67,6 +68,7 @@ rules_version = '2';
 //         Contains NO PII (no email, phone, or credentials).
 // Fields:
 //   - uid: string (required, immutable; must equal document ID {uid} and request.auth.uid, 1..128 chars)
+//   - certificates: list (required, max 100 items, boundary elements string 1..128 or map max 20 keys)
 //   - name: string (optional, 1..120 chars)
 //   - branch: string (optional, 1..100 chars)
 //   - year: string (optional, 1..80 chars)
@@ -74,7 +76,6 @@ rules_version = '2';
 //   - targetRole: string (optional, 1..100 chars)
 //   - readinessPct: number (optional, 0..100)
 //   - credentials: list (optional, max 100 items, boundary elements string 1..128 or map max 20 keys)
-//   - certificates: list (optional, max 100 items, boundary elements string 1..128 or map max 20 keys)
 //   - updatedAt: timestamp or ISO 8601 date string (optional)
 //
 // Collection: examCooldowns
@@ -231,13 +232,13 @@ service cloud.firestore {
            isValidCredentialEntry(items[items.size() - 1])));
     }
 
-    // Validate certificate completedSources list (max 12 items, boundary elements maps <= 10 keys)
+    // Validate certificate completedSources list (1..12 items, boundary elements maps <= 10 keys)
     function isValidCompletedSourcesList(items) {
       return items is list &&
+        items.size() > 0 &&
         items.size() <= 12 &&
-        (items.size() == 0 ||
-          ((items[0] is map && items[0].size() <= 10) &&
-           (items[items.size() - 1] is map && items[items.size() - 1].size() <= 10)));
+        (items[0] is map && items[0].size() <= 10) &&
+        (items[items.size() - 1] is map && items[items.size() - 1].size() <= 10);
     }
 
     // Validate safe certificate identifier format
@@ -298,6 +299,7 @@ service cloud.firestore {
           'year',
           'score',
           'total',
+          'passed',
           'durationSec',
           'tabStrikes',
           'projectUrl',
@@ -316,7 +318,11 @@ service cloud.firestore {
           'certId',
           'uid',
           'name',
-          'progress'
+          'progress',
+          'score',
+          'total',
+          'signature',
+          'completedSources'
         ]) &&
         isValidCertId(certId) &&
         data.certId is string &&
@@ -328,6 +334,15 @@ service cloud.firestore {
         isValidString(data.name, 1, 120) &&
         data.progress is number &&
         data.progress == 100 &&
+        data.score is number &&
+        data.score >= 20 &&
+        data.score <= 25 &&
+        data.total is number &&
+        data.total == 25 &&
+        data.signature is string &&
+        data.signature.size() == 64 &&
+        isValidCompletedSourcesList(data.completedSources) &&
+        (!('passed' in data) || (data.passed is bool && data.passed == true)) &&
         isValidOptionalString(data, 'studentName', 1, 120) &&
         isValidOptionalString(data, 'courseId', 1, 80) &&
         isValidOptionalString(data, 'courseTitle', 1, 180) &&
@@ -336,19 +351,15 @@ service cloud.firestore {
         isValidOptionalString(data, 'designation', 1, 80) &&
         isValidOptionalString(data, 'branch', 1, 100) &&
         isValidOptionalString(data, 'year', 1, 80) &&
-        (!('score' in data) || (data.score is number && data.score >= 0 && data.score <= 100)) &&
-        (!('total' in data) || (data.total is number && data.total >= 1 && data.total <= 100)) &&
         (!('durationSec' in data) || (data.durationSec is number && data.durationSec >= 0 && data.durationSec <= 7200)) &&
         (!('tabStrikes' in data) || (data.tabStrikes is number && data.tabStrikes >= 0 && data.tabStrikes <= 2)) &&
         isValidOptionalProjectUrl(data, 'projectUrl', 500) &&
-        isValidOptionalString(data, 'signature', 1, 128) &&
         isValidOptionalDateValue(data, 'issuedAt') &&
         isValidOptionalDateValue(data, 'completedAt') &&
         isValidOptionalString(data, 'date', 1, 60) &&
         (!('dateIso' in data) || isValidDateString(data.dateIso)) &&
         (!('issueYear' in data) || (data.issueYear is int && data.issueYear >= 2020 && data.issueYear <= 2100)) &&
         (!('issueMonth' in data) || (data.issueMonth is int && data.issueMonth >= 1 && data.issueMonth <= 12)) &&
-        (!('completedSources' in data) || isValidCompletedSourcesList(data.completedSources)) &&
         isValidOptionalString(data, 'sourcesHash', 1, 128) &&
         (!('projectVerified' in data) || data.projectVerified is bool);
     }
@@ -366,7 +377,7 @@ service cloud.firestore {
           'certificates',
           'updatedAt'
         ]) &&
-        hasRequiredFields(['uid']) &&
+        hasRequiredFields(['uid', 'certificates']) &&
         data.uid is string &&
         data.uid == uid &&
         data.uid == request.auth.uid &&
@@ -379,7 +390,7 @@ service cloud.firestore {
         isValidOptionalString(data, 'targetRole', 1, 100) &&
         (!('readinessPct' in data) || (data.readinessPct is number && data.readinessPct >= 0 && data.readinessPct <= 100)) &&
         (!('credentials' in data) || isValidCredentialsList(data.credentials)) &&
-        (!('certificates' in data) || isValidCredentialsList(data.certificates)) &&
+        isValidCredentialsList(data.certificates) &&
         isValidOptionalDateValue(data, 'updatedAt');
     }
 

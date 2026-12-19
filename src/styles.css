@@ -4463,3 +4463,48 @@ select:focus-visible {
     grid-template-columns: 1fr 1fr;
   }
 }
+
+/* 2-Step Unlock Checklist */
+.unlock-checklist {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.unlock-step {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+  padding: 6px 9px;
+  border-radius: 9px;
+  background: rgba(241, 245, 249, 0.85);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+}
+
+.unlock-step > span:first-child {
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  font-size: 0.68rem;
+  font-weight: 800;
+  background: rgba(148, 163, 184, 0.25);
+  color: var(--ink-secondary);
+  flex-shrink: 0;
+}
+
+.unlock-step.done {
+  color: #065f46;
+  background: rgba(236, 253, 245, 0.92);
+  border-color: rgba(16, 185, 129, 0.35);
+}
+
+.unlock-step.done > span:first-child {
+  background: #10b981;
+  color: #fff;
+}

@@ -470,11 +470,11 @@ export async function fetchCertificateFromFirestore(certId) {
 /* ==================================
    Proctored Assessment, Cooldowns, Signed Certs & Skill Passport
    ================================== */
-export async function startProctoredExam({ uid, courseId, courseTitle, topics }) {
+export async function startProctoredExam({ uid, courseId, courseTitle, topics, courseCompleted, completedSources }) {
   const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/assessment?action=start`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ uid, courseId, courseTitle, topics }),
+    body: JSON.stringify({ uid, courseId, courseTitle, topics, courseCompleted, completedSources }),
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
@@ -525,6 +525,7 @@ export async function saveSignedCertificateToFirestore(record) {
     courses: Array.isArray(record.courses) ? record.courses : [record.courseTitle || record.title],
     score: Number(record.score),
     total: Number(record.total || 25),
+    passed: true,
     durationSec: Number(record.durationSec || 0),
     tabStrikes: Number(record.tabStrikes || 0),
     projectUrl: String(record.projectUrl || ''),

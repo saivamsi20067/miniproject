@@ -1017,28 +1017,55 @@ export function printCertificatePdf(canvas, title = 'Grad Guide Verified Credent
 }
 
 /* ==================================
-   LinkedIn License & Caption Builders
+   Strict Eligibility Guard & LinkedIn License Builders
    ================================== */
+export function isSignedPassingCert(cert) {
+  if (!cert || typeof cert !== 'object') return false;
+  if (cert.passed === false) return false;
+  const score = Number(cert.score);
+  const total = Number(cert.total);
+  const sig = String(cert.signature || '');
+  const hasValidSig = /^[a-f0-9]{64}$/i.test(sig);
+  const hasSources = Array.isArray(cert.completedSources) && cert.completedSources.length > 0;
+  return Number.isFinite(score) && total === 25 && score >= 20 && hasValidSig && hasSources;
+}
+
+export function canPushCourseLicense(courseId, userProgress = {}, userCertificates = {}) {
+  const prog = userProgress?.[courseId] || { done: 0, total: 0, pct: 0, completedSources: [] };
+  const progressComplete =
+    prog.total > 0 &&
+    Number(prog.pct) === 100 &&
+    Array.isArray(prog.completedSources) &&
+    prog.completedSources.length > 0;
+  const cert = userCertificates?.[courseId] || null;
+  const passedExam = isSignedPassingCert(cert);
+  return {
+    eligible: Boolean(progressComplete && passedExam),
+    cert: passedExam ? cert : null,
+    progressComplete,
+    passedExam,
+    done: Number(prog.done || 0),
+    total: Number(prog.total || 0),
+    pct: Number(prog.pct || 0),
+  };
+}
+
 export function buildLinkedInCourseLicenseUrl({ payload, verificationUrl }) {
-  const courseName = payload.courseTitle || payload.title || 'Grad Guide Credential';
-  const total = Number(payload.total || 25);
-  const fullName = Number.isFinite(Number(payload.score))
-    ? `${courseName} (Proctored · ${payload.score}/${total})`
-    : courseName;
+  const courseName = String(payload?.courseTitle || payload?.title || 'Grad Guide Credential').trim();
+  const issueDate = new Date(payload?.dateIso || payload?.issuedAt || payload?.date || Date.now());
+  const validDate = Number.isNaN(issueDate.getTime()) ? new Date() : issueDate;
+  const verifyUrl =
+    verificationUrl || `${FRONTEND_ORIGIN}/?verify=${encodeURIComponent(payload?.certId || '')}`;
 
   const params = new URLSearchParams({
     startTask: 'CERTIFICATION_NAME',
-    name: fullName,
-    issueYear: String(payload.issueYear || new Date().getFullYear()),
-    issueMonth: String(payload.issueMonth || new Date().getMonth() + 1),
-    certUrl: verificationUrl,
-    certId: payload.certId,
+    name: courseName,
+    ...(LINKEDIN_ORG_ID ? { organizationId: LINKEDIN_ORG_ID } : { organizationName: 'Grad Guide' }),
+    issueYear: String(validDate.getFullYear()),
+    issueMonth: String(validDate.getMonth() + 1),
+    certUrl: verifyUrl,
+    certId: String(payload?.certId || ''),
   });
-  if (LINKEDIN_ORG_ID) {
-    params.set('organizationId', LINKEDIN_ORG_ID);
-  } else {
-    params.set('organizationName', 'Grad Guide');
-  }
   return `https://www.linkedin.com/profile/add?${params.toString()}`;
 }
 

@@ -485,12 +485,19 @@ module.exports = async function handler(req, res) {
       const courseId = String(body.courseId || '').trim();
       const courseTitle = String(body.courseTitle || courseId).trim().slice(0, 140);
       const topics = String(body.topics || '').trim().slice(0, 480);
+      const courseCompleted = body.courseCompleted === true;
+      const completedSources = sanitizeCompletedSources(body.completedSources);
 
       if (!uid) {
         return res.status(400).json({ error: 'Missing user ID (uid). Please sign in first.' });
       }
       if (!courseId) {
         return res.status(400).json({ error: 'Missing courseId.' });
+      }
+      if (!courseCompleted || completedSources.length < 1) {
+        return res.status(403).json({
+          error: 'Course resources must be 100% completed before taking the exam or minting a license.',
+        });
       }
 
       const pool = getCourseQuestions(courseId);
@@ -559,8 +566,17 @@ module.exports = async function handler(req, res) {
       const answers = body.answers && typeof body.answers === 'object' ? body.answers : {};
       const tabStrikes = Math.max(0, Math.min(10, Number(body.tabStrikes || 0)));
       const rawProjectUrl = String(body.projectUrl || '').trim();
+      const courseCompleted = body.courseCompleted === true;
       const completedSources = sanitizeCompletedSources(body.completedSources);
       const sourcesHash = computeSourcesHash(completedSources);
+
+      if (!courseCompleted || completedSources.length < 1) {
+        return res.status(403).json({
+          passed: false,
+          reason: 'INCOMPLETE_COURSE',
+          error: 'Course resources must be 100% completed before taking the exam or minting a license.',
+        });
+      }
 
       const tokenPayload = decryptExamToken(examToken, secret);
       if (!tokenPayload || !tokenPayload.answerKey || !tokenPayload.courseId || !tokenPayload.uid) {
@@ -662,6 +678,7 @@ module.exports = async function handler(req, res) {
         courses: [courseTitle || tokenPayload.courseId],
         score,
         total,
+        passed: true,
         durationSec,
         tabStrikes,
         projectUrl: cleanProjectUrl,
@@ -711,7 +728,23 @@ module.exports = async function handler(req, res) {
         return res.status(200).json({
           valid: false,
           tampered: true,
+          reason: 'INCOMPLETE_OR_UNSIGNED',
           error: 'Certificate is missing cryptographic signature fields.',
+          certificate: cert,
+        });
+      }
+
+      const certScore = Number(cert.score || 0);
+      const certTotal = Number(cert.total || QUESTION_COUNT);
+      const minScore = certTotal === 25 ? PASS_SCORE : Math.ceil(certTotal * 0.8);
+      const hasSources = Array.isArray(cert.completedSources) && cert.completedSources.length > 0;
+
+      if (certScore < minScore || !hasSources) {
+        return res.status(200).json({
+          valid: false,
+          tampered: false,
+          reason: 'INCOMPLETE_OR_UNSIGNED',
+          error: 'Credential does not meet 100% course completion and passing score requirements.',
           certificate: cert,
         });
       }
@@ -724,6 +757,7 @@ module.exports = async function handler(req, res) {
           return res.status(200).json({
             valid: false,
             tampered: true,
+            reason: 'INCOMPLETE_OR_UNSIGNED',
             error: 'Completed learning sources do not match the signed sourcesHash.',
             certificate: cert,
           });
@@ -732,12 +766,12 @@ module.exports = async function handler(req, res) {
 
       const expectedSig = computeCertificateSignature(cert, secret);
       const sigOk = timingSafeMatch(cert.signature, expectedSig);
-      const total = Number(cert.total || QUESTION_COUNT);
-      const percentage = Math.round((Number(cert.score || 0) / total) * 100);
+      const percentage = Math.round((certScore / certTotal) * 100);
 
       return res.status(200).json({
         valid: sigOk,
         tampered: !sigOk,
+        ...(sigOk ? {} : { reason: 'INCOMPLETE_OR_UNSIGNED' }),
         percentage,
         difficulty: 'Medium–Tough (60m Proctored)',
         certificate: cert,
