@@ -457,7 +457,7 @@ function getCertificateProfile() {
   const user = state.user;
   if (!user) {
     return {
-      ownerKey: 'guest',
+      ownerKey: 'learner',
       name: 'Grad Guide Learner',
       designationLabel: 'Independent Learner',
       branchLabel: 'All Branches',

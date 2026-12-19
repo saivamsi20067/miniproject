@@ -637,22 +637,6 @@ select:focus-visible {
   animation: welcomeLineRise 520ms var(--ease) 320ms forwards;
 }
 
-.welcome-guest-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  font-family: var(--font-body);
-  font-size: 0.88rem;
-  font-weight: 600;
-  color: var(--ink-muted);
-  transition: color var(--t-fast), transform var(--t-fast);
-}
-
-.welcome-guest-link:hover {
-  color: var(--indigo);
-  transform: translateX(2px);
-}
-
 @media (max-width: 780px) {
   .progress-course-strip {
     grid-template-columns: 1fr;
