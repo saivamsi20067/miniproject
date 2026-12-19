@@ -5,6 +5,8 @@
  * (collapsible drawer on mobile).
  */
 
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261219-14';
+
 function escapeHtml(str) {
   return String(str ?? '')
     .replace(/&/g, '&amp;')
@@ -40,12 +42,17 @@ export function renderExamModal({
             <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam" aria-label="Cancel">${icons.close}</button>
           </div>
           <div class="exam-loading-box">
-            <div class="exam-spinner" aria-hidden="true"></div>
-            <h3 style="font-family:var(--font-display);font-size:1.14rem;margin:14px 0 6px;">
-              Generating 25 medium-to-tough questions via Gemini AI (may take ~15s)...
+            <div class="gemini-loading-emblem" aria-hidden="true">
+              ${renderGeminiSparkleSvg({ size: 52, extraClass: 'gemini-pulse-hero' })}
+            </div>
+            <h3 style="font-family:var(--font-display);font-size:1.16rem;margin:14px 0 8px;">
+              Generating 25 medium-to-tough questions...
             </h3>
+            <div style="margin-bottom:12px;">
+              ${renderGeminiBadge({ text: 'Powered by Gemini', size: 'sm' })}
+            </div>
             <p style="font-size:0.86rem;color:var(--ink-muted);max-width:420px;margin:0 auto;">
-              Creating a unique 15 Medium + 10 Tough assessment &amp; encrypting your 60-minute session token.
+              Building a unique 15 Medium + 10 Tough assessment &amp; encrypting your 60-minute session token.
             </p>
           </div>
         </div>
@@ -64,7 +71,11 @@ export function renderExamModal({
           <div class="exam-result-box">
             <div class="verify-shield-icon exam-fail-icon">${icons.shieldAlert}</div>
             <h3 style="font-family:var(--font-display);font-size:1.2rem;margin:10px 0 6px;">Could Not Start Assessment</h3>
-            <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:18px;">${escapeHtml(modal.loadError)}</p>
+            <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:14px;">${escapeHtml(modal.loadError)}</p>
+            <div class="exam-engine-note" style="margin-bottom:16px;">
+              <span>Assessment Engine:</span>
+              ${renderGeminiBadge({ text: 'Powered by Gemini', size: 'xs', subtle: true })}
+            </div>
             <button type="button" class="btn btn-primary" data-action="close-exam-result">Close</button>
           </div>
         </div>
@@ -105,6 +116,10 @@ export function renderExamModal({
             <div class="cooldown-banner">
               ${icons.clock} Retry available in <strong id="exam-result-cooldown">${formatCooldownHHMMSS(unlockMs)}</strong>
             </div>
+            <div class="exam-engine-note">
+              <span>Assessment Engine:</span>
+              ${renderGeminiBadge({ text: 'Powered by Gemini', size: 'xs', subtle: true })}
+            </div>
             <div style="margin-top:18px;">
               <button type="button" class="btn btn-primary" data-action="close-exam-result">Return to Dashboard</button>
             </div>
@@ -142,7 +157,10 @@ export function renderExamModal({
               <span class="badge ${modal.tabStrikes > 0 ? 'badge-audit' : 'badge-slate'}">Strikes: ${modal.tabStrikes}/2</span>
               <span class="exam-timer ${timerClass}" id="exam-timer">${formatDurationMMSS(remSec)}</span>
             </div>
-            <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+            <div class="exam-title-row">
+              <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+              ${renderGeminiBadge({ text: 'Powered by Gemini', size: 'xs', subtle: true, extraClass: 'gemini-exam-head-pill' })}
+            </div>
           </div>
           <button type="button" class="auth-close-btn" style="position:static;flex-shrink:0;" data-action="close-exam" aria-label="Close exam">${icons.close}</button>
         </div>
@@ -233,6 +251,7 @@ export function renderExamModal({
                 >
                   ${modal.paletteOpen ? 'Hide' : 'Questions'} (1–${total})
                 </button>
+                ${renderGeminiBadge({ text: 'Powered by Gemini', size: 'xs', subtle: true, extraClass: 'gemini-exam-footer-pill' })}
               </div>
               <div class="exam-footer-btns">
                 ${

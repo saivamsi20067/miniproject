@@ -4828,3 +4828,184 @@ input[type="search"],
     min-height: 44px;
   }
 }
+
+/* ================================
+   Powered by Gemini Sparkle Branding
+   ================================ */
+.gemini-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.72);
+  border: 1px solid rgba(99, 102, 241, 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  color: #1e293b;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  letter-spacing: 0.01em;
+  line-height: 1;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgba(99, 102, 241, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 200ms var(--ease), box-shadow 220ms ease, border-color 220ms ease, background-color 220ms ease;
+}
+
+.gemini-pill:hover {
+  border-color: rgba(99, 102, 241, 0.42);
+  background: rgba(255, 255, 255, 0.9);
+  box-shadow: 0 6px 18px rgba(66, 133, 244, 0.16), 0 0 0 3px rgba(99, 102, 241, 0.1);
+}
+
+.gemini-pill-lg {
+  padding: 7px 15px;
+  font-size: 0.86rem;
+  gap: 7px;
+}
+
+.gemini-pill-sm {
+  padding: 5px 12px;
+  font-size: 0.76rem;
+  gap: 6px;
+}
+
+.gemini-pill-xs {
+  padding: 4px 9px;
+  font-size: 0.69rem;
+  gap: 5px;
+}
+
+.gemini-pill.is-subtle {
+  background: rgba(255, 255, 255, 0.62);
+  border-color: rgba(99, 102, 241, 0.18);
+  color: #334155;
+  box-shadow: 0 1px 6px rgba(15, 23, 42, 0.04);
+}
+
+.gemini-sparkle-svg {
+  display: block;
+  flex-shrink: 0;
+}
+
+.gemini-trust-strip {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: 580px;
+  margin: 18px auto 0;
+  text-align: center;
+}
+
+.gemini-trust-note {
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+  line-height: 1.45;
+}
+
+.gemini-about-trust {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 14px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: rgba(248, 250, 252, 0.72);
+  border: 1px solid rgba(99, 102, 241, 0.14);
+  max-width: 720px;
+}
+
+.exam-powered-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cert-engine-meta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--ink-muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+
+/* Loading screen pulsing Gemini emblem */
+.gemini-loading-emblem {
+  width: 78px;
+  height: 78px;
+  margin: 0 auto;
+  border-radius: 24px;
+  background: linear-gradient(135deg, rgba(66, 133, 244, 0.12), rgba(155, 114, 203, 0.14));
+  border: 1px solid rgba(99, 102, 241, 0.24);
+  display: grid;
+  place-items: center;
+  box-shadow: 0 12px 32px rgba(99, 102, 241, 0.16);
+}
+
+.gemini-pulse-hero {
+  animation: geminiPulse 1.8s ease-in-out infinite;
+  transform-origin: center;
+  will-change: transform, opacity;
+}
+
+@keyframes geminiPulse {
+  0%, 100% {
+    transform: scale(0.94);
+    opacity: 0.86;
+  }
+  50% {
+    transform: scale(1.1);
+    opacity: 1;
+  }
+}
+
+.exam-engine-note {
+  margin-top: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: var(--ink-muted);
+}
+
+/* Active exam header/footer responsive placement */
+.exam-title-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 6px;
+}
+
+.exam-title-row .exam-modal-title {
+  margin-top: 0;
+}
+
+.gemini-exam-head-pill {
+  flex-shrink: 0;
+}
+
+.gemini-exam-footer-pill {
+  display: none;
+}
+
+@media (max-width: 640px) {
+  .gemini-exam-head-pill {
+    display: none;
+  }
+
+  .gemini-exam-footer-pill {
+    display: inline-flex;
+  }
+
+  .gemini-about-trust {
+    padding: 12px;
+    gap: 8px;
+  }
+}
