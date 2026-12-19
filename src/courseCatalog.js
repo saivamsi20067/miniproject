@@ -1,4 +1,4 @@
-// src/courseCatalog.js — Curated 16-Course Catalog with Verified Direct YouTube Video Options (zero search URLs)
+// src/courseCatalog.js — Curated 16-Course Catalog with Verified Direct YouTube & NPTEL Course Links
 
 export const BRANCHES = [
   {
@@ -364,6 +364,93 @@ export const YOUTUBE_OPTIONS = {
   ]
 };
 
+export const NPTEL_DIRECT_COURSES = {
+  "c-programming": {
+    "title": "Problem Solving through Programming in C",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/106105171"
+  },
+  "data-structures": {
+    "title": "Programming, Data Structures and Algorithms using C",
+    "provider": "IIT Madras",
+    "url": "https://nptel.ac.in/courses/106106127"
+  },
+  "python-core": {
+    "title": "The Joy of Computing using Python",
+    "provider": "IIT Ropar",
+    "url": "https://nptel.ac.in/courses/106106182"
+  },
+  "java-oop": {
+    "title": "Programming in Java",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/106105191"
+  },
+  "cpp-stl": {
+    "title": "Programming in Modern C++",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/106105234"
+  },
+  "dbms-sql": {
+    "title": "Data Base Management System",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/106105175"
+  },
+  "os-cn": [
+    {
+      "title": "Operating System Fundamentals",
+      "provider": "IIT Kharagpur",
+      "url": "https://nptel.ac.in/courses/106105214"
+    },
+    {
+      "title": "Computer Networks and Internet Protocol",
+      "provider": "IIT Kharagpur",
+      "url": "https://nptel.ac.in/courses/106105183"
+    }
+  ],
+  "ai-ml-systems": {
+    "title": "Introduction to Machine Learning",
+    "provider": "IIT Madras",
+    "url": "https://nptel.ac.in/courses/106106139"
+  },
+  "cybersecurity": {
+    "title": "Ethical Hacking",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/106105217"
+  },
+  "cloud-devops-placement": {
+    "title": "Google Cloud Computing Foundations",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/106105223"
+  },
+  "embedded-vlsi": {
+    "title": "Embedded Systems Design",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/106105159"
+  },
+  "cad-ev-mech": [
+    {
+      "title": "Electric Vehicles and Renewable Energy",
+      "provider": "IIT Madras",
+      "url": "https://nptel.ac.in/courses/108106182"
+    },
+    {
+      "title": "Product Design and Development",
+      "provider": "IIT Roorkee",
+      "url": "https://nptel.ac.in/courses/112107217"
+    }
+  ],
+  "civil-bim": {
+    "title": "Structural Analysis-I",
+    "provider": "IIT Kharagpur",
+    "url": "https://nptel.ac.in/courses/105105166"
+  },
+  "product-finance-analytics": {
+    "title": "Business Intelligence & Analytics",
+    "provider": "IIT Madras",
+    "url": "https://nptel.ac.in/courses/106106361"
+  }
+};
+
 export const COURSES = [
   {
     "id": "c-programming",
@@ -415,18 +502,19 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=87SH2Cn0s9A"
       },
       {
+        "id": "c-programming-nptel-106105171",
+        "platform": "NPTEL",
+        "title": "Problem Solving through Programming in C",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106105171"
+      },
+      {
         "platform": "edX",
         "title": "CS50's Introduction to Computer Science (C Track)",
         "provider": "Harvard University",
         "cost": "Free Audit",
         "url": "https://cs50.harvard.edu/x/"
-      },
-      {
-        "platform": "NPTEL",
-        "title": "Problem Solving Through Programming in C",
-        "provider": "IIT Kharagpur",
-        "cost": "Free",
-        "url": "https://nptel.ac.in/"
       },
       {
         "platform": "Coursera",
@@ -488,18 +576,19 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=eAN5rFF53dA"
       },
       {
+        "id": "data-structures-nptel-106106127",
+        "platform": "NPTEL",
+        "title": "Programming, Data Structures and Algorithms using C",
+        "provider": "IIT Madras",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106106127"
+      },
+      {
         "platform": "Coursera",
         "title": "Algorithms, Part I & II",
         "provider": "Princeton University",
         "cost": "Free Audit",
         "url": "https://www.coursera.org/learn/algorithms-part1"
-      },
-      {
-        "platform": "NPTEL",
-        "title": "Programming, Data Structures and Algorithms",
-        "provider": "IIT Madras",
-        "cost": "Free",
-        "url": "https://nptel.ac.in/"
       }
     ]
   },
@@ -544,6 +633,14 @@ export const COURSES = [
         "tag": "Project-Based",
         "cost": "Free",
         "url": "https://www.youtube.com/watch?v=_uQrJ0TkZlc"
+      },
+      {
+        "id": "python-core-nptel-106106182",
+        "platform": "NPTEL",
+        "title": "The Joy of Computing using Python",
+        "provider": "IIT Ropar",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106106182"
       },
       {
         "platform": "edX",
@@ -607,11 +704,12 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=Q0feA6qkSbM"
       },
       {
+        "id": "java-oop-nptel-106105191",
         "platform": "NPTEL",
         "title": "Programming in Java",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/"
+        "url": "https://nptel.ac.in/courses/106105191"
       },
       {
         "platform": "Coursera",
@@ -676,6 +774,14 @@ export const COURSES = [
         "tag": "Crash Course",
         "cost": "Free",
         "url": "https://www.youtube.com/watch?v=ZzaPdXTrSb8"
+      },
+      {
+        "id": "cpp-stl-nptel-106105234",
+        "platform": "NPTEL",
+        "title": "Programming in Modern C++",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106105234"
       },
       {
         "platform": "Docs",
@@ -743,11 +849,12 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=7S_tz1z_5bA"
       },
       {
+        "id": "dbms-sql-nptel-106105175",
         "platform": "NPTEL",
         "title": "Data Base Management System",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/"
+        "url": "https://nptel.ac.in/courses/106105175"
       },
       {
         "platform": "freeCodeCamp",
@@ -814,11 +921,20 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=uTca_LFra94"
       },
       {
+        "id": "os-cn-nptel-106105214",
         "platform": "NPTEL",
-        "title": "Operating System Fundamentals & Computer Networks",
+        "title": "Operating System Fundamentals",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/"
+        "url": "https://nptel.ac.in/courses/106105214"
+      },
+      {
+        "id": "os-cn-nptel-106105183",
+        "platform": "NPTEL",
+        "title": "Computer Networks and Internet Protocol",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106105183"
       },
       {
         "platform": "Docs",
@@ -950,6 +1066,14 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=VMj-3S1tku0"
       },
       {
+        "id": "ai-ml-systems-nptel-106106139",
+        "platform": "NPTEL",
+        "title": "Introduction to Machine Learning",
+        "provider": "IIT Madras",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106106139"
+      },
+      {
         "platform": "Coursera",
         "title": "Machine Learning Specialization",
         "provider": "Andrew Ng · DeepLearning.AI & Stanford",
@@ -962,13 +1086,6 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "cost": "Free + Certificate",
         "url": "https://www.freecodecamp.org/learn/machine-learning-with-python/"
-      },
-      {
-        "platform": "NPTEL",
-        "title": "Introduction to Machine Learning",
-        "provider": "IIT Kharagpur / IIT Madras",
-        "cost": "Free",
-        "url": "https://nptel.ac.in/"
       }
     ]
   },
@@ -1009,6 +1126,14 @@ export const COURSES = [
         "tag": "Lab Focused",
         "cost": "Free",
         "url": "https://www.youtube.com/watch?v=3Kq1MIfTWCE"
+      },
+      {
+        "id": "cybersecurity-nptel-106105217",
+        "platform": "NPTEL",
+        "title": "Ethical Hacking",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106105217"
       },
       {
         "platform": "Coursera",
@@ -1072,6 +1197,14 @@ export const COURSES = [
         "tag": "Complete Guide",
         "cost": "Free",
         "url": "https://www.youtube.com/watch?v=RwIhQg7Gxz0"
+      },
+      {
+        "id": "cloud-devops-placement-nptel-106105223",
+        "platform": "NPTEL",
+        "title": "Google Cloud Computing Foundations",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106105223"
       },
       {
         "platform": "Coursera",
@@ -1194,11 +1327,12 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=2xXErGeeb_Q"
       },
       {
+        "id": "embedded-vlsi-nptel-106105159",
         "platform": "NPTEL",
-        "title": "Introduction to Embedded System Design & VLSI",
-        "provider": "IIT Delhi / IIT Madras",
+        "title": "Embedded Systems Design",
+        "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/"
+        "url": "https://nptel.ac.in/courses/106105159"
       },
       {
         "platform": "Coursera",
@@ -1248,11 +1382,20 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=gKGP1iFhd1s"
       },
       {
+        "id": "cad-ev-mech-nptel-108106182",
         "platform": "NPTEL",
-        "title": "Electric Vehicles & Product Design Engineering",
-        "provider": "IIT Delhi / IIT Guwahati",
+        "title": "Electric Vehicles and Renewable Energy",
+        "provider": "IIT Madras",
         "cost": "Free",
-        "url": "https://nptel.ac.in/"
+        "url": "https://nptel.ac.in/courses/108106182"
+      },
+      {
+        "id": "cad-ev-mech-nptel-112107217",
+        "platform": "NPTEL",
+        "title": "Product Design and Development",
+        "provider": "IIT Roorkee",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/112107217"
       },
       {
         "platform": "Coursera",
@@ -1311,11 +1454,12 @@ export const COURSES = [
         "url": "https://www.youtube.com/watch?v=hthQ1WDtXs8"
       },
       {
+        "id": "civil-bim-nptel-105105166",
         "platform": "NPTEL",
-        "title": "Structural Analysis & Construction Management",
-        "provider": "IIT Madras / IIT Roorkee",
+        "title": "Structural Analysis-I",
+        "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/"
+        "url": "https://nptel.ac.in/courses/105105166"
       },
       {
         "platform": "Coursera",
@@ -1374,6 +1518,14 @@ export const COURSES = [
         "tag": "Project-Based",
         "cost": "Free",
         "url": "https://www.youtube.com/watch?v=wQQR60KtnFY"
+      },
+      {
+        "id": "product-finance-analytics-nptel-106106361",
+        "platform": "NPTEL",
+        "title": "Business Intelligence & Analytics",
+        "provider": "IIT Madras",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/courses/106106361"
       },
       {
         "platform": "Coursera",
