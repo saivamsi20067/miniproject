@@ -1,583 +1,1393 @@
-// js/courseCatalog.js — Expanded Curated Course & Multi-Platform Resource Huddle
+// src/courseCatalog.js — Curated 16-Course Catalog with Verified Direct YouTube Video Options (zero search URLs)
 
 export const BRANCHES = [
-  { id: "cse", label: "Computer Science (CSE)", icon: "💻" },
-  { id: "it", label: "Information Technology (IT)", icon: "🌐" },
-  { id: "aids", label: "AI & Data Science", icon: "🤖" },
-  { id: "ece", label: "Electronics & Comm. (ECE)", icon: "📡" },
-  { id: "eee", label: "Electrical (EEE)", icon: "⚡" },
-  { id: "mech", label: "Mechanical Engineering", icon: "⚙️" },
-  { id: "civil", label: "Civil Engineering", icon: "🏗️" },
-  { id: "biz", label: "BBA / MBA / Finance", icon: "📊" }
+  {
+    "id": "cse",
+    "label": "Computer Science (CSE)",
+    "icon": "💻"
+  },
+  {
+    "id": "it",
+    "label": "Information Technology (IT)",
+    "icon": "🌐"
+  },
+  {
+    "id": "aids",
+    "label": "AI & Data Science",
+    "icon": "🤖"
+  },
+  {
+    "id": "ece",
+    "label": "Electronics & Comm. (ECE)",
+    "icon": "📡"
+  },
+  {
+    "id": "eee",
+    "label": "Electrical (EEE)",
+    "icon": "⚡"
+  },
+  {
+    "id": "mech",
+    "label": "Mechanical Engineering",
+    "icon": "⚙️"
+  },
+  {
+    "id": "civil",
+    "label": "Civil Engineering",
+    "icon": "🏗️"
+  },
+  {
+    "id": "biz",
+    "label": "BBA / MBA / Finance",
+    "icon": "📊"
+  }
 ];
 
 export const YEARS = [
-  { id: "year1", label: "1st Year Student", badge: "Foundations" },
-  { id: "year2", label: "2nd Year Student", badge: "Core Skills" },
-  { id: "year3", label: "3rd Year Student", badge: "Internships & Projects" },
-  { id: "year4", label: "4th Year (Final Year)", badge: "Placement Ready" },
-  { id: "fresher", label: "Newly Graduated / Fresher", badge: "Job & Career Launch" }
+  {
+    "id": "year1",
+    "label": "1st Year Student",
+    "badge": "Foundations"
+  },
+  {
+    "id": "year2",
+    "label": "2nd Year Student",
+    "badge": "Core Skills"
+  },
+  {
+    "id": "year3",
+    "label": "3rd Year Student",
+    "badge": "Internships & Projects"
+  },
+  {
+    "id": "year4",
+    "label": "4th Year (Final Year)",
+    "badge": "Placement Ready"
+  },
+  {
+    "id": "fresher",
+    "label": "Newly Graduated / Fresher",
+    "badge": "Job & Career Launch"
+  }
 ];
+
+export const YOUTUBE_OPTIONS = {
+  "c-programming": [
+    {
+      "videoId": "KJgsSFOSQv0",
+      "title": "C Programming Tutorial for Beginners",
+      "creator": "freeCodeCamp.org",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "xND0t1pr3KY",
+      "title": "C Programming Full Course (2025 Edition)",
+      "creator": "Bro Code",
+      "tag": "Beginner Friendly"
+    },
+    {
+      "videoId": "87SH2Cn0s9A",
+      "title": "C Programming Complete 4-Hour Course",
+      "creator": "Bro Code",
+      "tag": "Hands-On"
+    }
+  ],
+  "data-structures": [
+    {
+      "videoId": "RBSGKlAvoiM",
+      "title": "Data Structures Easy to Advanced (Google Engineer)",
+      "creator": "freeCodeCamp.org",
+      "tag": "In-Depth"
+    },
+    {
+      "videoId": "CBYHwZcbD-s",
+      "title": "Data Structures and Algorithms Full Course",
+      "creator": "Bro Code",
+      "tag": "Visual Guide"
+    },
+    {
+      "videoId": "eAN5rFF53dA",
+      "title": "Recursion Explained from Scratch (A2Z DSA Sheet)",
+      "creator": "takeUforward (Striver)",
+      "tag": "Interview Prep"
+    }
+  ],
+  "python-core": [
+    {
+      "videoId": "K5KVEU3aaeQ",
+      "title": "Python Full Course for Beginners (Updated)",
+      "creator": "Programming with Mosh",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "_uQrJ0TkZlc",
+      "title": "Python Complete 6-Hour Bootcamp",
+      "creator": "Programming with Mosh",
+      "tag": "Project-Based"
+    }
+  ],
+  "java-oop": [
+    {
+      "videoId": "xk4_1vDrzzo",
+      "title": "Java Full Course for Free (12 Hours)",
+      "creator": "Bro Code",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "Q0feA6qkSbM",
+      "title": "Complete Java Course for Beginners (5 Hours)",
+      "creator": "Java Tutorial Series",
+      "tag": "Fast Track"
+    }
+  ],
+  "cpp-stl": [
+    {
+      "videoId": "-TkoO8Z07hI",
+      "title": "C++ Full Course for Free (6 Hours)",
+      "creator": "Bro Code",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "vLnPwxZdW4Y",
+      "title": "C++ Tutorial for Beginners — Full Course",
+      "creator": "freeCodeCamp.org",
+      "tag": "Beginner Friendly"
+    },
+    {
+      "videoId": "ZzaPdXTrSb8",
+      "title": "Learn C++ in 1 Hour",
+      "creator": "Programming with Mosh",
+      "tag": "Crash Course"
+    }
+  ],
+  "dbms-sql": [
+    {
+      "videoId": "dl00fOOYLOM",
+      "title": "Complete DBMS in 1 Video (With Notes)",
+      "creator": "CodeHelp - by Babbar",
+      "tag": "Placement Prep"
+    },
+    {
+      "videoId": "HXV3zeQKqGY",
+      "title": "SQL Tutorial — Full Database Course",
+      "creator": "freeCodeCamp.org",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "7S_tz1z_5bA",
+      "title": "SQL Course for Beginners (MySQL)",
+      "creator": "Programming with Mosh",
+      "tag": "Hands-On"
+    }
+  ],
+  "os-cn": [
+    {
+      "videoId": "vBURTt97EkA",
+      "title": "Introduction to Operating Systems (OS Series)",
+      "creator": "Neso Academy",
+      "tag": "University Core"
+    },
+    {
+      "videoId": "IPvYjXCsTg8",
+      "title": "Computer Networking Full Course (OSI & TCP/IP)",
+      "creator": "Kunal Kushwaha",
+      "tag": "Deep Dive"
+    },
+    {
+      "videoId": "uTca_LFra94",
+      "title": "Computer Networks Full Course in 1 Hour",
+      "creator": "Shivansh Vasu",
+      "tag": "Exam Revision"
+    }
+  ],
+  "fullstack-web": [
+    {
+      "videoId": "nu_pCVPKzTk",
+      "title": "Full Stack Web Development (HTML, CSS, JS, Node, MongoDB)",
+      "creator": "freeCodeCamp.org",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "TtPXvEcE11E",
+      "title": "React Tutorial Full Course — Beginner to Pro",
+      "creator": "SuperSimpleDev",
+      "tag": "Modern React"
+    },
+    {
+      "videoId": "CgkZ7MvWUAA",
+      "title": "React Full Course for Free",
+      "creator": "Bro Code",
+      "tag": "Hands-On"
+    }
+  ],
+  "ai-ml-systems": [
+    {
+      "videoId": "i_LwzRVP7bg",
+      "title": "Machine Learning for Everybody — Full Course",
+      "creator": "freeCodeCamp.org",
+      "tag": "Beginner Friendly"
+    },
+    {
+      "videoId": "NWONeJKn6kc",
+      "title": "Machine Learning Course for Beginners",
+      "creator": "freeCodeCamp.org",
+      "tag": "Theory + Code"
+    },
+    {
+      "videoId": "VMj-3S1tku0",
+      "title": "Neural Networks: Zero to Hero (micrograd)",
+      "creator": "Andrej Karpathy",
+      "tag": "Deep Dive"
+    }
+  ],
+  "cybersecurity": [
+    {
+      "videoId": "ug8W0sFiVJo",
+      "title": "Hands-On Cybersecurity & Ethical Hacking Full Course",
+      "creator": "freeCodeCamp.org",
+      "tag": "2026 Full Course"
+    },
+    {
+      "videoId": "3Kq1MIfTWCE",
+      "title": "Network Penetration Testing for Beginners",
+      "creator": "freeCodeCamp / The Cyber Mentor",
+      "tag": "Lab Focused"
+    }
+  ],
+  "cloud-devops-placement": [
+    {
+      "videoId": "VTSGKL_hRw0",
+      "title": "Free DevOps Bootcamp: Full Course",
+      "creator": "DevOps Founding Engineer",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "m8Icp_Cid5o",
+      "title": "System Design for Beginners Course",
+      "creator": "freeCodeCamp.org",
+      "tag": "Interview Prep"
+    },
+    {
+      "videoId": "RwIhQg7Gxz0",
+      "title": "DevOps Full Course Tutorial for Beginners",
+      "creator": "Simplilearn",
+      "tag": "Complete Guide"
+    }
+  ],
+  "ui-ux-design": [
+    {
+      "videoId": "WqWldGvZdNw",
+      "title": "Learn Complete Figma in 3 Hours (Full Course)",
+      "creator": "Figma Mastercourse",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "jQ1sfKIl50E",
+      "title": "Figma Tutorial for Beginners (Crash Course)",
+      "creator": "Flux Academy",
+      "tag": "Crash Course"
+    }
+  ],
+  "embedded-vlsi": [
+    {
+      "videoId": "zJ-LqeX_fLU",
+      "title": "Arduino & Electronics Course for Beginners",
+      "creator": "freeCodeCamp.org",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "DPqiIzK97K0",
+      "title": "Arduino Course for Everybody",
+      "creator": "freeCodeCamp.org",
+      "tag": "Hands-On"
+    },
+    {
+      "videoId": "2xXErGeeb_Q",
+      "title": "Introduction to Digital Electronics",
+      "creator": "Neso Academy",
+      "tag": "Core Theory"
+    }
+  ],
+  "cad-ev-mech": [
+    {
+      "videoId": "9acHdJLdDa8",
+      "title": "Full Course in SolidWorks — Beginner to Advanced",
+      "creator": "SolidWorks Tutorial",
+      "tag": "Full Course"
+    },
+    {
+      "videoId": "gKGP1iFhd1s",
+      "title": "Fusion 360 Complete Tutorial — Beginner to Expert",
+      "creator": "CAD Engineering",
+      "tag": "3D Modeling"
+    }
+  ],
+  "civil-bim": [
+    {
+      "videoId": "ySQLJ41L_t4",
+      "title": "AutoCAD Tutorial for Civil Engineers — Complete Course",
+      "creator": "SourceCAD",
+      "tag": "Civil Core"
+    },
+    {
+      "videoId": "jl83-Kn6CAI",
+      "title": "Revit Complete Tutorial (Civil + Architecture + Structure)",
+      "creator": "CADD MANIAC",
+      "tag": "12.5-Hr BIM"
+    },
+    {
+      "videoId": "hthQ1WDtXs8",
+      "title": "AutoCAD Complete Course for Beginners (3+ Hours)",
+      "creator": "AutoCAD Guide",
+      "tag": "Fast Track"
+    }
+  ],
+  "product-finance-analytics": [
+    {
+      "videoId": "PSNXoAs2FtQ",
+      "title": "Data Analyst Bootcamp (SQL, Tableau, Power BI, Python, Excel)",
+      "creator": "freeCodeCamp / Alex The Analyst",
+      "tag": "Full Bootcamp"
+    },
+    {
+      "videoId": "cnjhHZNJEDk",
+      "title": "2026 Free Data Analyst Bootcamp (24+ Hours)",
+      "creator": "Alex The Analyst",
+      "tag": "Complete Track"
+    },
+    {
+      "videoId": "wQQR60KtnFY",
+      "title": "Ultimate Data Analyst Bootcamp + Portfolio Projects",
+      "creator": "Alex The Analyst",
+      "tag": "Project-Based"
+    }
+  ]
+};
 
 export const COURSES = [
   {
-    id: "c-programming",
-    title: "C Programming Language Mastery",
-    branches: ["cse", "it", "aids", "ece", "eee", "mech"],
-    years: ["year1", "year2"],
-    level: "Beginner",
-    duration: "6–8 Weeks",
-    summary: "Learn C from scratch: syntax, control flow, arrays, pointers, dynamic memory allocation, structures, and file handling.",
-    resources: [
+    "id": "c-programming",
+    "title": "C Programming Language Mastery",
+    "branches": [
+      "cse",
+      "it",
+      "aids",
+      "ece",
+      "eee",
+      "mech"
+    ],
+    "years": [
+      "year1",
+      "year2"
+    ],
+    "level": "Beginner",
+    "duration": "6–8 Weeks",
+    "summary": "Learn C from scratch: syntax, control flow, arrays, pointers, dynamic memory allocation, structures, and file handling.",
+    "resources": [
       {
-        platform: "YouTube",
-        title: "C Programming Tutorial for Beginners (Full Course)",
-        provider: "freeCodeCamp / Jenny's Lectures",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=c+programming+full+course+pointers+file+handling"
+        "id": "c-programming-yt-KJgsSFOSQv0",
+        "platform": "YouTube",
+        "videoId": "KJgsSFOSQv0",
+        "title": "C Programming Tutorial for Beginners",
+        "provider": "freeCodeCamp.org",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=KJgsSFOSQv0"
       },
       {
-        platform: "edX",
-        title: "CS50's Introduction to Computer Science (C Track)",
-        provider: "Harvard University",
-        cost: "Free Audit",
-        url: "https://cs50.harvard.edu/x/"
+        "id": "c-programming-yt-xND0t1pr3KY",
+        "platform": "YouTube",
+        "videoId": "xND0t1pr3KY",
+        "title": "C Programming Full Course (2025 Edition)",
+        "provider": "Bro Code",
+        "tag": "Beginner Friendly",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=xND0t1pr3KY"
       },
       {
-        platform: "NPTEL",
-        title: "Problem Solving Through Programming in C",
-        provider: "IIT Kharagpur",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "id": "c-programming-yt-87SH2Cn0s9A",
+        "platform": "YouTube",
+        "videoId": "87SH2Cn0s9A",
+        "title": "C Programming Complete 4-Hour Course",
+        "provider": "Bro Code",
+        "tag": "Hands-On",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=87SH2Cn0s9A"
       },
       {
-        platform: "Coursera",
-        title: "C for Everyone: Programming Fundamentals",
-        provider: "UC Santa Cruz",
-        cost: "Free Audit",
-        url: "https://www.coursera.org/learn/c-for-everyone"
+        "platform": "edX",
+        "title": "CS50's Introduction to Computer Science (C Track)",
+        "provider": "Harvard University",
+        "cost": "Free Audit",
+        "url": "https://cs50.harvard.edu/x/"
+      },
+      {
+        "platform": "NPTEL",
+        "title": "Problem Solving Through Programming in C",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
+      },
+      {
+        "platform": "Coursera",
+        "title": "C for Everyone: Programming Fundamentals",
+        "provider": "UC Santa Cruz",
+        "cost": "Free Audit",
+        "url": "https://www.coursera.org/learn/c-for-everyone"
       }
     ]
   },
   {
-    id: "data-structures",
-    title: "Data Structures & Algorithms (DSA)",
-    branches: ["cse", "it", "aids", "ece"],
-    years: ["year1", "year2", "year3", "year4", "fresher"],
-    level: "Beginner → Advanced",
-    duration: "12–16 Weeks",
-    summary: "Master linked lists, stacks, queues, trees, heaps, graphs, recursion, dynamic programming, and technical interview patterns.",
-    resources: [
+    "id": "data-structures",
+    "title": "Data Structures & Algorithms (DSA)",
+    "branches": [
+      "cse",
+      "it",
+      "aids",
+      "ece"
+    ],
+    "years": [
+      "year1",
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Beginner → Advanced",
+    "duration": "12–16 Weeks",
+    "summary": "Master linked lists, stacks, queues, trees, heaps, graphs, recursion, dynamic programming, and technical interview patterns.",
+    "resources": [
       {
-        platform: "YouTube",
-        title: "Striver's A2Z DSA Course & Sheet",
-        provider: "takeUforward",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=striver+a2z+dsa+course"
+        "id": "data-structures-yt-RBSGKlAvoiM",
+        "platform": "YouTube",
+        "videoId": "RBSGKlAvoiM",
+        "title": "Data Structures Easy to Advanced (Google Engineer)",
+        "provider": "freeCodeCamp.org",
+        "tag": "In-Depth",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=RBSGKlAvoiM"
       },
       {
-        platform: "YouTube",
-        title: "Data Structures Full Course Using C and C++",
-        provider: "Abdul Bari / Jenny's Lectures",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=abdul+bari+data+structures+algorithms"
+        "id": "data-structures-yt-CBYHwZcbD-s",
+        "platform": "YouTube",
+        "videoId": "CBYHwZcbD-s",
+        "title": "Data Structures and Algorithms Full Course",
+        "provider": "Bro Code",
+        "tag": "Visual Guide",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=CBYHwZcbD-s"
       },
       {
-        platform: "Coursera",
-        title: "Algorithms, Part I & II",
-        provider: "Princeton University",
-        cost: "Free Audit",
-        url: "https://www.coursera.org/learn/algorithms-part1"
+        "id": "data-structures-yt-eAN5rFF53dA",
+        "platform": "YouTube",
+        "videoId": "eAN5rFF53dA",
+        "title": "Recursion Explained from Scratch (A2Z DSA Sheet)",
+        "provider": "takeUforward (Striver)",
+        "tag": "Interview Prep",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=eAN5rFF53dA"
       },
       {
-        platform: "NPTEL",
-        title: "Programming, Data Structures and Algorithms",
-        provider: "IIT Madras",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "platform": "Coursera",
+        "title": "Algorithms, Part I & II",
+        "provider": "Princeton University",
+        "cost": "Free Audit",
+        "url": "https://www.coursera.org/learn/algorithms-part1"
+      },
+      {
+        "platform": "NPTEL",
+        "title": "Programming, Data Structures and Algorithms",
+        "provider": "IIT Madras",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
       }
     ]
   },
   {
-    id: "python-core",
-    title: "Python Programming & Problem Solving",
-    branches: ["cse", "it", "aids", "ece", "eee", "mech", "biz"],
-    years: ["year1", "year2", "year3", "fresher"],
-    level: "Beginner → Intermediate",
-    duration: "6–8 Weeks",
-    summary: "Build fluency in Python syntax, OOP, scripting, automation, NumPy/Pandas basics, and clean software problem solving.",
-    resources: [
+    "id": "python-core",
+    "title": "Python Programming & Problem Solving",
+    "branches": [
+      "cse",
+      "it",
+      "aids",
+      "ece",
+      "eee",
+      "mech",
+      "biz"
+    ],
+    "years": [
+      "year1",
+      "year2",
+      "year3",
+      "fresher"
+    ],
+    "level": "Beginner → Intermediate",
+    "duration": "6–8 Weeks",
+    "summary": "Build fluency in Python syntax, OOP, scripting, automation, NumPy/Pandas basics, and clean software problem solving.",
+    "resources": [
       {
-        platform: "edX",
-        title: "CS50's Introduction to Programming with Python",
-        provider: "Harvard University",
-        cost: "Free Audit",
-        url: "https://cs50.harvard.edu/python/"
+        "id": "python-core-yt-K5KVEU3aaeQ",
+        "platform": "YouTube",
+        "videoId": "K5KVEU3aaeQ",
+        "title": "Python Full Course for Beginners (Updated)",
+        "provider": "Programming with Mosh",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=K5KVEU3aaeQ"
       },
       {
-        platform: "Coursera",
-        title: "Python for Everybody Specialization",
-        provider: "University of Michigan",
-        cost: "Free Audit",
-        url: "https://www.coursera.org/specializations/python"
+        "id": "python-core-yt-_uQrJ0TkZlc",
+        "platform": "YouTube",
+        "videoId": "_uQrJ0TkZlc",
+        "title": "Python Complete 6-Hour Bootcamp",
+        "provider": "Programming with Mosh",
+        "tag": "Project-Based",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=_uQrJ0TkZlc"
       },
       {
-        platform: "YouTube",
-        title: "Python Full Course for Beginners",
-        provider: "Programming with Mosh / Telusko",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=python+full+course+for+beginners"
+        "platform": "edX",
+        "title": "CS50's Introduction to Programming with Python",
+        "provider": "Harvard University",
+        "cost": "Free Audit",
+        "url": "https://cs50.harvard.edu/python/"
       },
       {
-        platform: "freeCodeCamp",
-        title: "Scientific Computing with Python",
-        provider: "freeCodeCamp.org",
-        cost: "Free + Certificate",
-        url: "https://www.freecodecamp.org/learn/scientific-computing-with-python/"
+        "platform": "Coursera",
+        "title": "Python for Everybody Specialization",
+        "provider": "University of Michigan",
+        "cost": "Free Audit",
+        "url": "https://www.coursera.org/specializations/python"
+      },
+      {
+        "platform": "freeCodeCamp",
+        "title": "Scientific Computing with Python",
+        "provider": "freeCodeCamp.org",
+        "cost": "Free + Certificate",
+        "url": "https://www.freecodecamp.org/learn/scientific-computing-with-python/"
       }
     ]
   },
   {
-    id: "java-oop",
-    title: "Java Programming & Object-Oriented Design",
-    branches: ["cse", "it", "aids"],
-    years: ["year2", "year3", "year4", "fresher"],
-    level: "Intermediate",
-    duration: "8–10 Weeks",
-    summary: "Master core Java, OOP principles, Collections Framework, multithreading, exception handling, and Spring Boot foundations.",
-    resources: [
+    "id": "java-oop",
+    "title": "Java Programming & Object-Oriented Design",
+    "branches": [
+      "cse",
+      "it",
+      "aids"
+    ],
+    "years": [
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Intermediate",
+    "duration": "8–10 Weeks",
+    "summary": "Master core Java, OOP principles, Collections Framework, multithreading, exception handling, and Spring Boot foundations.",
+    "resources": [
       {
-        platform: "YouTube",
-        title: "Java + DSA + OOP Complete Course",
-        provider: "Kunal Kushwaha / Telusko",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=kunal+kushwaha+java+dsa+bootcamp"
+        "id": "java-oop-yt-xk4_1vDrzzo",
+        "platform": "YouTube",
+        "videoId": "xk4_1vDrzzo",
+        "title": "Java Full Course for Free (12 Hours)",
+        "provider": "Bro Code",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=xk4_1vDrzzo"
       },
       {
-        platform: "NPTEL",
-        title: "Programming in Java",
-        provider: "IIT Kharagpur",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "id": "java-oop-yt-Q0feA6qkSbM",
+        "platform": "YouTube",
+        "videoId": "Q0feA6qkSbM",
+        "title": "Complete Java Course for Beginners (5 Hours)",
+        "provider": "Java Tutorial Series",
+        "tag": "Fast Track",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=Q0feA6qkSbM"
       },
       {
-        platform: "Coursera",
-        title: "Java Programming and Software Engineering Fundamentals",
-        provider: "Duke University",
-        cost: "Free Audit",
-        url: "https://www.coursera.org/specializations/java-programming"
+        "platform": "NPTEL",
+        "title": "Programming in Java",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
       },
       {
-        platform: "Docs",
-        title: "Dev.java Official Learning Path",
-        provider: "Oracle Java",
-        cost: "Free",
-        url: "https://dev.java/learn/"
+        "platform": "Coursera",
+        "title": "Java Programming and Software Engineering Fundamentals",
+        "provider": "Duke University",
+        "cost": "Free Audit",
+        "url": "https://www.coursera.org/specializations/java-programming"
+      },
+      {
+        "platform": "Docs",
+        "title": "Dev.java Official Learning Path",
+        "provider": "Oracle Java",
+        "cost": "Free",
+        "url": "https://dev.java/learn/"
       }
     ]
   },
   {
-    id: "cpp-stl",
-    title: "C++ & Standard Template Library (STL)",
-    branches: ["cse", "it", "aids", "ece"],
-    years: ["year1", "year2", "year3"],
-    level: "Beginner → Intermediate",
-    duration: "8 Weeks",
-    summary: "Modern C++, object-oriented programming, templates, pointers, STL containers/iterators, and competitive programming speed.",
-    resources: [
+    "id": "cpp-stl",
+    "title": "C++ & Standard Template Library (STL)",
+    "branches": [
+      "cse",
+      "it",
+      "aids",
+      "ece"
+    ],
+    "years": [
+      "year1",
+      "year2",
+      "year3"
+    ],
+    "level": "Beginner → Intermediate",
+    "duration": "8 Weeks",
+    "summary": "Modern C++, object-oriented programming, templates, pointers, STL containers/iterators, and competitive programming speed.",
+    "resources": [
       {
-        platform: "YouTube",
-        title: "C++ Full Course & STL Complete Playlist",
-        provider: "CodeHelp / Apna College",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=cpp+stl+full+course+competitive+programming"
+        "id": "cpp-stl-yt--TkoO8Z07hI",
+        "platform": "YouTube",
+        "videoId": "-TkoO8Z07hI",
+        "title": "C++ Full Course for Free (6 Hours)",
+        "provider": "Bro Code",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=-TkoO8Z07hI"
       },
       {
-        platform: "Docs",
-        title: "LearnCpp.com — Modern C++ Guide",
-        provider: "LearnCpp",
-        cost: "Free",
-        url: "https://www.learncpp.com/"
+        "id": "cpp-stl-yt-vLnPwxZdW4Y",
+        "platform": "YouTube",
+        "videoId": "vLnPwxZdW4Y",
+        "title": "C++ Tutorial for Beginners — Full Course",
+        "provider": "freeCodeCamp.org",
+        "tag": "Beginner Friendly",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=vLnPwxZdW4Y"
       },
       {
-        platform: "Coursera",
-        title: "C++ For C Programmers, Part A",
-        provider: "UC Santa Cruz",
-        cost: "Free Audit",
-        url: "https://www.coursera.org/learn/c-plus-plus-a"
+        "id": "cpp-stl-yt-ZzaPdXTrSb8",
+        "platform": "YouTube",
+        "videoId": "ZzaPdXTrSb8",
+        "title": "Learn C++ in 1 Hour",
+        "provider": "Programming with Mosh",
+        "tag": "Crash Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=ZzaPdXTrSb8"
+      },
+      {
+        "platform": "Docs",
+        "title": "LearnCpp.com — Modern C++ Guide",
+        "provider": "LearnCpp",
+        "cost": "Free",
+        "url": "https://www.learncpp.com/"
+      },
+      {
+        "platform": "Coursera",
+        "title": "C++ For C Programmers, Part A",
+        "provider": "UC Santa Cruz",
+        "cost": "Free Audit",
+        "url": "https://www.coursera.org/learn/c-plus-plus-a"
       }
     ]
   },
   {
-    id: "dbms-sql",
-    title: "Database Management Systems (DBMS) & SQL",
-    branches: ["cse", "it", "aids", "biz"],
-    years: ["year2", "year3", "year4", "fresher"],
-    level: "Intermediate",
-    duration: "6–8 Weeks",
-    summary: "Relational modeling, ER diagrams, normalization, ACID transactions, indexing, PostgreSQL/MySQL queries, and interview SQL.",
-    resources: [
+    "id": "dbms-sql",
+    "title": "Database Management Systems (DBMS) & SQL",
+    "branches": [
+      "cse",
+      "it",
+      "aids",
+      "biz"
+    ],
+    "years": [
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Intermediate",
+    "duration": "6–8 Weeks",
+    "summary": "Relational modeling, ER diagrams, normalization, ACID transactions, indexing, PostgreSQL/MySQL queries, and interview SQL.",
+    "resources": [
       {
-        platform: "YouTube",
-        title: "Complete DBMS & SQL Placement Series",
-        provider: "Gate Smashers / Love Babbar",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=dbms+full+course+sql+interview"
+        "id": "dbms-sql-yt-dl00fOOYLOM",
+        "platform": "YouTube",
+        "videoId": "dl00fOOYLOM",
+        "title": "Complete DBMS in 1 Video (With Notes)",
+        "provider": "CodeHelp - by Babbar",
+        "tag": "Placement Prep",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=dl00fOOYLOM"
       },
       {
-        platform: "NPTEL",
-        title: "Data Base Management System",
-        provider: "IIT Kharagpur",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "id": "dbms-sql-yt-HXV3zeQKqGY",
+        "platform": "YouTube",
+        "videoId": "HXV3zeQKqGY",
+        "title": "SQL Tutorial — Full Database Course",
+        "provider": "freeCodeCamp.org",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY"
       },
       {
-        platform: "freeCodeCamp",
-        title: "Relational Database Curriculum",
-        provider: "freeCodeCamp.org",
-        cost: "Free + Certificate",
-        url: "https://www.freecodecamp.org/learn/relational-database/"
+        "id": "dbms-sql-yt-7S_tz1z_5bA",
+        "platform": "YouTube",
+        "videoId": "7S_tz1z_5bA",
+        "title": "SQL Course for Beginners (MySQL)",
+        "provider": "Programming with Mosh",
+        "tag": "Hands-On",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=7S_tz1z_5bA"
       },
       {
-        platform: "Docs",
-        title: "SQLBolt Interactive SQL Lessons",
-        provider: "SQLBolt",
-        cost: "Free",
-        url: "https://sqlbolt.com/"
+        "platform": "NPTEL",
+        "title": "Data Base Management System",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
+      },
+      {
+        "platform": "freeCodeCamp",
+        "title": "Relational Database Curriculum",
+        "provider": "freeCodeCamp.org",
+        "cost": "Free + Certificate",
+        "url": "https://www.freecodecamp.org/learn/relational-database/"
+      },
+      {
+        "platform": "Docs",
+        "title": "SQLBolt Interactive SQL Lessons",
+        "provider": "SQLBolt",
+        "cost": "Free",
+        "url": "https://sqlbolt.com/"
       }
     ]
   },
   {
-    id: "os-cn",
-    title: "Operating Systems & Computer Networks",
-    branches: ["cse", "it", "ece"],
-    years: ["year2", "year3", "year4", "fresher"],
-    level: "Core CS",
-    duration: "8–10 Weeks",
-    summary: "Processes, CPU scheduling, deadlocks, virtual memory, TCP/IP, OSI model, routing, DNS, HTTP/HTTPS, and subnetting.",
-    resources: [
+    "id": "os-cn",
+    "title": "Operating Systems & Computer Networks",
+    "branches": [
+      "cse",
+      "it",
+      "ece"
+    ],
+    "years": [
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Core CS",
+    "duration": "8–10 Weeks",
+    "summary": "Processes, CPU scheduling, deadlocks, virtual memory, TCP/IP, OSI model, routing, DNS, HTTP/HTTPS, and subnetting.",
+    "resources": [
       {
-        platform: "YouTube",
-        title: "Operating Systems & Computer Networks Complete Course",
-        provider: "Gate Smashers / Neso Academy",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=neso+academy+operating+systems+computer+networks"
+        "id": "os-cn-yt-vBURTt97EkA",
+        "platform": "YouTube",
+        "videoId": "vBURTt97EkA",
+        "title": "Introduction to Operating Systems (OS Series)",
+        "provider": "Neso Academy",
+        "tag": "University Core",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=vBURTt97EkA"
       },
       {
-        platform: "NPTEL",
-        title: "Operating System Fundamentals & Computer Networks",
-        provider: "IIT Kharagpur",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "id": "os-cn-yt-IPvYjXCsTg8",
+        "platform": "YouTube",
+        "videoId": "IPvYjXCsTg8",
+        "title": "Computer Networking Full Course (OSI & TCP/IP)",
+        "provider": "Kunal Kushwaha",
+        "tag": "Deep Dive",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=IPvYjXCsTg8"
       },
       {
-        platform: "Docs",
-        title: "Cisco Networking Academy — Networking Basics",
-        provider: "Cisco NetAcad",
-        cost: "Free",
-        url: "https://www.netacad.com/"
+        "id": "os-cn-yt-uTca_LFra94",
+        "platform": "YouTube",
+        "videoId": "uTca_LFra94",
+        "title": "Computer Networks Full Course in 1 Hour",
+        "provider": "Shivansh Vasu",
+        "tag": "Exam Revision",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=uTca_LFra94"
+      },
+      {
+        "platform": "NPTEL",
+        "title": "Operating System Fundamentals & Computer Networks",
+        "provider": "IIT Kharagpur",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
+      },
+      {
+        "platform": "Docs",
+        "title": "Cisco Networking Academy — Networking Basics",
+        "provider": "Cisco NetAcad",
+        "cost": "Free",
+        "url": "https://www.netacad.com/"
       }
     ]
   },
   {
-    id: "fullstack-web",
-    title: "Full-Stack Web Engineering",
-    branches: ["cse", "it", "aids"],
-    years: ["year2", "year3", "year4", "fresher"],
-    level: "Intermediate",
-    duration: "12 Weeks",
-    summary: "Build production web apps with HTML/CSS, JavaScript, React, Node.js, REST APIs, authentication, and cloud databases.",
-    resources: [
+    "id": "fullstack-web",
+    "title": "Full-Stack Web Engineering",
+    "branches": [
+      "cse",
+      "it",
+      "aids"
+    ],
+    "years": [
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Intermediate",
+    "duration": "12 Weeks",
+    "summary": "Build production web apps with HTML/CSS, JavaScript, React, Node.js, REST APIs, authentication, and cloud databases.",
+    "resources": [
       {
-        platform: "freeCodeCamp",
-        title: "Full-Stack Web Development Curriculum",
-        provider: "freeCodeCamp.org",
-        cost: "Free + Certificate",
-        url: "https://www.freecodecamp.org/learn/"
+        "id": "fullstack-web-yt-nu_pCVPKzTk",
+        "platform": "YouTube",
+        "videoId": "nu_pCVPKzTk",
+        "title": "Full Stack Web Development (HTML, CSS, JS, Node, MongoDB)",
+        "provider": "freeCodeCamp.org",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=nu_pCVPKzTk"
       },
       {
-        platform: "YouTube",
-        title: "Full-Stack JavaScript, React & Node.js Bootcamp",
-        provider: "freeCodeCamp / Traversy Media",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=full+stack+web+development+full+course+react+node"
+        "id": "fullstack-web-yt-TtPXvEcE11E",
+        "platform": "YouTube",
+        "videoId": "TtPXvEcE11E",
+        "title": "React Tutorial Full Course — Beginner to Pro",
+        "provider": "SuperSimpleDev",
+        "tag": "Modern React",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=TtPXvEcE11E"
       },
       {
-        platform: "Coursera",
-        title: "Meta Front-End & Back-End Developer Certificates",
-        provider: "Meta on Coursera",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/professional-certificates/meta-front-end-developer"
+        "id": "fullstack-web-yt-CgkZ7MvWUAA",
+        "platform": "YouTube",
+        "videoId": "CgkZ7MvWUAA",
+        "title": "React Full Course for Free",
+        "provider": "Bro Code",
+        "tag": "Hands-On",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=CgkZ7MvWUAA"
       },
       {
-        platform: "Docs",
-        title: "MDN Web Docs & Full-Stack Roadmap",
-        provider: "Mozilla / roadmap.sh",
-        cost: "Free",
-        url: "https://roadmap.sh/full-stack"
+        "platform": "freeCodeCamp",
+        "title": "Full-Stack Web Development Curriculum",
+        "provider": "freeCodeCamp.org",
+        "cost": "Free + Certificate",
+        "url": "https://www.freecodecamp.org/learn/"
+      },
+      {
+        "platform": "Coursera",
+        "title": "Meta Front-End & Back-End Developer Certificates",
+        "provider": "Meta on Coursera",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/professional-certificates/meta-front-end-developer"
+      },
+      {
+        "platform": "Docs",
+        "title": "MDN Web Docs & Full-Stack Roadmap",
+        "provider": "Mozilla / roadmap.sh",
+        "cost": "Free",
+        "url": "https://roadmap.sh/full-stack"
       }
     ]
   },
   {
-    id: "ai-ml-systems",
-    title: "Machine Learning & Applied AI Systems",
-    branches: ["cse", "it", "aids", "ece"],
-    years: ["year2", "year3", "year4", "fresher"],
-    level: "Intermediate → Advanced",
-    duration: "14 Weeks",
-    summary: "Learn Python for Data Science, Supervised/Unsupervised ML, Deep Learning, and LLM application design.",
-    resources: [
+    "id": "ai-ml-systems",
+    "title": "Machine Learning & Applied AI Systems",
+    "branches": [
+      "cse",
+      "it",
+      "aids",
+      "ece"
+    ],
+    "years": [
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Intermediate → Advanced",
+    "duration": "14 Weeks",
+    "summary": "Learn Python for Data Science, Supervised/Unsupervised ML, Deep Learning, and LLM application design.",
+    "resources": [
       {
-        platform: "Coursera",
-        title: "Machine Learning Specialization",
-        provider: "Andrew Ng · DeepLearning.AI & Stanford",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/specializations/machine-learning-introduction"
+        "id": "ai-ml-systems-yt-i_LwzRVP7bg",
+        "platform": "YouTube",
+        "videoId": "i_LwzRVP7bg",
+        "title": "Machine Learning for Everybody — Full Course",
+        "provider": "freeCodeCamp.org",
+        "tag": "Beginner Friendly",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=i_LwzRVP7bg"
       },
       {
-        platform: "YouTube",
-        title: "Neural Networks: Zero to Hero",
-        provider: "Andrej Karpathy",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=andrej+karpathy+neural+networks+zero+to+hero"
+        "id": "ai-ml-systems-yt-NWONeJKn6kc",
+        "platform": "YouTube",
+        "videoId": "NWONeJKn6kc",
+        "title": "Machine Learning Course for Beginners",
+        "provider": "freeCodeCamp.org",
+        "tag": "Theory + Code",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=NWONeJKn6kc"
       },
       {
-        platform: "freeCodeCamp",
-        title: "Machine Learning with Python",
-        provider: "freeCodeCamp.org",
-        cost: "Free + Certificate",
-        url: "https://www.freecodecamp.org/learn/machine-learning-with-python/"
+        "id": "ai-ml-systems-yt-VMj-3S1tku0",
+        "platform": "YouTube",
+        "videoId": "VMj-3S1tku0",
+        "title": "Neural Networks: Zero to Hero (micrograd)",
+        "provider": "Andrej Karpathy",
+        "tag": "Deep Dive",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=VMj-3S1tku0"
       },
       {
-        platform: "NPTEL",
-        title: "Introduction to Machine Learning",
-        provider: "IIT Kharagpur / IIT Madras",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "platform": "Coursera",
+        "title": "Machine Learning Specialization",
+        "provider": "Andrew Ng · DeepLearning.AI & Stanford",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/specializations/machine-learning-introduction"
+      },
+      {
+        "platform": "freeCodeCamp",
+        "title": "Machine Learning with Python",
+        "provider": "freeCodeCamp.org",
+        "cost": "Free + Certificate",
+        "url": "https://www.freecodecamp.org/learn/machine-learning-with-python/"
+      },
+      {
+        "platform": "NPTEL",
+        "title": "Introduction to Machine Learning",
+        "provider": "IIT Kharagpur / IIT Madras",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
       }
     ]
   },
   {
-    id: "cybersecurity",
-    title: "Cybersecurity & Ethical Hacking Fundamentals",
-    branches: ["cse", "it", "ece"],
-    years: ["year2", "year3", "year4", "fresher"],
-    level: "Beginner → Intermediate",
-    duration: "10 Weeks",
-    summary: "Linux essentials, network security, OWASP Top 10 web vulnerabilities, cryptography basics, and defensive security labs.",
-    resources: [
+    "id": "cybersecurity",
+    "title": "Cybersecurity & Ethical Hacking Fundamentals",
+    "branches": [
+      "cse",
+      "it",
+      "ece"
+    ],
+    "years": [
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Beginner → Intermediate",
+    "duration": "10 Weeks",
+    "summary": "Linux essentials, network security, OWASP Top 10 web vulnerabilities, cryptography basics, and defensive security labs.",
+    "resources": [
       {
-        platform: "Coursera",
-        title: "Google Cybersecurity Professional Certificate",
-        provider: "Google on Coursera",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/professional-certificates/google-cybersecurity"
+        "id": "cybersecurity-yt-ug8W0sFiVJo",
+        "platform": "YouTube",
+        "videoId": "ug8W0sFiVJo",
+        "title": "Hands-On Cybersecurity & Ethical Hacking Full Course",
+        "provider": "freeCodeCamp.org",
+        "tag": "2026 Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=ug8W0sFiVJo"
       },
       {
-        platform: "YouTube",
-        title: "Ethical Hacking & Network Security Full Course",
-        provider: "NetworkChuck / The Cyber Mentor",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=ethical+hacking+full+course+beginners+linux+networking"
+        "id": "cybersecurity-yt-3Kq1MIfTWCE",
+        "platform": "YouTube",
+        "videoId": "3Kq1MIfTWCE",
+        "title": "Network Penetration Testing for Beginners",
+        "provider": "freeCodeCamp / The Cyber Mentor",
+        "tag": "Lab Focused",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=3Kq1MIfTWCE"
       },
       {
-        platform: "Docs",
-        title: "Cyber Security Interactive Roadmap",
-        provider: "roadmap.sh / Cisco NetAcad",
-        cost: "Free",
-        url: "https://roadmap.sh/cyber-security"
+        "platform": "Coursera",
+        "title": "Google Cybersecurity Professional Certificate",
+        "provider": "Google on Coursera",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/professional-certificates/google-cybersecurity"
+      },
+      {
+        "platform": "Docs",
+        "title": "Cyber Security Interactive Roadmap",
+        "provider": "roadmap.sh / Cisco NetAcad",
+        "cost": "Free",
+        "url": "https://roadmap.sh/cyber-security"
       }
     ]
   },
   {
-    id: "cloud-devops-placement",
-    title: "Cloud, DevOps & Fresher Placement Prep",
-    branches: ["cse", "it", "aids"],
-    years: ["year3", "year4", "fresher"],
-    level: "Job-Ready",
-    duration: "8–10 Weeks",
-    summary: "Linux, Git, Docker, CI/CD, System Design basics, resume craft, and technical interview preparation.",
-    resources: [
+    "id": "cloud-devops-placement",
+    "title": "Cloud, DevOps & Fresher Placement Prep",
+    "branches": [
+      "cse",
+      "it",
+      "aids"
+    ],
+    "years": [
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Job-Ready",
+    "duration": "8–10 Weeks",
+    "summary": "Linux, Git, Docker, CI/CD, System Design basics, resume craft, and technical interview preparation.",
+    "resources": [
       {
-        platform: "YouTube",
-        title: "System Design & DevOps Roadmap for Freshers",
-        provider: "TechWorld with Nana / Gaurav Sen",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=system+design+for+beginners+interview+prep"
+        "id": "cloud-devops-placement-yt-VTSGKL_hRw0",
+        "platform": "YouTube",
+        "videoId": "VTSGKL_hRw0",
+        "title": "Free DevOps Bootcamp: Full Course",
+        "provider": "DevOps Founding Engineer",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=VTSGKL_hRw0"
       },
       {
-        platform: "Coursera",
-        title: "Google Cloud Computing Foundations",
-        provider: "Google Cloud",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/googlecloud"
+        "id": "cloud-devops-placement-yt-m8Icp_Cid5o",
+        "platform": "YouTube",
+        "videoId": "m8Icp_Cid5o",
+        "title": "System Design for Beginners Course",
+        "provider": "freeCodeCamp.org",
+        "tag": "Interview Prep",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=m8Icp_Cid5o"
       },
       {
-        platform: "Docs",
-        title: "DevOps & Backend Engineering Interactive Roadmaps",
-        provider: "roadmap.sh",
-        cost: "Free",
-        url: "https://roadmap.sh/devops"
+        "id": "cloud-devops-placement-yt-RwIhQg7Gxz0",
+        "platform": "YouTube",
+        "videoId": "RwIhQg7Gxz0",
+        "title": "DevOps Full Course Tutorial for Beginners",
+        "provider": "Simplilearn",
+        "tag": "Complete Guide",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=RwIhQg7Gxz0"
+      },
+      {
+        "platform": "Coursera",
+        "title": "Google Cloud Computing Foundations",
+        "provider": "Google Cloud",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/googlecloud"
+      },
+      {
+        "platform": "Docs",
+        "title": "DevOps & Backend Engineering Interactive Roadmaps",
+        "provider": "roadmap.sh",
+        "cost": "Free",
+        "url": "https://roadmap.sh/devops"
       }
     ]
   },
   {
-    id: "ui-ux-design",
-    title: "UI/UX & Product Design Systems",
-    branches: ["cse", "it", "aids", "biz"],
-    years: ["year1", "year2", "year3", "year4", "fresher"],
-    level: "Beginner → Job-Ready",
-    duration: "8 Weeks",
-    summary: "Design thinking, Figma prototyping, visual hierarchy, typography, responsive design systems, and UX case study portfolios.",
-    resources: [
+    "id": "ui-ux-design",
+    "title": "UI/UX & Product Design Systems",
+    "branches": [
+      "cse",
+      "it",
+      "aids",
+      "biz"
+    ],
+    "years": [
+      "year1",
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Beginner → Job-Ready",
+    "duration": "8 Weeks",
+    "summary": "Design thinking, Figma prototyping, visual hierarchy, typography, responsive design systems, and UX case study portfolios.",
+    "resources": [
       {
-        platform: "Coursera",
-        title: "Google UX Design Professional Certificate",
-        provider: "Google on Coursera",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/professional-certificates/google-ux-design"
+        "id": "ui-ux-design-yt-WqWldGvZdNw",
+        "platform": "YouTube",
+        "videoId": "WqWldGvZdNw",
+        "title": "Learn Complete Figma in 3 Hours (Full Course)",
+        "provider": "Figma Mastercourse",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=WqWldGvZdNw"
       },
       {
-        platform: "YouTube",
-        title: "Figma UI/UX Design Complete Course",
-        provider: "Flux Academy / DesignCourse",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=figma+ui+ux+design+full+course"
+        "id": "ui-ux-design-yt-jQ1sfKIl50E",
+        "platform": "YouTube",
+        "videoId": "jQ1sfKIl50E",
+        "title": "Figma Tutorial for Beginners (Crash Course)",
+        "provider": "Flux Academy",
+        "tag": "Crash Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=jQ1sfKIl50E"
       },
       {
-        platform: "Docs",
-        title: "UX Design Roadmap & Design Systems Guide",
-        provider: "roadmap.sh",
-        cost: "Free",
-        url: "https://roadmap.sh/ux-design"
+        "platform": "Coursera",
+        "title": "Google UX Design Professional Certificate",
+        "provider": "Google on Coursera",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/professional-certificates/google-ux-design"
+      },
+      {
+        "platform": "Docs",
+        "title": "UX Design Roadmap & Design Systems Guide",
+        "provider": "roadmap.sh",
+        "cost": "Free",
+        "url": "https://roadmap.sh/ux-design"
       }
     ]
   },
   {
-    id: "embedded-vlsi",
-    title: "Embedded Systems, IoT & VLSI Design",
-    branches: ["ece", "eee"],
-    years: ["year1", "year2", "year3", "year4", "fresher"],
-    level: "Beginner → Job-Ready",
-    duration: "10 Weeks",
-    summary: "Digital electronics, microcontrollers (STM32/ESP32), Verilog HDL, PCB fundamentals, and core placements.",
-    resources: [
+    "id": "embedded-vlsi",
+    "title": "Embedded Systems, IoT & VLSI Design",
+    "branches": [
+      "ece",
+      "eee"
+    ],
+    "years": [
+      "year1",
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Beginner → Job-Ready",
+    "duration": "10 Weeks",
+    "summary": "Digital electronics, microcontrollers (STM32/ESP32), Verilog HDL, PCB fundamentals, and core placements.",
+    "resources": [
       {
-        platform: "NPTEL",
-        title: "Introduction to Embedded System Design & VLSI",
-        provider: "IIT Delhi / IIT Madras",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "id": "embedded-vlsi-yt-zJ-LqeX_fLU",
+        "platform": "YouTube",
+        "videoId": "zJ-LqeX_fLU",
+        "title": "Arduino & Electronics Course for Beginners",
+        "provider": "freeCodeCamp.org",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=zJ-LqeX_fLU"
       },
       {
-        platform: "YouTube",
-        title: "Digital Electronics & Embedded C Complete Course",
-        provider: "Neso Academy / FastBit Embedded",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=neso+academy+digital+electronics+embedded+systems"
+        "id": "embedded-vlsi-yt-DPqiIzK97K0",
+        "platform": "YouTube",
+        "videoId": "DPqiIzK97K0",
+        "title": "Arduino Course for Everybody",
+        "provider": "freeCodeCamp.org",
+        "tag": "Hands-On",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=DPqiIzK97K0"
       },
       {
-        platform: "Coursera",
-        title: "Introduction to Embedded Systems Software",
-        provider: "University of Colorado Boulder",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/learn/introduction-embedded-systems"
+        "id": "embedded-vlsi-yt-2xXErGeeb_Q",
+        "platform": "YouTube",
+        "videoId": "2xXErGeeb_Q",
+        "title": "Introduction to Digital Electronics",
+        "provider": "Neso Academy",
+        "tag": "Core Theory",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=2xXErGeeb_Q"
+      },
+      {
+        "platform": "NPTEL",
+        "title": "Introduction to Embedded System Design & VLSI",
+        "provider": "IIT Delhi / IIT Madras",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
+      },
+      {
+        "platform": "Coursera",
+        "title": "Introduction to Embedded Systems Software",
+        "provider": "University of Colorado Boulder",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/learn/introduction-embedded-systems"
       }
     ]
   },
   {
-    id: "cad-ev-mech",
-    title: "CAD Modeling, Robotics & EV Systems",
-    branches: ["mech", "eee"],
-    years: ["year1", "year2", "year3", "year4", "fresher"],
-    level: "Beginner → Job-Ready",
-    duration: "10 Weeks",
-    summary: "3D CAD (SolidWorks / Fusion 360), FEA simulation, manufacturing design, and Electric Vehicle fundamentals.",
-    resources: [
+    "id": "cad-ev-mech",
+    "title": "CAD Modeling, Robotics & EV Systems",
+    "branches": [
+      "mech",
+      "eee"
+    ],
+    "years": [
+      "year1",
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Beginner → Job-Ready",
+    "duration": "10 Weeks",
+    "summary": "3D CAD (SolidWorks / Fusion 360), FEA simulation, manufacturing design, and Electric Vehicle fundamentals.",
+    "resources": [
       {
-        platform: "NPTEL",
-        title: "Electric Vehicles & Product Design Engineering",
-        provider: "IIT Delhi / IIT Guwahati",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "id": "cad-ev-mech-yt-9acHdJLdDa8",
+        "platform": "YouTube",
+        "videoId": "9acHdJLdDa8",
+        "title": "Full Course in SolidWorks — Beginner to Advanced",
+        "provider": "SolidWorks Tutorial",
+        "tag": "Full Course",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=9acHdJLdDa8"
       },
       {
-        platform: "YouTube",
-        title: "CAD, SolidWorks & Fusion 360 Practical Projects",
-        provider: "Product Design Online / CAD CAM Tutorial",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=fusion+360+solidworks+full+course+mechanical"
+        "id": "cad-ev-mech-yt-gKGP1iFhd1s",
+        "platform": "YouTube",
+        "videoId": "gKGP1iFhd1s",
+        "title": "Fusion 360 Complete Tutorial — Beginner to Expert",
+        "provider": "CAD Engineering",
+        "tag": "3D Modeling",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=gKGP1iFhd1s"
       },
       {
-        platform: "Coursera",
-        title: "Autodesk CAD/CAM/CAE for Mechanical Engineering",
-        provider: "Autodesk on Coursera",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/specializations/autodesk-cad-cam-cae-mechanical-engineering"
+        "platform": "NPTEL",
+        "title": "Electric Vehicles & Product Design Engineering",
+        "provider": "IIT Delhi / IIT Guwahati",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
+      },
+      {
+        "platform": "Coursera",
+        "title": "Autodesk CAD/CAM/CAE for Mechanical Engineering",
+        "provider": "Autodesk on Coursera",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/specializations/autodesk-cad-cam-cae-mechanical-engineering"
       }
     ]
   },
   {
-    id: "civil-bim",
-    title: "Structural Design, AutoCAD & BIM",
-    branches: ["civil"],
-    years: ["year1", "year2", "year3", "year4", "fresher"],
-    level: "Beginner → Job-Ready",
-    duration: "10 Weeks",
-    summary: "AutoCAD drafting, Revit BIM workflows, structural analysis, and modern construction project management.",
-    resources: [
+    "id": "civil-bim",
+    "title": "Structural Design, AutoCAD & BIM",
+    "branches": [
+      "civil"
+    ],
+    "years": [
+      "year1",
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Beginner → Job-Ready",
+    "duration": "10 Weeks",
+    "summary": "AutoCAD drafting, Revit BIM workflows, structural analysis, and modern construction project management.",
+    "resources": [
       {
-        platform: "NPTEL",
-        title: "Structural Analysis & Construction Management",
-        provider: "IIT Madras / IIT Roorkee",
-        cost: "Free",
-        url: "https://nptel.ac.in/"
+        "id": "civil-bim-yt-ySQLJ41L_t4",
+        "platform": "YouTube",
+        "videoId": "ySQLJ41L_t4",
+        "title": "AutoCAD Tutorial for Civil Engineers — Complete Course",
+        "provider": "SourceCAD",
+        "tag": "Civil Core",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=ySQLJ41L_t4"
       },
       {
-        platform: "YouTube",
-        title: "AutoCAD Civil & Revit BIM Complete Tutorials",
-        provider: "SourceCAD / Balkan Architect",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=autocad+revit+bim+civil+engineering+course"
+        "id": "civil-bim-yt-jl83-Kn6CAI",
+        "platform": "YouTube",
+        "videoId": "jl83-Kn6CAI",
+        "title": "Revit Complete Tutorial (Civil + Architecture + Structure)",
+        "provider": "CADD MANIAC",
+        "tag": "12.5-Hr BIM",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=jl83-Kn6CAI"
       },
       {
-        platform: "Coursera",
-        title: "Construction Management Specialization",
-        provider: "Columbia University",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/specializations/construction-management"
+        "id": "civil-bim-yt-hthQ1WDtXs8",
+        "platform": "YouTube",
+        "videoId": "hthQ1WDtXs8",
+        "title": "AutoCAD Complete Course for Beginners (3+ Hours)",
+        "provider": "AutoCAD Guide",
+        "tag": "Fast Track",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=hthQ1WDtXs8"
+      },
+      {
+        "platform": "NPTEL",
+        "title": "Structural Analysis & Construction Management",
+        "provider": "IIT Madras / IIT Roorkee",
+        "cost": "Free",
+        "url": "https://nptel.ac.in/"
+      },
+      {
+        "platform": "Coursera",
+        "title": "Construction Management Specialization",
+        "provider": "Columbia University",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/specializations/construction-management"
       }
     ]
   },
   {
-    id: "product-finance-analytics",
-    title: "Business Analytics, Product & Finance Launchpad",
-    branches: ["biz", "cse", "it", "aids"],
-    years: ["year2", "year3", "year4", "fresher"],
-    level: "Beginner → Job-Ready",
-    duration: "8 Weeks",
-    summary: "SQL, Excel, Power BI dashboards, financial modeling, product thinking, and analyst interview prep.",
-    resources: [
+    "id": "product-finance-analytics",
+    "title": "Business Analytics, Product & Finance Launchpad",
+    "branches": [
+      "biz",
+      "cse",
+      "it",
+      "aids"
+    ],
+    "years": [
+      "year2",
+      "year3",
+      "year4",
+      "fresher"
+    ],
+    "level": "Beginner → Job-Ready",
+    "duration": "8 Weeks",
+    "summary": "SQL, Excel, Power BI dashboards, financial modeling, product thinking, and analyst interview prep.",
+    "resources": [
       {
-        platform: "Coursera",
-        title: "Google Data Analytics Professional Certificate",
-        provider: "Google on Coursera",
-        cost: "Free Audit / Paid Cert",
-        url: "https://www.coursera.org/professional-certificates/google-data-analytics"
+        "id": "product-finance-analytics-yt-PSNXoAs2FtQ",
+        "platform": "YouTube",
+        "videoId": "PSNXoAs2FtQ",
+        "title": "Data Analyst Bootcamp (SQL, Tableau, Power BI, Python, Excel)",
+        "provider": "freeCodeCamp / Alex The Analyst",
+        "tag": "Full Bootcamp",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=PSNXoAs2FtQ"
       },
       {
-        platform: "YouTube",
-        title: "SQL, Power BI & Excel Portfolio Projects",
-        provider: "Alex The Analyst",
-        cost: "Free",
-        url: "https://www.youtube.com/results?search_query=alex+the+analyst+data+analyst+bootcamp"
+        "id": "product-finance-analytics-yt-cnjhHZNJEDk",
+        "platform": "YouTube",
+        "videoId": "cnjhHZNJEDk",
+        "title": "2026 Free Data Analyst Bootcamp (24+ Hours)",
+        "provider": "Alex The Analyst",
+        "tag": "Complete Track",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=cnjhHZNJEDk"
       },
       {
-        platform: "Khan Academy",
-        title: "Finance, Capital Markets & Statistics",
-        provider: "Khan Academy",
-        cost: "Free",
-        url: "https://www.khanacademy.org/economics-finance-domain/core-finance"
+        "id": "product-finance-analytics-yt-wQQR60KtnFY",
+        "platform": "YouTube",
+        "videoId": "wQQR60KtnFY",
+        "title": "Ultimate Data Analyst Bootcamp + Portfolio Projects",
+        "provider": "Alex The Analyst",
+        "tag": "Project-Based",
+        "cost": "Free",
+        "url": "https://www.youtube.com/watch?v=wQQR60KtnFY"
+      },
+      {
+        "platform": "Coursera",
+        "title": "Google Data Analytics Professional Certificate",
+        "provider": "Google on Coursera",
+        "cost": "Free Audit / Paid Cert",
+        "url": "https://www.coursera.org/professional-certificates/google-data-analytics"
+      },
+      {
+        "platform": "Khan Academy",
+        "title": "Finance, Capital Markets & Statistics",
+        "provider": "Khan Academy",
+        "cost": "Free",
+        "url": "https://www.khanacademy.org/economics-finance-domain/core-finance"
       }
     ]
   }

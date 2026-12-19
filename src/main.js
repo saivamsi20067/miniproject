@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-4';
+} from './courseCatalog.js?v=20261219-5';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -63,7 +63,7 @@ import {
   fetchCertificateFromFirestore,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-4';
+} from './authService.js?v=20261219-5';
 import {
   configureCertificateAdapter,
   getOrCreateCertificateRecord,
@@ -75,7 +75,7 @@ import {
   buildLinkedInProfileCertUrl,
   downloadCertificatePng,
   renderCertificateCanvas,
-} from './certificate.js?v=20261219-4';
+} from './certificate.js?v=20261219-5';
 
 // Wire Firestore public certificates writer into certificate.js
 configureCertificateAdapter({
@@ -102,6 +102,7 @@ const state = {
   verifyLoading: false,
   verifyRecord: null,
   certificateModal: null, // { payload, token, verificationUrl, caption, linkedInPostUrl, linkedInProfileUrl }
+  videoModal: null, // { courseId, videoId }
   user: null,
   authReady: !isFirebaseConfigured(),
   mobileMenuOpen: false,
@@ -177,6 +178,7 @@ const icons = {
   shieldCheck: `<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>`,
   download: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>`,
   copy: `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>`,
+  play: `<svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M8 5.14v14l11-7-11-7z"/></svg>`,
   google: `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.6-.21-2.36H12v4.48h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.74z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.87 8.87 4.76 12 4.76z"/></svg>`,
 };
 
@@ -1272,6 +1274,43 @@ function renderHuddleView() {
                       const done = completedIds.includes(res.id);
                       const isDirectFree = res.cost === 'Free' || res.cost === 'Free + Certificate';
                       const costClass = isDirectFree ? 'badge-free' : 'badge-audit';
+
+                      if (res.videoId) {
+                        const thumbUrl = `https://i.ytimg.com/vi/${res.videoId}/hqdefault.jpg`;
+                        return `
+                          <article class="resource-card video-resource-card glass glass-card stagger-item ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}" style="--i:${idx};">
+                            <button type="button" class="video-thumb-btn" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}" aria-label="Watch ${escapeHtml(res.title)} here">
+                              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(res.title)}" class="video-thumb-img" loading="lazy" />
+                              <span class="video-play-overlay" aria-hidden="true">${icons.play}</span>
+                              ${res.tag ? `<span class="video-style-badge">${escapeHtml(res.tag)}</span>` : ''}
+                            </button>
+                            <div class="video-card-body">
+                              <div class="card-top-row">
+                                <span class="platform-pill ${platformClass(res.platform)}">YouTube</span>
+                                <span class="badge badge-free">${escapeHtml(res.cost)}</span>
+                              </div>
+                              <h3 class="resource-title">${escapeHtml(res.title)}</h3>
+                              <div class="resource-meta">${escapeHtml(res.provider)}</div>
+                              <div class="video-card-actions">
+                                <button type="button" class="btn btn-primary btn-sm" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}">
+                                  Watch Here ▶
+                                </button>
+                                <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
+                                  Open on YouTube ↗
+                                </a>
+                              </div>
+                              <div class="resource-actions">
+                                <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}">
+                                  <input type="checkbox" ${done ? 'checked' : ''} data-complete-resource="${escapeHtml(res.id)}" />
+                                  <span class="check-box"><span class="check-svg">${icons.check}</span></span>
+                                  <span>${done ? 'Completed' : 'Mark Completed'}</span>
+                                </label>
+                              </div>
+                            </div>
+                          </article>
+                        `;
+                      }
+
                       const metaParts = [res.provider, res.duration].filter(Boolean);
                       return `
                         <article class="resource-card glass glass-card stagger-item ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}" style="--i:${idx};">
@@ -2078,6 +2117,83 @@ function renderVerificationPage() {
   `;
 }
 
+function renderVideoModal() {
+  if (!state.videoModal) return '';
+  const course = COURSES.find((c) => c.id === state.videoModal.courseId);
+  if (!course) return '';
+  const ytOptions = getCourseResources(course).filter((r) => Boolean(r.videoId));
+  const activeVideo = ytOptions.find((v) => v.videoId === state.videoModal.videoId) || ytOptions[0];
+  if (!activeVideo) return '';
+
+  const done = getCompletedResourceIds().includes(activeVideo.id);
+  const embedSrc = `https://www.youtube-nocookie.com/embed/${activeVideo.videoId}?rel=0&autoplay=1`;
+
+  return `
+    <div class="modal-backdrop" data-backdrop="video">
+      <div class="modal-card glass-strong video-modal" role="dialog" aria-modal="true" aria-label="${escapeHtml(activeVideo.title)}">
+        <div class="video-modal-head">
+          <div style="min-width:0;flex:1;">
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-bottom:6px;">
+              <span class="platform-pill plat-youtube">YouTube</span>
+              ${activeVideo.tag ? `<span class="badge badge-indigo">${escapeHtml(activeVideo.tag)}</span>` : ''}
+            </div>
+            <h2 class="video-modal-title" id="video-modal-title">${escapeHtml(activeVideo.title)}</h2>
+            <div class="video-modal-creator" id="video-modal-creator">${escapeHtml(activeVideo.provider)} · ${escapeHtml(course.title)}</div>
+          </div>
+          <button type="button" class="auth-close-btn" style="position:static;flex-shrink:0;" data-action="close-video" aria-label="Close video player">${icons.close}</button>
+        </div>
+
+        <div class="video-player-frame">
+          <iframe
+            id="gg-video-iframe"
+            src="${escapeHtml(embedSrc)}"
+            title="${escapeHtml(activeVideo.title)}"
+            frameborder="0"
+            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+            allowfullscreen
+          ></iframe>
+        </div>
+
+        <div class="video-modal-bar">
+          <button type="button" id="video-modal-complete-btn" class="btn ${done ? 'btn-enrolled' : 'btn-primary'} btn-sm" data-modal-complete="${escapeHtml(activeVideo.id)}">
+            ${done ? `${icons.check} Completed` : `${icons.check} Mark as Completed`}
+          </button>
+          <a id="video-modal-yt-link" href="${escapeHtml(activeVideo.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
+            Open on YouTube ↗
+          </a>
+        </div>
+
+        ${
+          ytOptions.length > 1
+            ? `
+              <div class="video-switch-section">
+                <div class="section-eyebrow" style="margin-bottom:8px;">Switch Video for ${escapeHtml(course.title)}</div>
+                <div class="video-switch-strip">
+                  ${ytOptions
+                    .map((v) => {
+                      const isCur = v.videoId === activeVideo.videoId;
+                      const vDone = getCompletedResourceIds().includes(v.id);
+                      return `
+                        <button type="button" class="video-switch-item ${isCur ? 'active' : ''}" data-switch-video="${escapeHtml(v.videoId)}" data-switch-course="${escapeHtml(course.id)}">
+                          <img src="https://i.ytimg.com/vi/${escapeHtml(v.videoId)}/mqdefault.jpg" alt="" class="video-switch-thumb" loading="lazy" />
+                          <div class="video-switch-meta">
+                            <div class="video-switch-title">${vDone ? '✓ ' : ''}${escapeHtml(v.title)}</div>
+                            <div class="video-switch-sub">${escapeHtml(v.provider)}${v.tag ? ` · ${escapeHtml(v.tag)}` : ''}</div>
+                          </div>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                </div>
+              </div>
+            `
+            : ''
+        }
+      </div>
+    </div>
+  `;
+}
+
 function render() {
   const root = document.getElementById('app');
   if (!root) return;
@@ -2108,6 +2224,7 @@ function render() {
       </div>
       ${renderOnboardingModal()}
       ${renderCertificateModal()}
+      ${renderVideoModal()}
       ${renderSearchModal()}
     `;
   }
@@ -2235,6 +2352,9 @@ function bindEvents() {
       switch (action) {
         case 'open-track-certificate':
           openCertificateModal({ courseId: null });
+          break;
+        case 'close-video':
+          closeVideoModal();
           break;
         case 'close-certificate':
           closeModalSmooth('[data-backdrop="certificate"]', () => {
@@ -2447,6 +2567,68 @@ function bindEvents() {
       }
     });
   });
+
+  // YouTube video card "Watch Here" / thumbnail buttons
+  document.querySelectorAll('[data-watch-video]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const videoId = el.getAttribute('data-watch-video');
+      const courseId = el.getAttribute('data-watch-course') || state.activeCourseId;
+      state.videoModal = { courseId, videoId };
+      render();
+    });
+  });
+
+  // Switch video inside embedded player modal (instant swap, no modal flicker)
+  document.querySelectorAll('[data-switch-video]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const videoId = el.getAttribute('data-switch-video');
+      const courseId = el.getAttribute('data-switch-course');
+      const course = COURSES.find((c) => c.id === courseId);
+      const vid = course ? getCourseResources(course).find((r) => r.videoId === videoId) : null;
+      if (!vid) return;
+      state.videoModal = { courseId, videoId };
+      const iframe = document.getElementById('gg-video-iframe');
+      if (iframe) {
+        iframe.src = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&autoplay=1`;
+        iframe.title = vid.title;
+      }
+      const titleEl = document.getElementById('video-modal-title');
+      const creatorEl = document.getElementById('video-modal-creator');
+      const ytLink = document.getElementById('video-modal-yt-link');
+      const compBtn = document.getElementById('video-modal-complete-btn');
+      if (titleEl) titleEl.textContent = vid.title;
+      if (creatorEl) creatorEl.textContent = `${vid.provider} · ${course.title}`;
+      if (ytLink) ytLink.href = vid.url;
+      if (compBtn) {
+        const isDone = getCompletedResourceIds().includes(vid.id);
+        compBtn.setAttribute('data-modal-complete', vid.id);
+        compBtn.className = `btn ${isDone ? 'btn-enrolled' : 'btn-primary'} btn-sm`;
+        compBtn.innerHTML = isDone ? `${icons.check} Completed` : `${icons.check} Mark as Completed`;
+      }
+      document.querySelectorAll('[data-switch-video]').forEach((b) => {
+        b.classList.toggle('active', b.getAttribute('data-switch-video') === videoId);
+      });
+    });
+  });
+
+  // Video modal Mark as Completed button
+  const modalCompBtn = document.getElementById('video-modal-complete-btn');
+  if (modalCompBtn) {
+    modalCompBtn.addEventListener('click', () => {
+      const resId = modalCompBtn.getAttribute('data-modal-complete');
+      if (!resId) return;
+      toggleResourceCompleted(resId);
+      const isDone = getCompletedResourceIds().includes(resId);
+      modalCompBtn.className = `btn ${isDone ? 'btn-enrolled' : 'btn-primary'} btn-sm`;
+      modalCompBtn.innerHTML = isDone ? `${icons.check} Completed` : `${icons.check} Mark as Completed`;
+      const activeSwitch = document.querySelector('.video-switch-item.active .video-switch-title');
+      if (activeSwitch) {
+        const raw = activeSwitch.textContent.replace(/^✓\s*/, '');
+        activeSwitch.textContent = isDone ? `✓ ${raw}` : raw;
+      }
+    });
+  }
 
   // Course certificate buttons (single completed course)
   document.querySelectorAll('[data-open-course-cert]').forEach((el) => {
@@ -2831,6 +3013,8 @@ function bindEvents() {
           state.searchModalOpen = false;
           render();
         });
+      } else if (type === 'video') {
+        closeVideoModal();
       } else if (type === 'certificate') {
         closeModalSmooth('[data-backdrop="certificate"]', () => {
           state.certificateModal = null;
@@ -2893,7 +3077,9 @@ window.addEventListener('keydown', (e) => {
     state.searchModalOpen = !state.searchModalOpen;
     render();
   } else if (e.key === 'Escape') {
-    if (state.certificateModal) {
+    if (state.videoModal) {
+      closeVideoModal();
+    } else if (state.certificateModal) {
       closeModalSmooth('[data-backdrop="certificate"]', () => {
         state.certificateModal = null;
         render();
@@ -2972,6 +3158,17 @@ async function hydrateVerifyRecord() {
     state.verifyLoading = false;
   }
   render();
+}
+
+function closeVideoModal() {
+  const iframe = document.getElementById('gg-video-iframe');
+  if (iframe) {
+    iframe.src = '';
+  }
+  closeModalSmooth('[data-backdrop="video"]', () => {
+    state.videoModal = null;
+    render();
+  });
 }
 
 function closeModalSmooth(selector, onDone) {
