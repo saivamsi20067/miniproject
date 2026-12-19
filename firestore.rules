@@ -87,6 +87,45 @@ rules_version = '2';
 //   - reason: string (optional, 1..200 chars)
 //   - updatedAt: timestamp or ISO 8601 date string (optional)
 //
+// Collection: bugReports
+// Document ID: {id} (auto-generated or client-assigned)
+// Access: Authenticated users may create with status == 'open'; only admin
+//         (thokkestha@gmail.com) may read, update, or delete (contains userEmail PII).
+// Fields:
+//   - status: string (required; 'open' on create; enum on update)
+//   - issueArea: string (required, 1..100 chars)
+//   - description: string (required, 1..2000 chars)
+//   - createdAt: timestamp or ISO 8601 date string (optional, immutable once set)
+//   - userEmail: string (optional, 0..254 chars; valid email & matches auth token if non-empty)
+//   - userName: string (optional, 0..120 chars)
+//   - branch: string (optional, 0..100 chars)
+//   - steps: string (optional, 0..2000 chars)
+//   - pageUrl: string (optional, 0..1000 chars; http/https URL if non-empty)
+//   - viewport: string (optional, 0..64 chars)
+//   - userAgent: string (optional, 0..500 chars)
+//
+// Collection: courseSuggestions
+// Document ID: {id} (auto-generated or client-assigned)
+// Access: Authenticated users may create with status in ['open', 'pending']; only admin
+//         (thokkestha@gmail.com) may read, update, or delete (contains userEmail PII).
+// Fields:
+//   - status: string (required; 'open' or 'pending' on create; enum on update)
+//   - courseTitle: string (required, 1..200 chars)
+//   - createdAt: timestamp or ISO 8601 date string (optional, immutable once set)
+//   - userEmail: string (optional, 0..254 chars; valid email & matches auth token if non-empty)
+//   - userName: string (optional, 0..120 chars)
+//   - branch: string (optional, 0..100 chars)
+//   - targetBranch: string (optional, 0..100 chars)
+//   - platform: string (optional, 0..100 chars)
+//   - resourceUrl: string (optional, 0..1000 chars; http/https URL if non-empty)
+//   - note: string (optional, 0..2000 chars)
+//
+// Note on admin authority:
+//   Admin access on bugReports/courseSuggestions currently checks
+//   request.auth.token.email == 'thokkestha@gmail.com' to support existing
+//   email/password + custom OTP login. For production hardening, enforce
+//   request.auth.token.email_verified == true and/or Firebase custom claims.
+//
 // Note on date validation:
 //   Firestore `timestamp` values are logically validated and bounded to
 //   <= request.time + 5m to guard against far-future manipulation. ISO 8601
@@ -118,6 +157,13 @@ service cloud.firestore {
     // Check if the user is authenticated
     function isAuthenticated() {
       return request.auth != null;
+    }
+
+    // Check if the user is the configured admin
+    function isAdmin() {
+      return isAuthenticated() &&
+        'email' in request.auth.token &&
+        request.auth.token.email == 'thokkestha@gmail.com';
     }
 
     // Check if user owns the resource (for user-owned document paths)
@@ -186,6 +232,22 @@ service cloud.firestore {
         email.size() >= 5 &&
         email.size() <= 254 &&
         email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate optional email field (allows omitted or empty string)
+    function isValidOptionalEmail(data, field) {
+      return !(field in data) ||
+        (data[field] is string &&
+         (data[field].size() == 0 || isValidEmail(data[field])));
+    }
+
+    // Prevent spoofing another user's email when submitting reports/suggestions
+    function matchesAuthEmailIfPresent(data) {
+      return !('userEmail' in data) ||
+        (data.userEmail is string && data.userEmail.size() == 0) ||
+        !('email' in request.auth.token) ||
+        !(request.auth.token.email is string) ||
+        data.userEmail.lower() == request.auth.token.email.lower();
     }
 
     // Validate ISO 8601 date or datetime string format (format only; length-bounded)
@@ -410,6 +472,62 @@ service cloud.firestore {
         isValidOptionalDateValue(data, 'updatedAt');
     }
 
+    function isValidBugReport(data) {
+      return hasOnlyAllowedFields([
+          'status',
+          'createdAt',
+          'userEmail',
+          'userName',
+          'branch',
+          'issueArea',
+          'description',
+          'steps',
+          'pageUrl',
+          'viewport',
+          'userAgent'
+        ]) &&
+        hasRequiredFields(['status', 'issueArea', 'description']) &&
+        data.status is string &&
+        data.status in ['open', 'in_progress', 'in-progress', 'resolved', 'closed'] &&
+        isValidOptionalDateValue(data, 'createdAt') &&
+        isValidOptionalEmail(data, 'userEmail') &&
+        isValidOptionalString(data, 'userName', 0, 120) &&
+        isValidOptionalString(data, 'branch', 0, 100) &&
+        isValidString(data.issueArea, 1, 100) &&
+        isValidString(data.description, 1, 2000) &&
+        isValidOptionalString(data, 'steps', 0, 2000) &&
+        isValidOptionalProjectUrl(data, 'pageUrl', 1000) &&
+        isValidOptionalString(data, 'viewport', 0, 64) &&
+        isValidOptionalString(data, 'userAgent', 0, 500);
+    }
+
+    function isValidCourseSuggestion(data) {
+      return hasOnlyAllowedFields([
+          'status',
+          'createdAt',
+          'userEmail',
+          'userName',
+          'branch',
+          'targetBranch',
+          'courseTitle',
+          'platform',
+          'resourceUrl',
+          'note'
+        ]) &&
+        hasRequiredFields(['status', 'courseTitle']) &&
+        data.status is string &&
+        data.status in ['open', 'pending', 'reviewing', 'approved', 'added', 'rejected', 'dismissed', 'closed'] &&
+        isValidOptionalDateValue(data, 'createdAt') &&
+        isValidOptionalEmail(data, 'userEmail') &&
+        isValidOptionalString(data, 'userName', 0, 120) &&
+        isValidOptionalString(data, 'branch', 0, 100) &&
+        isValidOptionalString(data, 'targetBranch', 0, 100) &&
+        isValidString(data.courseTitle, 1, 200) &&
+        isValidOptionalString(data, 'platform', 0, 100) &&
+        isValidOptionalProjectUrl(data, 'resourceUrl', 1000) &&
+        isValidOptionalString(data, 'note', 0, 2000);
+    }
+
     // ===============================================================
     // Collection Rules
     // ===============================================================
@@ -478,6 +596,34 @@ service cloud.firestore {
          request.resource.data.unlockAt >= resource.data.unlockAt);
 
       allow delete: if isExamCooldownOwner(docId);
+    }
+
+    // Bug reports submitted by authenticated learners (admin-only read/triage)
+    match /bugReports/{id} {
+      allow read, delete: if isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isValidBugReport(request.resource.data) &&
+        request.resource.data.status == 'open' &&
+        matchesAuthEmailIfPresent(request.resource.data);
+
+      allow update: if isAdmin() &&
+        isValidBugReport(request.resource.data) &&
+        (!('createdAt' in resource.data) || areImmutableFieldsUnchanged(['createdAt']));
+    }
+
+    // Course suggestions submitted by authenticated learners (admin-only read/triage)
+    match /courseSuggestions/{id} {
+      allow read, delete: if isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isValidCourseSuggestion(request.resource.data) &&
+        request.resource.data.status in ['open', 'pending'] &&
+        matchesAuthEmailIfPresent(request.resource.data);
+
+      allow update: if isAdmin() &&
+        isValidCourseSuggestion(request.resource.data) &&
+        (!('createdAt' in resource.data) || areImmutableFieldsUnchanged(['createdAt']));
     }
 
     // Default deny fallback for all other collections and paths

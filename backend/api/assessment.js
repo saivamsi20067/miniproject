@@ -2,6 +2,7 @@
 // Pure CommonJS using ONLY Node built-ins (crypto + global fetch). Zero Firebase SDKs or new npm packages.
 const crypto = require('crypto');
 const { getCourseQuestions } = require('../lib/questionBank.js');
+const { getSignedDemoCertificate } = require('../lib/demoRecords.js');
 
 const PROJECT_ID = 'grad-guide-org';
 const QUESTION_COUNT = 25;
@@ -717,6 +718,19 @@ module.exports = async function handler(req, res) {
       const certId = String((req.query && req.query.cert) || '').trim();
       if (!/^[A-Za-z0-9_-]{6,64}$/.test(certId)) {
         return res.status(400).json({ valid: false, tampered: false, error: 'Invalid Credential ID format.' });
+      }
+
+      // Read-only Class-Demo certificates verify GREEN live without touching Firestore
+      const demoCert = getSignedDemoCertificate(certId, secret);
+      if (demoCert) {
+        return res.status(200).json({
+          valid: true,
+          tampered: false,
+          demo: true,
+          percentage: Math.round((demoCert.score / demoCert.total) * 100),
+          difficulty: 'Medium–Tough (60m Proctored)',
+          certificate: demoCert,
+        });
       }
 
       const cert = await fetchFirestoreCertificate(certId);

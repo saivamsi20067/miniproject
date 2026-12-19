@@ -16,6 +16,8 @@ import {
   signOut,
   onAuthStateChanged,
   updateProfile,
+  setPersistence,
+  browserLocalPersistence,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
 import {
   getFirestore,
@@ -23,13 +25,21 @@ import {
   getDoc,
   setDoc,
   updateDoc,
+  addDoc,
+  deleteDoc,
   onSnapshot,
   collection,
   query,
   where,
+  orderBy,
   getDocs,
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+export const ADMIN_EMAIL = 'thokkestha@gmail.com';
+export function isAdminEmail(email) {
+  return String(email || '').trim().toLowerCase() === ADMIN_EMAIL;
+}
 
 // Single clear constant — live Vercel backend URL hosting /api/send-otp, /api/verify-otp & /api/health
 export const API_BASE_URL = 'https://miniproject-chi-eight.vercel.app';
@@ -62,6 +72,7 @@ if (isFirebaseConfigured()) {
   try {
     firebaseApp = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
     auth = getAuth(firebaseApp);
+    setPersistence(auth, browserLocalPersistence).catch(() => {});
     db = getFirestore(firebaseApp);
   } catch (err) {
     console.error('Firebase initialization failed:', err);
@@ -629,4 +640,73 @@ export async function fetchUserPassport(uid) {
     console.error('fetchUserPassport error:', err);
     return null;
   }
+}
+
+/* ==================================
+   Bug Reports, Course Suggestions & Master Console
+   ================================== */
+export async function submitBugReportDoc(payload) {
+  assertFirebaseReady();
+  const ref = await addDoc(collection(db, 'bugReports'), {
+    status: 'open',
+    issueArea: String(payload.issueArea || 'Other').slice(0, 100),
+    description: String(payload.description || '').slice(0, 2000),
+    steps: String(payload.steps || '').slice(0, 1000),
+    pageUrl: String(payload.pageUrl || '').slice(0, 400),
+    viewport: String(payload.viewport || '').slice(0, 80),
+    userAgent: String(payload.userAgent || '').slice(0, 300),
+    userEmail: String(payload.userEmail || '').slice(0, 200),
+    userName: String(payload.userName || 'Student').slice(0, 120),
+    branch: String(payload.branch || '').slice(0, 80),
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export async function submitCourseSuggestionDoc(payload) {
+  assertFirebaseReady();
+  const ref = await addDoc(collection(db, 'courseSuggestions'), {
+    status: 'pending',
+    targetBranch: String(payload.targetBranch || '').slice(0, 80),
+    courseTitle: String(payload.courseTitle || '').slice(0, 160),
+    platform: String(payload.platform || 'Other').slice(0, 80),
+    resourceUrl: String(payload.resourceUrl || '').slice(0, 400),
+    note: String(payload.note || '').slice(0, 1000),
+    userEmail: String(payload.userEmail || '').slice(0, 200),
+    userName: String(payload.userName || 'Student').slice(0, 120),
+    branch: String(payload.branch || '').slice(0, 80),
+    createdAt: serverTimestamp(),
+  });
+  return ref.id;
+}
+
+export function sendFeedbackEmail(payload) {
+  // Non-blocking alert push to Vercel /api/feedback
+  fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/feedback`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+  }).catch(() => {});
+}
+
+export async function fetchAdminFeedback() {
+  assertFirebaseReady();
+  const [bugsSnap, sugSnap] = await Promise.all([
+    getDocs(query(collection(db, 'bugReports'), orderBy('createdAt', 'desc'))),
+    getDocs(query(collection(db, 'courseSuggestions'), orderBy('createdAt', 'desc'))),
+  ]);
+  return {
+    bugs: bugsSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+    suggestions: sugSnap.docs.map((d) => ({ id: d.id, ...d.data() })),
+  };
+}
+
+export async function updateAdminFeedbackStatus(colName, docId, status) {
+  assertFirebaseReady();
+  await updateDoc(doc(db, colName, docId), { status: String(status) });
+}
+
+export async function deleteAdminFeedbackDoc(colName, docId) {
+  assertFirebaseReady();
+  await deleteDoc(doc(db, colName, docId));
 }

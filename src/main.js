@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-12';
+} from './courseCatalog.js?v=20261219-13';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -48,6 +48,7 @@ const ACADEMY_PARTNERS = PLATFORMS.filter((p) => p.id !== 'All').map((p) => ({
 }));
 import {
   isFirebaseConfigured,
+  isAdminEmail,
   subscribeAuthState,
   subscribeUserProfile,
   sendEmailOtp,
@@ -68,14 +69,20 @@ import {
   setExamCooldown,
   upsertUserPassport,
   fetchUserPassport,
+  submitBugReportDoc,
+  submitCourseSuggestionDoc,
+  sendFeedbackEmail,
+  fetchAdminFeedback,
+  updateAdminFeedbackStatus,
+  deleteAdminFeedbackDoc,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-12';
+} from './authService.js?v=20261219-13';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261219-12';
+} from './certificate.js?v=20261219-13';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -89,11 +96,24 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261219-12';
+} from './certificateMaker.js?v=20261219-13';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261219-12';
+} from './examModal.js?v=20261219-13';
+import {
+  matchDemoLogin,
+  saveDemoSessionKey,
+  readDemoSessionAccount,
+  clearDemoSession,
+  buildFreshDemoProfile,
+} from './demoAccounts.js?v=20261219-13';
+import {
+  renderCourseOptionsPickerModal,
+  renderBugReportModal,
+  renderSuggestCourseModal,
+  renderMasterConsoleView,
+} from './feedbackUI.js?v=20261219-13';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -171,6 +191,21 @@ const state = {
   certTheme: 'alabaster', // 'alabaster' | 'obsidian'
   certFormat: 'landscape', // 'landscape' | 'square'
   videoModal: null, // { courseId, videoId }
+  coursePickerOpen: false,
+  pickerOtherOpen: false,
+  catalogOtherOpen: false,
+  bugModalOpen: false,
+  bugSubmitting: false,
+  bugError: '',
+  bugSuccess: '',
+  suggestModalOpen: false,
+  suggestSubmitting: false,
+  suggestError: '',
+  suggestSuccess: '',
+  adminTab: 'bugs',
+  adminLoading: false,
+  adminBugs: [],
+  adminSuggestions: [],
   userCertificates: {}, // courseId -> signed certificateRecord from Firestore
   examCooldowns: {}, // courseId -> unlockAt timestamp ms
   examModal: null, // { courseId, courseTitle, examToken, startedAt, expiresAt, questions, currentIdx, answers, tabStrikes, warningBanner, projectUrl, submitting, error, result }
@@ -465,6 +500,9 @@ function setView(view, options = {}) {
     state.activeCourseId = options.courseId;
     state.activePlatform = options.platform || 'All';
   }
+  if (view === 'admin' && isUserAdmin()) {
+    loadAdminInbox();
+  }
   window.scrollTo({ top: 0, behavior: 'smooth' });
   render();
 }
@@ -512,10 +550,12 @@ function toggleCourseEnrollment(courseId) {
       selectedCourses: nextIds,
       selectedCourseIds: nextIds,
     };
-    saveUserProfilePatch(state.user.uid, { selectedCourses: nextIds }).catch((err) => {
-      console.error('Failed to sync selectedCourses:', err);
-      showToast('Could not sync course selection to cloud.');
-    });
+    if (!state.user.isDemo) {
+      saveUserProfilePatch(state.user.uid, { selectedCourses: nextIds }).catch((err) => {
+        console.error('Failed to sync selectedCourses:', err);
+        showToast('Could not sync course selection to cloud.');
+      });
+    }
   }
   showToast(added ? `Added ${course?.title || 'course'} to your courses` : `Removed ${course?.title || 'course'}`);
   render();
@@ -656,8 +696,99 @@ function buildPassportPayload() {
   };
 }
 
+async function activateDemoSession(account) {
+  saveDemoSessionKey(account.key);
+  stopProfileSubscription();
+  const profile = buildFreshDemoProfile(account, COURSES, getCourseResources);
+  state.user = profile;
+  state.authReady = true;
+  state.editingDesignation = false;
+  state.examCooldowns = {};
+  state.userCertificates = {};
+  state.catalogScope = 'recommended';
+  state.view = 'home';
+  state.activeCourseId = account.courseIdsAt100?.[0] || COURSES[0].id;
+  render();
+
+  if (Array.isArray(account.certIds) && account.certIds.length) {
+    try {
+      const results = await Promise.all(
+        account.certIds.map(async (cid) => {
+          const v = await verifyCertificateCrypto(cid);
+          return v?.valid && v?.certificate ? v.certificate : null;
+        })
+      );
+      const map = {};
+      results.filter(Boolean).forEach((c) => {
+        map[c.courseId] = c;
+      });
+      if (state.user?.isDemo && state.user.demoKey === account.key) {
+        state.userCertificates = map;
+        render();
+      }
+    } catch (err) {
+      console.error('Failed loading demo signed certificates:', err);
+    }
+  }
+}
+
+async function loadAdminInbox() {
+  if (!state.user || state.user.isDemo || !isAdminEmail(state.user.email)) return;
+  state.adminLoading = true;
+  if (state.view === 'admin') render();
+  try {
+    const { bugs, suggestions } = await fetchAdminFeedback();
+    state.adminBugs = bugs;
+    state.adminSuggestions = suggestions;
+  } catch (err) {
+    console.error('Admin inbox load error:', err);
+  }
+  state.adminLoading = false;
+  render();
+}
+
+function getBranchPartitionedCourses() {
+  const activeBranch = normalizeBranchId(state.user?.branch) || 'cse';
+  const branchCourses = COURSES.filter((c) => c.branches.includes(activeBranch));
+  const otherGroups = BRANCHES.filter((b) => b.id !== activeBranch)
+    .map((b) => ({
+      id: b.id,
+      label: `${b.icon} ${b.label}`,
+      courses: COURSES.filter((c) => c.branches.includes(b.id) && !c.branches.includes(activeBranch)),
+    }))
+    .filter((g) => g.courses.length > 0);
+  return {
+    activeBranch,
+    branchLabel: getBranchLabel(activeBranch),
+    branchCourses,
+    otherGroups,
+  };
+}
+
+function renderAppSplashLoader() {
+  return `
+    <div class="app-splash" aria-label="Loading Grad Guide">
+      <div class="app-splash-card glass-strong">
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261219-13" alt="Grad Guide" class="app-splash-logo" />
+        <div class="app-splash-brand">GRAD GUIDE</div>
+        <div class="app-splash-bar"><span></span></div>
+      </div>
+    </div>
+  `;
+}
+
+function isUserAdmin() {
+  return Boolean(state.user && !state.user.isDemo && isAdminEmail(state.user.email));
+}
+
+function getAdminUnreadCount() {
+  const b = (state.adminBugs || []).filter((x) => (x.status || 'open') === 'open').length;
+  const s = (state.adminSuggestions || []).filter((x) => (x.status || 'pending') === 'pending').length;
+  return b + s;
+}
+
 async function syncUserPassportToFirestore() {
-  if (!state.user?.uid) return;
+  if (!state.user?.uid || state.user.isDemo) return;
   try {
     await upsertUserPassport(state.user.uid, buildPassportPayload());
   } catch (err) {
@@ -972,13 +1103,17 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
     if (res.passed && res.certificateRecord) {
       detachExamAntiCheatListeners();
       const record = res.certificateRecord;
-      await saveSignedCertificateToFirestore(record);
+      if (!state.user?.isDemo) {
+        await saveSignedCertificateToFirestore(record);
+      }
       state.userCertificates = {
         ...state.userCertificates,
         [record.courseId]: record,
       };
       delete state.examCooldowns[record.courseId];
-      await syncUserPassportToFirestore();
+      if (!state.user?.isDemo) {
+        await syncUserPassportToFirestore();
+      }
       state.examModal = null;
       launchConfettiBurst();
       showToast(`Passed ${record.score}/${record.total} (${Math.round((record.score / record.total) * 100)}%)! Official Certificate unlocked.`);
@@ -986,14 +1121,16 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
       return;
     }
 
-    // Fail / Tab Violation / Time Expired -> 24-hour cooldown
+    // Fail / Tab Violation / Time Expired -> 24-hour cooldown (skipped on Firestore for demo mode)
     detachExamAntiCheatListeners();
     const unlockAt = Date.now() + 24 * 60 * 60 * 1000;
     const reason = forceReason === 'TAB_VIOLATION' ? 'TAB_VIOLATION' : res.reason || (isAutoSubmit ? 'TIME_EXPIRED' : 'BELOW_PASS_SCORE');
-    if (state.user?.uid) {
+    if (state.user?.uid && !state.user.isDemo) {
       await setExamCooldown(state.user.uid, modal.courseId, unlockAt, reason);
     }
-    state.examCooldowns = { ...state.examCooldowns, [modal.courseId]: unlockAt };
+    if (!state.user?.isDemo) {
+      state.examCooldowns = { ...state.examCooldowns, [modal.courseId]: unlockAt };
+    }
     const total = Number(res.total || modal.questions?.length || 25);
     const score = Number(res.score ?? 0);
     const pct = Math.round((score / total) * 100);
@@ -1091,10 +1228,12 @@ function toggleResourceCompleted(resourceId) {
       completedResources: completedMap,
       completedResourceIds: nextIds,
     };
-    saveUserProfilePatch(state.user.uid, { completedResources: completedMap }).catch((err) => {
-      console.error('Failed to sync completedResources:', err);
-      showToast('Could not sync progress to cloud.');
-    });
+    if (!state.user.isDemo) {
+      saveUserProfilePatch(state.user.uid, { completedResources: completedMap }).catch((err) => {
+        console.error('Failed to sync completedResources:', err);
+        showToast('Could not sync progress to cloud.');
+      });
+    }
   }
 
   const nowCourseDone = prevActiveCourse ? getCourseProgress(prevActiveCourse).pct === 100 : false;
@@ -1166,11 +1305,14 @@ function getAllResourcesFlattened() {
    ================================== */
 
 function renderNavbar() {
+  const isAdmin = isUserAdmin();
+  const unread = getAdminUnreadCount();
   const navItems = [
     { id: 'home', label: 'Home' },
     { id: 'catalog', label: 'Pathways & Courses' },
     { id: 'huddle', label: 'Resource Huddle' },
     { id: 'about', label: 'About' },
+    ...(isAdmin ? [{ id: 'admin', label: `Master Console${unread ? ` (${unread})` : ''}` }] : []),
   ];
 
   const user = state.user;
@@ -1198,6 +1340,7 @@ function renderNavbar() {
         </nav>
 
         <div class="nav-actions">
+          ${user?.isDemo ? `<span class="demo-mode-pill" title="Sandboxed demo account — edits reset on refresh">DEMO MODE · NOT SAVED</span>` : ''}
           <button type="button" class="nav-search-btn" data-action="open-search" aria-label="Search courses and resources">
             ${icons.search}
             <span class="search-label">Search</span>
@@ -1285,6 +1428,8 @@ function renderNavbar() {
                 user
                   ? `
                     <div class="mobile-drawer-divider"></div>
+                    <button type="button" class="nav-link" data-action="open-bug-modal">🐞 Report a Bug</button>
+                    <button type="button" class="nav-link" data-action="open-suggest-modal">💡 Suggest a Course</button>
                     <button type="button" class="nav-link" data-action="edit-designation">${icons.edit} Edit Designation</button>
                     <button type="button" class="nav-link danger" data-action="sign-out">Sign Out</button>
                   `
@@ -1654,7 +1799,25 @@ function renderHomeView() {
 }
 
 function renderCatalogView() {
-  const filtered = getFilteredCourses();
+  const { activeBranch, branchLabel, branchCourses, otherGroups } = getBranchPartitionedCourses();
+  const q = state.heroQuery.trim().toLowerCase();
+  const matchQuery = (c) => {
+    if (!q) return true;
+    const resources = getCourseResources(c);
+    return [c.title, c.summary, ...c.branches, ...resources.map((r) => `${r.title} ${r.platform} ${r.provider}`)]
+      .join(' ')
+      .toLowerCase()
+      .includes(q);
+  };
+  const visibleBranchCourses = branchCourses.filter((c) => {
+    if (!matchQuery(c)) return false;
+    if (state.catalogScope === 'recommended' && state.user?.onboardingComplete) {
+      return isCourseRecommended(c);
+    }
+    if (state.selectedYearFilter !== 'all' && !c.years.includes(state.selectedYearFilter)) return false;
+    return true;
+  });
+
   const selectedIds = getSelectedCourseIds();
   const myCourses = COURSES.filter((c) => selectedIds.includes(c.id));
 
@@ -1664,10 +1827,10 @@ function renderCatalogView() {
         <div class="container">
           <div class="section-header">
             <div>
-              <div class="section-eyebrow">Pathways &amp; Courses</div>
-              <h1 class="section-title">Curated Catalog &amp; Career Tracks</h1>
+              <div class="section-eyebrow">Pathways &amp; Courses · ${escapeHtml(branchLabel)}</div>
+              <h1 class="section-title">Curated Courses for Your Branch</h1>
               <p class="section-desc" style="margin-top:8px;">
-                Select one or more courses to build your personal Resource Huddle, or follow a structured branch pathway.
+                Showing strictly <strong>${escapeHtml(branchLabel)}</strong> courses so your workspace stays uncluttered. Explore other disciplines optionally below.
               </p>
             </div>
             ${
@@ -1675,10 +1838,10 @@ function renderCatalogView() {
                 ? `
                   <div class="toggle-pill-group">
                     <button type="button" class="toggle-pill ${state.catalogScope === 'recommended' ? 'active' : ''}" data-scope="recommended">
-                      Recommended (${COURSES.filter((c) => isCourseRecommended(c)).length})
+                      My Year (${branchCourses.filter((c) => isCourseRecommended(c)).length})
                     </button>
                     <button type="button" class="toggle-pill ${state.catalogScope === 'all' ? 'active' : ''}" data-scope="all">
-                      All Branches (${COURSES.length})
+                      All ${escapeHtml(activeBranch.toUpperCase())} (${branchCourses.length})
                     </button>
                   </div>
                 `
@@ -1710,87 +1873,49 @@ function renderCatalogView() {
           }
 
           ${
-            state.catalogScope === 'all' || !state.user?.onboardingComplete
+            visibleBranchCourses.length
+              ? `<div class="grid-3">${visibleBranchCourses.map((c, idx) => renderCourseCard(c, idx)).join('')}</div>`
+              : `
+                <div class="empty-state glass">
+                  <h3 style="font-family:var(--font-display);margin-bottom:8px;">No courses matched those filters</h3>
+                  <p style="color:var(--ink-muted);margin-bottom:16px;">Switch to All ${escapeHtml(activeBranch.toUpperCase())} or clear your search keywords.</p>
+                  <button type="button" class="btn btn-primary btn-sm" data-action="reset-catalog-filters">Show All ${escapeHtml(activeBranch.toUpperCase())} Courses</button>
+                </div>
+              `
+          }
+
+          ${
+            otherGroups.length
               ? `
-                <div class="glass" style="padding:16px 18px;border-radius:var(--r-lg);margin-bottom:22px;display:flex;flex-direction:column;gap:12px;">
-                  <div class="chip-row" aria-label="Filter by branch">
-                    <button type="button" class="filter-chip ${state.selectedBranchFilter === 'all' ? 'active' : ''}" data-branch-filter="all">All Branches</button>
-                    ${BRANCHES.map(
-                      (b) => `
-                      <button type="button" class="filter-chip ${state.selectedBranchFilter === b.id ? 'active' : ''}" data-branch-filter="${escapeHtml(b.id)}">
-                        ${escapeHtml(b.icon)} ${escapeHtml(b.label)}
-                      </button>
-                    `
-                    ).join('')}
-                  </div>
-                  <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;justify-content:space-between;">
-                    <div class="chip-row">
-                      <button type="button" class="filter-chip ${state.selectedYearFilter === 'all' ? 'active' : ''}" data-year-filter="all">All Years</button>
-                      ${YEARS.map(
-                        (y) => `
-                        <button type="button" class="filter-chip ${state.selectedYearFilter === y.id ? 'active' : ''}" data-year-filter="${escapeHtml(y.id)}">
-                          ${escapeHtml(y.label)}
-                        </button>
+                <div class="other-branches-accordion glass" style="margin-top:34px;border-radius:var(--r-lg);overflow:hidden;">
+                  <button type="button" class="accordion-toggle" data-action="toggle-catalog-other-branches" aria-expanded="${state.catalogOtherOpen}">
+                    <span>Explore Other Branches (Optional) · ${otherGroups.reduce((n, g) => n + g.courses.length, 0)} courses</span>
+                    <span>${state.catalogOtherOpen ? '▲ Hide' : '▼ Show'}</span>
+                  </button>
+                  ${
+                    state.catalogOtherOpen
+                      ? `
+                        <div class="accordion-body" style="padding:18px 20px;">
+                          ${otherGroups
+                            .map(
+                              (grp) => `
+                              <div style="margin-bottom:24px;">
+                                <div class="section-eyebrow" style="margin-bottom:10px;">${escapeHtml(grp.label)}</div>
+                                <div class="grid-3">
+                                  ${grp.courses.map((c, idx) => renderCourseCard(c, idx)).join('')}
+                                </div>
+                              </div>
+                            `
+                            )
+                            .join('')}
+                        </div>
                       `
-                      ).join('')}
-                    </div>
-                    ${
-                      state.heroQuery
-                        ? `<button type="button" class="btn btn-glass btn-sm" data-action="clear-hero-query">Clear "${escapeHtml(state.heroQuery)}" ×</button>`
-                        : ''
-                    }
-                  </div>
+                      : ''
+                  }
                 </div>
               `
               : ''
           }
-
-          ${
-            filtered.length
-              ? `<div class="grid-3">${filtered.map((c, idx) => renderCourseCard(c, idx)).join('')}</div>`
-              : `
-                <div class="empty-state glass">
-                  <h3 style="font-family:var(--font-display);margin-bottom:8px;">No courses matched those filters</h3>
-                  <p style="color:var(--ink-muted);margin-bottom:16px;">Try switching to All Branches or clearing your search keywords.</p>
-                  <button type="button" class="btn btn-primary btn-sm" data-action="reset-catalog-filters">Show All Courses</button>
-                </div>
-              `
-          }
-
-          <div style="margin-top:54px;">
-            <div class="section-header">
-              <div>
-                <div class="section-eyebrow">Browse by Discipline</div>
-                <h2 class="section-title">Explore Branch Tracks</h2>
-              </div>
-            </div>
-            <div class="grid-2">
-              ${BRANCHES.map((branch, idx) => {
-                const branchCourses = COURSES.filter((c) => c.branches.includes(branch.id));
-                return `
-                  <article class="pathway-card glass glass-card reveal-observe" style="--i:${idx};">
-                    <div class="card-top-row">
-                      <span class="badge badge-indigo">${escapeHtml(branch.icon)} ${escapeHtml(branch.id.toUpperCase())}</span>
-                      <span class="badge badge-sky">${branchCourses.length} ${branchCourses.length === 1 ? 'Course' : 'Courses'}</span>
-                    </div>
-                    <h3 class="course-title">${escapeHtml(branch.label)}</h3>
-                    <div class="pathway-steps">
-                      ${branchCourses
-                        .map(
-                          (c) => `<button type="button" class="filter-chip" data-open-huddle="${escapeHtml(c.id)}">${escapeHtml(c.title)}</button>`
-                        )
-                        .join('')}
-                    </div>
-                    <div style="margin-top:auto;">
-                      <button type="button" class="btn btn-glass btn-sm" data-jump-branch="${escapeHtml(branch.id)}">
-                        Filter ${escapeHtml(branch.id.toUpperCase())} Courses ${icons.arrowRight}
-                      </button>
-                    </div>
-                  </article>
-                `;
-              }).join('')}
-            </div>
-          </div>
         </div>
       </section>
     </div>
@@ -1799,7 +1924,9 @@ function renderCatalogView() {
 
 function renderHuddleView() {
   const selectedIds = getSelectedCourseIds();
-  const activeCourse = COURSES.find((c) => c.id === state.activeCourseId) || COURSES[0];
+  const { branchLabel, branchCourses } = getBranchPartitionedCourses();
+  const activeCourse =
+    COURSES.find((c) => c.id === state.activeCourseId) || branchCourses[0] || COURSES[0];
   const progress = getCourseProgress(activeCourse);
   const completedIds = getCompletedResourceIds();
   const enrolled = selectedIds.includes(activeCourse.id);
@@ -1809,38 +1936,29 @@ function renderHuddleView() {
     (r) => state.activePlatform === 'All' || r.platform === state.activePlatform
   );
 
-  // Order switcher: selected courses first
-  const switcherCourses = [
-    ...COURSES.filter((c) => selectedIds.includes(c.id)),
-    ...COURSES.filter((c) => !selectedIds.includes(c.id)),
-  ];
-
   return `
     <div class="view-stage">
       <section class="section" style="padding-top:34px;">
         <div class="container">
           <div class="section-header">
             <div>
-              <div class="section-eyebrow">Multi-Platform Resource Huddle</div>
+              <div class="section-eyebrow">Multi-Platform Resource Huddle · ${escapeHtml(branchLabel)}</div>
               <h1 class="section-title">All Best Free Sources, Huddled Together</h1>
               <p class="section-desc" style="margin-top:8px;">
-                Switch courses, filter by academy, launch original sources in a new tab, and check off resources to track real progress.
+                Switch courses cleanly with View Options, filter by academy, launch original sources, and track real progress.
               </p>
             </div>
             <button type="button" class="btn btn-glass btn-sm" data-nav="catalog">← Back to Courses</button>
           </div>
 
-          <div class="chip-row" style="margin-bottom:20px;">
-            ${switcherCourses
-              .map((c) => {
-                const isSel = selectedIds.includes(c.id);
-                return `
-                  <button type="button" class="filter-chip ${c.id === activeCourse.id ? 'active' : ''}" data-select-huddle-course="${escapeHtml(c.id)}">
-                    ${isSel ? '★ ' : ''}${escapeHtml(c.title)}
-                  </button>
-                `;
-              })
-              .join('')}
+          <div class="active-course-selector-bar glass">
+            <div style="min-width:0;flex:1;">
+              <div style="font-size:0.72rem;font-weight:700;text-transform:uppercase;letter-spacing:0.06em;color:var(--ink-subtle);">Selected Course</div>
+              <div class="active-course-indicator-name">${escapeHtml(activeCourse.title)}</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" data-action="open-course-picker">
+              ${icons.layers} View Options (${branchCourses.length})
+            </button>
           </div>
 
           <div class="huddle-course-header glass">
@@ -2592,10 +2710,18 @@ function renderFooter() {
             <strong style="font-family:var(--font-display);color:var(--ink);">Grad Guide</strong>
             <span>· Multi-Platform Career Huddle</span>
           </div>
-          <div style="display:flex;gap:16px;flex-wrap:wrap;font-weight:600;">
+          <div style="display:flex;gap:16px;flex-wrap:wrap;font-weight:600;align-items:center;">
             <button type="button" class="link-btn" style="text-decoration:none;color:var(--ink-muted);" data-nav="catalog">Pathways &amp; Courses</button>
             <button type="button" class="link-btn" style="text-decoration:none;color:var(--ink-muted);" data-nav="huddle">Resource Huddle</button>
             <button type="button" class="link-btn" style="text-decoration:none;color:var(--ink-muted);" data-nav="about">About</button>
+            ${
+              state.user
+                ? `
+                  <button type="button" class="btn btn-glass btn-sm" data-action="open-bug-modal">🐞 Report a Bug</button>
+                  <button type="button" class="btn btn-glass btn-sm" data-action="open-suggest-modal">💡 Suggest a Course</button>
+                `
+                : ''
+            }
           </div>
           <div>© 2026 Grad Guide</div>
         </div>
@@ -2612,6 +2738,16 @@ function renderMainContent() {
       return renderHuddleView();
     case 'about':
       return renderAboutView();
+    case 'admin':
+      return isUserAdmin()
+        ? renderMasterConsoleView({
+            loading: state.adminLoading,
+            tab: state.adminTab,
+            bugs: state.adminBugs,
+            suggestions: state.adminSuggestions,
+            icons,
+          })
+        : renderHomeView();
     default:
       return renderHomeView();
   }
@@ -3239,9 +3375,15 @@ function render() {
     return;
   }
 
+  if (!state.authReady) {
+    root.innerHTML = renderAppSplashLoader();
+    return;
+  }
+
   if (!state.user) {
     root.innerHTML = renderEntryShell();
   } else {
+    const { branchLabel, branchCourses, otherGroups } = getBranchPartitionedCourses();
     root.innerHTML = `
       <div class="page-shell">
         ${renderNavbar()}
@@ -3250,6 +3392,33 @@ function render() {
         ${renderMobileBottomNav()}
       </div>
       ${renderOnboardingModal()}
+      ${renderCourseOptionsPickerModal({
+        open: state.coursePickerOpen,
+        activeCourseId: state.activeCourseId,
+        branchLabel,
+        branchCourses,
+        otherBranchGroups: otherGroups,
+        otherOpen: state.pickerOtherOpen,
+        selectedIds: getSelectedCourseIds(),
+        getCourseProgress,
+        icons,
+      })}
+      ${renderBugReportModal({
+        open: state.bugModalOpen,
+        submitting: state.bugSubmitting,
+        error: state.bugError,
+        success: state.bugSuccess,
+        icons,
+      })}
+      ${renderSuggestCourseModal({
+        open: state.suggestModalOpen,
+        submitting: state.suggestSubmitting,
+        error: state.suggestError,
+        success: state.suggestSuccess,
+        branches: BRANCHES,
+        defaultBranch: normalizeBranchId(state.user?.branch) || 'cse',
+        icons,
+      })}
       ${renderExamModal()}
       ${renderCertificateModal()}
       ${renderMasterLicenseModal()}
@@ -3392,6 +3561,53 @@ function bindEvents() {
       const action = el.getAttribute('data-action');
       if (action === 'open-my-passport') e.preventDefault();
       switch (action) {
+        case 'open-course-picker':
+          state.coursePickerOpen = true;
+          render();
+          break;
+        case 'close-course-picker':
+          closeModalSmooth('[data-backdrop="course-picker"]', () => {
+            state.coursePickerOpen = false;
+            render();
+          });
+          break;
+        case 'toggle-picker-other-branches':
+          state.pickerOtherOpen = !state.pickerOtherOpen;
+          render();
+          break;
+        case 'toggle-catalog-other-branches':
+          state.catalogOtherOpen = !state.catalogOtherOpen;
+          render();
+          break;
+        case 'open-bug-modal':
+          state.bugModalOpen = true;
+          state.bugError = '';
+          state.bugSuccess = '';
+          state.mobileMenuOpen = false;
+          render();
+          break;
+        case 'close-bug-modal':
+          closeModalSmooth('[data-backdrop="bug-report"]', () => {
+            state.bugModalOpen = false;
+            render();
+          });
+          break;
+        case 'open-suggest-modal':
+          state.suggestModalOpen = true;
+          state.suggestError = '';
+          state.suggestSuccess = '';
+          state.mobileMenuOpen = false;
+          render();
+          break;
+        case 'close-suggest-modal':
+          closeModalSmooth('[data-backdrop="suggest-course"]', () => {
+            state.suggestModalOpen = false;
+            render();
+          });
+          break;
+        case 'refresh-admin-inbox':
+          loadAdminInbox();
+          break;
         case 'open-track-certificate':
           openCertificateModal({ courseId: null });
           break;
@@ -3724,6 +3940,8 @@ function bindEvents() {
           render();
           break;
         case 'sign-out':
+          clearDemoSession();
+          try { localStorage.removeItem('gg_was_logged_in'); } catch {}
           detachExamAntiCheatListeners();
           stopProfileSubscription();
           signOutAccount().catch(() => {});
@@ -3731,6 +3949,8 @@ function bindEvents() {
           state.userCertificates = {};
           state.examCooldowns = {};
           state.examModal = null;
+          state.adminBugs = [];
+          state.adminSuggestions = [];
           state.userMenuOpen = false;
           state.editingDesignation = false;
           state.entryScreen = 'landing';
@@ -3776,6 +3996,13 @@ function bindEvents() {
               year,
               onboardingComplete: true,
             };
+            if (state.user.isDemo) {
+              state.editingDesignation = false;
+              state.catalogScope = 'recommended';
+              showToast(`Demo profile updated in memory (not saved): ${getBranchLabel(branch)} · ${yearInfo?.label || year}`);
+              render();
+              break;
+            }
             saveUserProfilePatch(state.user.uid, {
               designation,
               branch,
@@ -3936,8 +4163,10 @@ function bindEvents() {
       const nextRole = e.target.value;
       if (state.user) {
         state.user = { ...state.user, targetRole: nextRole };
-        saveUserProfilePatch(state.user.uid, { targetRole: nextRole }).catch(() => {});
-        syncUserPassportToFirestore().catch(() => {});
+        if (!state.user.isDemo) {
+          saveUserProfilePatch(state.user.uid, { targetRole: nextRole }).catch(() => {});
+          syncUserPassportToFirestore().catch(() => {});
+        }
         showToast(`Target role updated: ${nextRole}`);
         render();
       }
@@ -4033,12 +4262,25 @@ function bindEvents() {
       }
 
       try {
+        // Intercept stateless class-demo accounts cleanly before Firebase Auth
+        const demoAcc = matchDemoLogin(email, password);
+        if (demoAcc) {
+          state.authFormDraft.password = '';
+          state.authLoading = false;
+          showToast(`Logged into ${demoAcc.name} (Demo Mode — changes not saved).`);
+          await activateDemoSession(demoAcc);
+          return;
+        }
+
         const user = await signInAccount({ email, password });
+        try { localStorage.setItem('gg_was_logged_in', '1'); } catch {}
+        clearDemoSession();
         state.user = user;
         state.authFormDraft.password = '';
         state.editingDesignation = false;
         startProfileSubscription(user.uid);
         loadUserCredentialsAndCooldowns(user.uid);
+        if (isAdminEmail(user.email)) loadAdminInbox();
         state.catalogScope = user.onboardingComplete ? 'recommended' : 'all';
         state.view = 'home';
         showToast(`Welcome back, ${user.name}!`);
@@ -4298,6 +4540,147 @@ function bindEvents() {
     });
   });
 
+  // Course picker 1-tap selection (auto-closes modal/bottom sheet)
+  document.querySelectorAll('[data-pick-huddle-course]').forEach((el) => {
+    el.addEventListener('click', () => {
+      state.activeCourseId = el.getAttribute('data-pick-huddle-course');
+      state.activePlatform = 'All';
+      state.coursePickerOpen = false;
+      render();
+    });
+  });
+
+  // Bug Report form submit
+  const bugForm = document.getElementById('bug-report-form');
+  if (bugForm) {
+    bugForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.bugSubmitting) return;
+      const issueArea = document.getElementById('bug-area')?.value || 'Other';
+      const description = (document.getElementById('bug-description')?.value || '').trim();
+      const steps = (document.getElementById('bug-steps')?.value || '').trim();
+      if (!description) {
+        state.bugError = 'Please enter a short description of the bug.';
+        render();
+        return;
+      }
+      state.bugSubmitting = true;
+      state.bugError = '';
+      state.bugSuccess = '';
+      render();
+      const payload = {
+        type: 'bug',
+        issueArea,
+        description,
+        steps,
+        pageUrl: window.location.href,
+        viewport: `${window.innerWidth}×${window.innerHeight}`,
+        userAgent: navigator.userAgent || '',
+        userEmail: state.user?.email || '',
+        userName: state.user?.name || 'Student',
+        branch: getBranchLabel(state.user?.branch),
+      };
+      try {
+        if (!state.user?.isDemo) {
+          await submitBugReportDoc(payload);
+        }
+        sendFeedbackEmail(payload);
+        state.bugSuccess = 'Bug report sent! Our team has been alerted by email.';
+        showToast('Bug report submitted!');
+        if (isUserAdmin()) loadAdminInbox();
+      } catch (err) {
+        state.bugError = err?.message || 'Could not submit bug report right now.';
+      } finally {
+        state.bugSubmitting = false;
+        render();
+      }
+    });
+  }
+
+  // Suggest a Course form submit
+  const suggestForm = document.getElementById('suggest-course-form');
+  if (suggestForm) {
+    suggestForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.suggestSubmitting) return;
+      const targetBranch = document.getElementById('sug-branch')?.value || getBranchLabel(state.user?.branch);
+      const platform = document.getElementById('sug-platform')?.value || 'Other';
+      const courseTitle = (document.getElementById('sug-title')?.value || '').trim();
+      const resourceUrl = (document.getElementById('sug-url')?.value || '').trim();
+      const note = (document.getElementById('sug-note')?.value || '').trim();
+      if (!courseTitle) {
+        state.suggestError = 'Please enter the course title.';
+        render();
+        return;
+      }
+      state.suggestSubmitting = true;
+      state.suggestError = '';
+      state.suggestSuccess = '';
+      render();
+      const payload = {
+        type: 'suggestion',
+        targetBranch,
+        courseTitle,
+        platform,
+        resourceUrl,
+        note,
+        userEmail: state.user?.email || '',
+        userName: state.user?.name || 'Student',
+        branch: getBranchLabel(state.user?.branch),
+      };
+      try {
+        if (!state.user?.isDemo) {
+          await submitCourseSuggestionDoc(payload);
+        }
+        sendFeedbackEmail(payload);
+        state.suggestSuccess = 'Course suggestion sent! Thanks for helping grow Grad Guide.';
+        showToast('Course suggestion submitted!');
+        if (isUserAdmin()) loadAdminInbox();
+      } catch (err) {
+        state.suggestError = err?.message || 'Could not submit course suggestion right now.';
+      } finally {
+        state.suggestSubmitting = false;
+        render();
+      }
+    });
+  }
+
+  // Master Console tabs, status updates, deletes
+  document.querySelectorAll('[data-admin-tab]').forEach((el) => {
+    el.addEventListener('click', () => {
+      state.adminTab = el.getAttribute('data-admin-tab');
+      render();
+    });
+  });
+  document.querySelectorAll('[data-admin-status-id]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      const col = el.getAttribute('data-admin-status-col');
+      const id = el.getAttribute('data-admin-status-id');
+      const val = el.getAttribute('data-admin-status-val');
+      try {
+        await updateAdminFeedbackStatus(col, id, val);
+        showToast(`Status updated to ${val.replace('_', ' ')}`);
+        loadAdminInbox();
+      } catch (err) {
+        showToast(err?.message || 'Status update failed.');
+      }
+    });
+  });
+  document.querySelectorAll('[data-admin-del-id]').forEach((el) => {
+    el.addEventListener('click', async () => {
+      if (!window.confirm('Delete this item permanently?')) return;
+      const col = el.getAttribute('data-admin-del-col');
+      const id = el.getAttribute('data-admin-del-id');
+      try {
+        await deleteAdminFeedbackDoc(col, id);
+        showToast('Entry deleted.');
+        loadAdminInbox();
+      } catch (err) {
+        showToast(err?.message || 'Delete failed.');
+      }
+    });
+  });
+
   // Course enroll & open huddle
   document.querySelectorAll('[data-toggle-enroll]').forEach((el) => {
     el.addEventListener('click', (e) => {
@@ -4354,6 +4737,21 @@ function bindEvents() {
       } else if (type === 'master-license') {
         closeModalSmooth('[data-backdrop="master-license"]', () => {
           state.masterLicenseModal = null;
+          render();
+        });
+      } else if (type === 'course-picker') {
+        closeModalSmooth('[data-backdrop="course-picker"]', () => {
+          state.coursePickerOpen = false;
+          render();
+        });
+      } else if (type === 'bug-report') {
+        closeModalSmooth('[data-backdrop="bug-report"]', () => {
+          state.bugModalOpen = false;
+          render();
+        });
+      } else if (type === 'suggest-course') {
+        closeModalSmooth('[data-backdrop="suggest-course"]', () => {
+          state.suggestModalOpen = false;
           render();
         });
       }
@@ -4596,28 +4994,49 @@ async function checkAppVersion() {
   }
 }
 
-// Boot: version freshness check + verify/passport route + Firebase Auth listener + live Firestore sync
+// Boot: version freshness check + verify/passport route + Demo restore + Firebase Auth listener (zero welcome flash!)
 checkAppVersion();
 startGlobalCooldownTicker();
+
+const restoredDemo = readDemoSessionAccount();
 if (state.verifyToken) {
+  state.authReady = true;
   hydrateVerifyRecord();
 } else if (state.passportUid) {
+  state.authReady = true;
   hydratePassportRecord();
+} else if (restoredDemo) {
+  // Restore exact fresh demo session cleanly without flashing Welcome screen
+  activateDemoSession(restoredDemo);
 } else {
+  // Keep App Splash Loader visible until first onAuthStateChanged callback resolves!
+  state.authReady = false;
   render();
 }
 
 subscribeAuthState((profile) => {
+  // Never overwrite an active sandboxed demo session from Firebase Auth state
+  if (readDemoSessionAccount() && state.user?.isDemo) {
+    state.authReady = true;
+    return;
+  }
   state.authReady = true;
   if (profile) {
+    try { localStorage.setItem('gg_was_logged_in', '1'); } catch {}
     state.user = profile;
     startProfileSubscription(profile.uid);
     loadUserCredentialsAndCooldowns(profile.uid);
+    if (isAdminEmail(profile.email)) {
+      loadAdminInbox();
+    }
   } else {
+    try { localStorage.removeItem('gg_was_logged_in'); } catch {}
     stopProfileSubscription();
     state.user = null;
     state.userCertificates = {};
     state.examCooldowns = {};
+    state.adminBugs = [];
+    state.adminSuggestions = [];
   }
   if (!state.verifyToken && !state.passportUid) {
     render();

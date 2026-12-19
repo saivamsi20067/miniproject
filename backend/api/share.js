@@ -1,6 +1,7 @@
 // backend/api/share.js — Bot-Aware Dynamic LinkedIn Open Graph Preview & 302 Redirect API
 // Pure CommonJS using ONLY Node built-ins (crypto + global fetch). Zero Firebase SDKs or new npm packages.
 const crypto = require('crypto');
+const { getSignedDemoCertificate, getSignedDemoPassport } = require('../lib/demoRecords.js');
 
 const PROJECT_ID = 'grad-guide-org';
 const FRONTEND_URL = 'https://grad-guide-org.web.app';
@@ -199,7 +200,8 @@ module.exports = async function handler(req, res) {
         );
       }
 
-      const cert = await fetchDoc('certificates', certId);
+      const secret = getSecret();
+      const cert = getSignedDemoCertificate(certId, secret) || (await fetchDoc('certificates', certId));
       const isValid = cert ? verifyCertEligibilityAndSignature(cert) : false;
 
       if (!isValid) {
@@ -235,6 +237,22 @@ module.exports = async function handler(req, res) {
 
       if (!isBot) {
         return redirectHuman(res, targetUrl);
+      }
+
+      const secret = getSecret();
+      const demoPassport = getSignedDemoPassport(passportUid, secret);
+      if (demoPassport) {
+        const allSources = demoPassport.certificates.flatMap((c) => c.completedSources || []);
+        const platforms = getUniquePlatforms(allSources).slice(0, 4);
+        res.setHeader('Content-Type', 'text/html; charset=utf-8');
+        res.setHeader('Cache-Control', 'public, max-age=300');
+        return res.status(200).send(
+          renderBotOgHtml({
+            title: `${demoPassport.name}'s Verified Skill Passport — Grad Guide`,
+            description: `${demoPassport.certificates.length} Verified Courses (C Programming, DSA, Full-Stack Web) via ${platforms.join(', ')} · ${demoPassport.readinessPct}% Ready`,
+            ogUrl: selfOgUrl,
+          })
+        );
       }
 
       const passport = await fetchDoc('passports', passportUid);
