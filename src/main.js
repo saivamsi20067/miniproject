@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-4';
+} from './courseCatalog.js?v=20261220-5';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261220-4';
+} from './authService.js?v=20261220-5';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-4';
+} from './certificate.js?v=20261220-5';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,25 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-4';
+} from './certificateMaker.js?v=20261220-5';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-4';
+} from './examModal.js?v=20261220-5';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-4';
+} from './demoAccounts.js?v=20261220-5';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-4';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-4';
+} from './feedbackUI.js?v=20261220-5';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-5';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +125,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261220-4';
+} from './profilePhoto.js?v=20261220-5';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -299,7 +299,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-4" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-5" alt="Grad Guide" class="brand-logo-img" />`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
   suggest: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
@@ -377,7 +377,7 @@ function getBranchLabel(branchId) {
 
 function getBranchShortLabel(branchId) {
   const b = getBranchInfo(branchId);
-  return b ? `${b.icon} ${b.id.toUpperCase()}` : 'Setup';
+  return b ? b.id.toUpperCase() : 'Setup';
 }
 
 function getYearInfo(yearId) {
@@ -786,7 +786,7 @@ function getBranchPartitionedCourses() {
   const otherGroups = BRANCHES.filter((b) => b.id !== activeBranch)
     .map((b) => ({
       id: b.id,
-      label: `${b.icon} ${b.label}`,
+      label: b.label,
       courses: COURSES.filter((c) => c.branches.includes(b.id) && !c.branches.includes(activeBranch)),
     }))
     .filter((g) => g.courses.length > 0);
@@ -802,7 +802,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-4" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-5" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1498,20 +1498,20 @@ function renderDesignationBar() {
   if (!state.user?.onboardingComplete) return '';
   const branchInfo = getBranchInfo(state.user.branch);
   const yearInfo = getYearInfo(state.user.year);
-  const branchLabel = branchInfo ? `${branchInfo.icon} ${branchInfo.label}` : state.user.branch;
+  const branchLabel = branchInfo ? branchInfo.label : state.user.branch;
   const yearLabel = yearInfo?.label || state.user.year;
   const yearBadge = yearInfo?.badge || yearLabel;
   return `
-    <div class="designation-bar glass reveal-observe">
+    <div class="designation-bar glass">
       <div class="designation-meta">
-        <span class="badge badge-indigo">${escapeHtml(branchLabel)}</span>
-        <span class="badge badge-sky">${escapeHtml(yearBadge)}</span>
-        <span style="font-size:0.86rem;color:var(--ink-muted);font-weight:500;">
-          Showing tailored roadmaps &amp; resources for <strong>${escapeHtml(branchInfo?.label || state.user.branch)}</strong> (${escapeHtml(yearLabel)}).
-        </span>
+        <span class="designation-pill">${escapeHtml(branchLabel)}</span>
+        <span class="designation-dot" aria-hidden="true"></span>
+        <span class="designation-year">${escapeHtml(yearLabel)}</span>
+        <span class="designation-sep" aria-hidden="true">·</span>
+        <span class="designation-note">Tailored roadmaps &amp; resources</span>
       </div>
       <button type="button" class="btn btn-glass btn-sm" data-action="edit-designation">
-        ${icons.edit} Edit Designation (${escapeHtml(getBranchShortLabel(state.user.branch))} · ${escapeHtml(yearBadge)})
+        ${icons.edit} Edit (${escapeHtml(getBranchShortLabel(state.user.branch))} · ${escapeHtml(yearBadge)})
       </button>
     </div>
   `;
@@ -1523,15 +1523,15 @@ function renderCourseCard(course, idx = 0) {
   const resources = getCourseResources(course);
   const uniquePlatforms = [...new Set(resources.map((r) => r.platform))];
   const recommended = isCourseRecommended(course);
+  const branchCodes = course.branches.slice(0, 3).map((b) => b.toUpperCase()).join(' · ') + (course.branches.length > 3 ? ' +' : '');
 
   return `
-    <article class="course-card glass glass-card stagger-item" style="--i:${Math.min(idx, 10)};">
-      <div class="card-top-row">
-        <div style="display:flex;gap:6px;flex-wrap:wrap;">
-          <span class="badge badge-indigo">${escapeHtml(course.branches.slice(0, 3).map((b) => b.toUpperCase()).join(' · '))}${course.branches.length > 3 ? ' +' : ''}</span>
-          ${recommended ? `<span class="badge badge-free">Recommended</span>` : `<span class="badge badge-slate">${escapeHtml(course.level)}</span>`}
-        </div>
-        <span class="badge badge-sky">${escapeHtml(course.duration)}</span>
+    <article class="course-card glass glass-card" style="--i:${Math.min(idx, 10)};">
+      <div class="card-meta-row">
+        <span class="card-meta-left">${escapeHtml(branchCodes)} · ${escapeHtml(course.duration)}</span>
+        <span class="card-meta-right ${recommended ? 'is-recommended' : ''}">
+          ${recommended ? `<span class="meta-status-dot" aria-hidden="true"></span>Recommended` : escapeHtml(course.level)}
+        </span>
       </div>
 
       <h3 class="course-title">
@@ -1543,14 +1543,14 @@ function renderCourseCard(course, idx = 0) {
 
       <div class="card-platforms">
         ${uniquePlatforms
-          .map((p) => `<span class="platform-pill ${platformClass(p)}">${escapeHtml(p)}</span>`)
+          .map((p) => `<span class="platform-chip">${escapeHtml(p)}</span>`)
           .join('')}
       </div>
 
       <div class="mini-progress-wrap">
         <div class="mini-progress-meta">
-          <span>Personal Study Progress</span>
-          <span>${progress.done}/${progress.total} done (${progress.pct}%)</span>
+          <span>Study Progress</span>
+          <span>${progress.done}/${progress.total} (${progress.pct}%)</span>
         </div>
         <div class="progress-track">
           <div class="progress-fill" style="--p:${(progress.pct / 100).toFixed(4)};"></div>
@@ -1713,8 +1713,8 @@ function renderOverallProgressCard() {
         <div class="progress-track" style="height:12px;margin-top:14px;">
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
-        <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">
-          Complete 100% of any course's personal study resources to unlock its Verified Exam (25 Qs · 40 Min · ≥ 20/25 to earn a signed certificate).
+        <div style="font-size:0.8rem;color:var(--ink-muted);margin-top:8px;">
+          Complete 100% of a course's resources to unlock its 40-minute proctored exam (≥ 20/25 to earn a verified credential).
         </div>
         ${
           trackedCourses.length
@@ -2099,77 +2099,109 @@ function renderHuddleView() {
 
           ${
             visibleResources.length
-              ? `
-                <div class="grid-3">
-                  ${visibleResources
-                    .map((res, idx) => {
-                      const done = completedIds.includes(res.id);
-                      const isDirectFree = res.cost === 'Free' || res.cost === 'Free + Certificate';
-                      const costClass = isDirectFree ? 'badge-free' : 'badge-audit';
-
-                      if (res.videoId) {
-                        const thumbUrl = `https://i.ytimg.com/vi/${res.videoId}/hqdefault.jpg`;
-                        return `
-                          <article class="resource-card video-resource-card glass glass-card stagger-item ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}" style="--i:${idx};">
-                            <button type="button" class="video-thumb-btn" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}" aria-label="Watch ${escapeHtml(res.title)} here">
-                              <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(res.title)}" class="video-thumb-img" loading="lazy" />
-                              <span class="video-play-overlay" aria-hidden="true">${icons.play}</span>
-                              ${res.tag ? `<span class="video-style-badge">${escapeHtml(res.tag)}</span>` : ''}
-                            </button>
-                            <div class="video-card-body">
-                              <div class="card-top-row">
-                                <span class="platform-pill ${platformClass(res.platform)}">YouTube</span>
-                                <span class="badge badge-free">${escapeHtml(res.cost)}</span>
-                              </div>
-                              <h3 class="resource-title">${escapeHtml(res.title)}</h3>
-                              <div class="resource-meta">${escapeHtml(res.provider)}</div>
-                              <div class="video-card-actions">
-                                <button type="button" class="btn btn-primary btn-sm" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}">
-                                  Watch Here ▶
-                                </button>
-                                <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
-                                  Open on YouTube ↗
-                                </a>
-                              </div>
-                              <div class="resource-actions">
-                                <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}">
-                                  <input type="checkbox" ${done ? 'checked' : ''} data-complete-resource="${escapeHtml(res.id)}" />
-                                  <span class="check-box"><span class="check-svg">${icons.check}</span></span>
-                                  <span>${done ? 'Completed' : 'Mark Completed'}</span>
-                                </label>
-                              </div>
+              ? (() => {
+                  const videoItems = visibleResources.filter((r) => Boolean(r.videoId));
+                  const readingItems = visibleResources.filter((r) => !r.videoId);
+                  return `
+                    ${
+                      videoItems.length
+                        ? `
+                          <div class="huddle-subsection">
+                            <div class="huddle-subhead">
+                              <h3 class="huddle-subtitle">Video Lectures</h3>
+                              <span class="huddle-subcount">${videoItems.length}</span>
                             </div>
-                          </article>
-                        `;
-                      }
-
-                      const metaParts = [res.provider, res.duration].filter(Boolean);
-                      return `
-                        <article class="resource-card glass glass-card stagger-item ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}" style="--i:${idx};">
-                          <div class="card-top-row">
-                            <span class="platform-pill ${platformClass(res.platform)}">${escapeHtml(res.platform)}</span>
-                            <span class="badge ${costClass}">${escapeHtml(res.cost)}</span>
+                            <div class="grid-3 huddle-video-grid">
+                              ${videoItems
+                                .map((res) => {
+                                  const done = completedIds.includes(res.id);
+                                  const thumbUrl = `https://i.ytimg.com/vi/${res.videoId}/hqdefault.jpg`;
+                                  return `
+                                    <article class="resource-card video-resource-card glass glass-card ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}">
+                                      <button type="button" class="video-thumb-btn" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}" aria-label="Watch ${escapeHtml(res.title)} here">
+                                        <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(res.title)}" class="video-thumb-img" loading="lazy" />
+                                        <span class="video-play-overlay" aria-hidden="true">${icons.play}</span>
+                                        ${res.tag ? `<span class="video-style-badge">${escapeHtml(res.tag)}</span>` : ''}
+                                      </button>
+                                      <div class="video-card-body">
+                                        <div class="card-meta-row">
+                                          <span class="platform-chip">YouTube</span>
+                                          <span class="meta-cost-tag">${escapeHtml(res.cost)}</span>
+                                        </div>
+                                        <h3 class="resource-title">${escapeHtml(res.title)}</h3>
+                                        <div class="resource-meta">${escapeHtml(res.provider)}</div>
+                                        <div class="video-card-actions">
+                                          <button type="button" class="btn btn-primary btn-sm" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}">
+                                            Watch Here
+                                          </button>
+                                          <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
+                                            YouTube ${icons.external}
+                                          </a>
+                                        </div>
+                                        <div class="resource-actions">
+                                          <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}">
+                                            <input type="checkbox" ${done ? 'checked' : ''} data-complete-resource="${escapeHtml(res.id)}" />
+                                            <span class="check-box"><span class="check-svg">${icons.check}</span></span>
+                                            <span>${done ? 'Completed' : 'Mark Completed'}</span>
+                                          </label>
+                                        </div>
+                                      </div>
+                                    </article>
+                                  `;
+                                })
+                                .join('')}
+                            </div>
                           </div>
-                          <h3 class="resource-title">${escapeHtml(res.title)}</h3>
-                          <div class="resource-meta">
-                            ${escapeHtml(metaParts.join(' · '))}
+                        `
+                        : ''
+                    }
+                    ${
+                      readingItems.length
+                        ? `
+                          <div class="huddle-subsection">
+                            <div class="huddle-subhead">
+                              <h3 class="huddle-subtitle">Courses, Reading &amp; Docs</h3>
+                              <span class="huddle-subcount">${readingItems.length}</span>
+                            </div>
+                            <div class="grid-3 huddle-reading-grid">
+                              ${readingItems
+                                .map((res) => {
+                                  const done = completedIds.includes(res.id);
+                                  const metaParts = [res.provider, res.duration].filter(Boolean);
+                                  return `
+                                    <article class="resource-card reading-resource-card glass glass-card ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}">
+                                      <div class="reading-card-banner ${platformClass(res.platform)}">
+                                        <div class="reading-banner-top">
+                                          <span class="reading-platform-name">${escapeHtml(res.platform)}</span>
+                                          <span class="reading-cost-badge">${escapeHtml(res.cost)}</span>
+                                        </div>
+                                        <div class="reading-provider-line">${escapeHtml(res.provider || 'Official Curriculum & Docs')}</div>
+                                      </div>
+                                      <div class="reading-card-body">
+                                        <h3 class="resource-title">${escapeHtml(res.title)}</h3>
+                                        <div class="resource-meta">${escapeHtml(metaParts.join(' · ') || 'Structured course & reference')}</div>
+                                        <div class="resource-actions">
+                                          <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}">
+                                            <input type="checkbox" ${done ? 'checked' : ''} data-complete-resource="${escapeHtml(res.id)}" />
+                                            <span class="check-box"><span class="check-svg">${icons.check}</span></span>
+                                            <span>${done ? 'Completed' : 'Mark Completed'}</span>
+                                          </label>
+                                          <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
+                                            Open Source ${icons.external}
+                                          </a>
+                                        </div>
+                                      </div>
+                                    </article>
+                                  `;
+                                })
+                                .join('')}
+                            </div>
                           </div>
-                          <div class="resource-actions">
-                            <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}">
-                              <input type="checkbox" ${done ? 'checked' : ''} data-complete-resource="${escapeHtml(res.id)}" />
-                              <span class="check-box"><span class="check-svg">${icons.check}</span></span>
-                              <span>${done ? 'Completed' : 'Mark Completed'}</span>
-                            </label>
-                            <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
-                              Open Source ${icons.external}
-                            </a>
-                          </div>
-                        </article>
-                      `;
-                    })
-                    .join('')}
-                </div>
-              `
+                        `
+                        : ''
+                    }
+                  `;
+                })()
               : `
                 <div class="empty-state glass">
                   <h3 style="font-family:var(--font-display);margin-bottom:6px;">No ${escapeHtml(state.activePlatform)} resources in this course</h3>
@@ -2255,37 +2287,74 @@ function renderAboutView() {
 function renderEntryLanding() {
   return `
     <div class="welcome-stage">
-      <header class="welcome-brand-header">
-        <div class="welcome-brand-mark" aria-hidden="true">${icons.cap}</div>
-        <div class="welcome-brand-name">GRAD GUIDE</div>
-        <div class="welcome-brand-slogan">YOUR CAREER COMPASS</div>
+      <header class="welcome-topbar">
+        <div class="welcome-topbar-brand">
+          <span class="brand-mark">${icons.cap}</span>
+          <span class="welcome-topbar-name">Grad Guide</span>
+        </div>
+        <button type="button" class="btn btn-glass btn-sm" data-entry-screen="login">
+          Sign In
+        </button>
       </header>
 
       <div class="welcome-grid">
         <section class="welcome-copy">
+          <div class="welcome-eyebrow">Engineering Roadmaps &amp; Verified Credentials</div>
           <h1 class="welcome-heading">
-            <span class="welcome-line-top">Welcome to</span>
-            <span class="welcome-line-brand">Grad Guide</span>
+            Master Your Engineering Branch. <span class="welcome-accent">Prove It.</span>
           </h1>
           <p class="welcome-subtitle">
-            Discover curated courses and clear paths<br class="welcome-br" />
-            waiting just for you.
+            Curated free courses across top academies, paired with proctored assessments and cryptographically verifiable credentials.
           </p>
           <div class="welcome-cta-wrap">
-            <button type="button" class="welcome-start-btn" data-entry-screen="login">
-              GET STARTED
+            <button type="button" class="btn btn-primary welcome-cta-primary" data-entry-screen="signup">
+              Get Started ${icons.arrowRight}
             </button>
+            <button type="button" class="btn btn-glass welcome-cta-secondary" data-entry-screen="login">
+              Sign In
+            </button>
+          </div>
+          <div class="welcome-gemini-row">
             ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
           </div>
         </section>
 
-        <div class="welcome-art" aria-hidden="true">
-          <div class="welcome-ring ring-outer"></div>
-          <div class="welcome-ring ring-inner"></div>
-          <div class="welcome-prism glass">
-            <span class="prism-dot"></span>
+        <div class="welcome-preview" aria-hidden="true">
+          <div class="preview-card glass-strong">
+            <div class="preview-card-top">
+              <div class="preview-card-brand">
+                <span class="preview-mini-logo">${icons.cap}</span>
+                <div>
+                  <div class="preview-brand-label">GRAD GUIDE</div>
+                  <div class="preview-brand-sub">VERIFIED CREDENTIAL</div>
+                </div>
+              </div>
+              <span class="preview-status-pill"><span class="preview-dot"></span>Verified</span>
+            </div>
+            <div class="preview-card-title">Data Structures &amp; Algorithms</div>
+            <div class="preview-card-meta">Computer Science · 25 Qs · 40 Min Proctored</div>
+            <div class="preview-progress-head">
+              <span>Course Completion</span>
+              <strong>100%</strong>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill" style="--p:1;"></div>
+            </div>
+            <div class="preview-telemetry">
+              <div>
+                <span class="preview-tel-label">Score</span>
+                <strong class="preview-tel-val">23 / 25</strong>
+              </div>
+              <div>
+                <span class="preview-tel-label">Signature</span>
+                <strong class="preview-tel-val">HMAC-SHA256</strong>
+              </div>
+              <div>
+                <span class="preview-tel-label">Sources</span>
+                <strong class="preview-tel-val">YT · NPTEL</strong>
+              </div>
+            </div>
           </div>
-          <div class="welcome-accent-line"></div>
         </div>
       </div>
     </div>
@@ -2488,7 +2557,7 @@ function renderSignUpCard() {
             <label class="form-label" for="signup-branch">Branch</label>
             <select id="signup-branch" class="form-input form-select">
               ${BRANCHES.map(
-                (b) => `<option value="${escapeHtml(b.id)}" ${state.authFormDraft.branch === b.id ? 'selected' : ''}>${escapeHtml(b.icon)} ${escapeHtml(b.label)}</option>`
+                (b) => `<option value="${escapeHtml(b.id)}" ${state.authFormDraft.branch === b.id ? 'selected' : ''}>${escapeHtml(b.label)}</option>`
               ).join('')}
             </select>
           </div>
@@ -2659,7 +2728,7 @@ function renderOnboardingModal() {
                 ${BRANCHES.map(
                   (b) => `
                   <button type="button" class="option-tile ${selectedBranch === b.id ? 'selected' : ''}" data-pick-branch="${escapeHtml(b.id)}">
-                    <div class="option-title">${escapeHtml(b.icon)} ${escapeHtml(b.label)}</div>
+                    <div class="option-title">${escapeHtml(b.label)}</div>
                     <div class="option-desc">${escapeHtml(b.id.toUpperCase())} track</div>
                   </button>
                 `
@@ -3396,7 +3465,13 @@ function renderPassportPage() {
                       .join('')}
                   </div>
                 `
-                : `<div class="empty-state glass"><p style="color:var(--ink-muted);">No verified proctored credentials published yet.</p></div>`
+                : `
+                  <div class="passport-empty-state">
+                    <div class="passport-empty-icon">${icons.shieldCheck}</div>
+                    <h3 class="passport-empty-title">No verified credentials yet</h3>
+                    <p class="passport-empty-copy">Complete 100% of a course's study resources and pass its 40-minute proctored exam to publish a signed credential here.</p>
+                  </div>
+                `
             }
           </div>
         </section>

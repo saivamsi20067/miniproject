@@ -4,42 +4,42 @@ export const BRANCHES = [
   {
     "id": "cse",
     "label": "Computer Science (CSE)",
-    "icon": "💻"
+    "icon": ""
   },
   {
     "id": "it",
     "label": "Information Technology (IT)",
-    "icon": "🌐"
+    "icon": ""
   },
   {
     "id": "aids",
     "label": "AI & Data Science",
-    "icon": "🤖"
+    "icon": ""
   },
   {
     "id": "ece",
     "label": "Electronics & Comm. (ECE)",
-    "icon": "📡"
+    "icon": ""
   },
   {
     "id": "eee",
     "label": "Electrical (EEE)",
-    "icon": "⚡"
+    "icon": ""
   },
   {
     "id": "mech",
     "label": "Mechanical Engineering",
-    "icon": "⚙️"
+    "icon": ""
   },
   {
     "id": "civil",
     "label": "Civil Engineering",
-    "icon": "🏗️"
+    "icon": ""
   },
   {
     "id": "biz",
     "label": "BBA / MBA / Finance",
-    "icon": "📊"
+    "icon": ""
   }
 ];
 

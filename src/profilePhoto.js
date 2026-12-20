@@ -334,7 +334,7 @@ export function renderCompleteProfileModal({
                     <select id="cp-branch" class="form-input form-select">
                       ${branches
                         .map(
-                          (b) => `<option value="${escapeHtml(b.id)}" ${draftBranch === b.id ? 'selected' : ''}>${escapeHtml(b.icon)} ${escapeHtml(b.label)}</option>`
+                          (b) => `<option value="${escapeHtml(b.id)}" ${draftBranch === b.id ? 'selected' : ''}>${escapeHtml(b.label)}</option>`
                         )
                         .join('')}
                     </select>
