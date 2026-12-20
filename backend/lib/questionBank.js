@@ -494,8 +494,76 @@ Object.keys(QUESTION_BANK).forEach((cid) => {
   QUESTION_BANK[cid] = base.concat(tough);
 });
 
-function getCourseQuestions(courseId) {
-  return QUESTION_BANK[courseId] || [];
+const KEYWORD_MAP = [
+  ['c-prog', 'c-programming'],
+  ['c language', 'c-programming'],
+  ['dsa', 'data-structures'],
+  ['data structure', 'data-structures'],
+  ['algorithm', 'data-structures'],
+  ['python', 'python-core'],
+  ['java', 'java-oop'],
+  ['c++', 'cpp-stl'],
+  ['cpp', 'cpp-stl'],
+  ['stl', 'cpp-stl'],
+  ['dbms', 'dbms-sql'],
+  ['sql', 'dbms-sql'],
+  ['database', 'dbms-sql'],
+  ['operating system', 'os-cn'],
+  ['computer network', 'os-cn'],
+  ['os-cn', 'os-cn'],
+  ['web', 'fullstack-web'],
+  ['fullstack', 'fullstack-web'],
+  ['react', 'fullstack-web'],
+  ['machine learning', 'ai-ml-systems'],
+  ['ai', 'ai-ml-systems'],
+  ['cyber', 'cybersecurity'],
+  ['security', 'cybersecurity'],
+  ['cloud', 'cloud-devops-placement'],
+  ['devops', 'cloud-devops-placement'],
+  ['docker', 'cloud-devops-placement'],
+  ['ui', 'ui-ux-design'],
+  ['ux', 'ui-ux-design'],
+  ['figma', 'ui-ux-design'],
+  ['embedded', 'embedded-vlsi'],
+  ['vlsi', 'embedded-vlsi'],
+  ['cad', 'cad-ev-mech'],
+  ['ev', 'cad-ev-mech'],
+  ['mech', 'cad-ev-mech'],
+  ['civil', 'civil-bim'],
+  ['bim', 'civil-bim'],
+  ['finance', 'product-finance-analytics'],
+  ['analytics', 'product-finance-analytics'],
+  ['product', 'product-finance-analytics'],
+];
+
+function getGeneralFallbackPool() {
+  return [
+    ...((QUESTION_BANK['data-structures'] || []).slice(0, 10)),
+    ...((QUESTION_BANK['c-programming'] || []).slice(0, 8)),
+    ...((QUESTION_BANK['os-cn'] || []).slice(0, 7)),
+  ];
+}
+
+function getFallbackQuestions(courseId, courseTitle = '') {
+  const rawId = String(courseId || '').trim();
+  if (rawId && Array.isArray(QUESTION_BANK[rawId]) && QUESTION_BANK[rawId].length > 0) {
+    return QUESTION_BANK[rawId];
+  }
+  const slug = rawId.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  if (slug && Array.isArray(QUESTION_BANK[slug]) && QUESTION_BANK[slug].length > 0) {
+    return QUESTION_BANK[slug];
+  }
+  const haystack = `${rawId} ${courseTitle}`.toLowerCase();
+  for (const [kw, key] of KEYWORD_MAP) {
+    if (haystack.includes(kw) && Array.isArray(QUESTION_BANK[key]) && QUESTION_BANK[key].length > 0) {
+      return QUESTION_BANK[key];
+    }
+  }
+  return getGeneralFallbackPool();
+}
+
+function getCourseQuestions(courseId, courseTitle = '') {
+  return getFallbackQuestions(courseId, courseTitle);
 }
 
 function getAllCourseIds() {
@@ -505,5 +573,6 @@ function getAllCourseIds() {
 module.exports = {
   QUESTION_BANK,
   getCourseQuestions,
+  getFallbackQuestions,
   getAllCourseIds,
 };

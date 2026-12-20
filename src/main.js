@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-7';
+} from './courseCatalog.js?v=20261220-8';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261220-7';
+} from './authService.js?v=20261220-8';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-7';
+} from './certificate.js?v=20261220-8';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,25 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-7';
+} from './certificateMaker.js?v=20261220-8';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-7';
+} from './examModal.js?v=20261220-8';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-7';
+} from './demoAccounts.js?v=20261220-8';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-7';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-7';
+} from './feedbackUI.js?v=20261220-8';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-8';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +125,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261220-7';
+} from './profilePhoto.js?v=20261220-8';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -201,6 +201,7 @@ const state = {
   certificateModal: null, // { payload, verificationUrl, shareUrl, caption, linkedInShareOffsiteUrl, linkedInProfileUrl }
   masterLicenseModal: null, // { passport, passportUrl }
   certTheme: (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark') ? 'obsidian' : 'alabaster', // 'alabaster' | 'obsidian'
+  certModalTab: 'course', // 'course' | 'master'
   theme: (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'light',
   certFormat: 'landscape', // 'landscape' | 'square'
   showCertPhoto: true,
@@ -289,6 +290,8 @@ const state = {
 
 let toastTimer = null;
 let revealObserver = null;
+let lastRenderedRoute = null;
+const animatedStatRoutes = new Set();
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -300,7 +303,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-7" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-8" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -593,6 +596,23 @@ function toggleCourseEnrollment(courseId) {
     }
   }
   showToast(added ? `Added ${course?.title || 'course'} to your courses` : `Removed ${course?.title || 'course'}`);
+  // Update toggle buttons in place (no full #app wipe or animation replay)
+  const btns = document.querySelectorAll(`[data-toggle-enroll="${CSS.escape ? CSS.escape(courseId) : courseId}"]`);
+  if (btns.length && state.view !== 'home') {
+    btns.forEach((btn) => {
+      const isHuddleHero = btn.textContent.includes('Enrolled') || btn.textContent.includes('Add to My Selected');
+      if (added) {
+        btn.classList.remove('btn-glass', 'btn-primary');
+        btn.classList.add('btn-enrolled');
+        btn.innerHTML = isHuddleHero ? `${icons.check} Enrolled in My Selected Courses` : `${icons.check} Selected`;
+      } else {
+        btn.classList.remove('btn-enrolled');
+        btn.classList.add(isHuddleHero ? 'btn-primary' : 'btn-glass');
+        btn.innerHTML = isHuddleHero ? '+ Add to My Selected Courses' : '+ Select Course';
+      }
+    });
+    return;
+  }
   render();
 }
 
@@ -825,7 +845,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-7" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-8" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -893,7 +913,7 @@ function buildProctoredPostCaption(payload, verificationUrl) {
   const total = Number(payload.total || 25);
   const pct = Number.isFinite(Number(payload.score)) ? Math.round((Number(payload.score) / total) * 100) : 100;
   const scoreLine = Number.isFinite(Number(payload.score))
-    ? `\nScore: ${payload.score}/${total} (${pct}%) · Proctored 40m Exam · ${payload.tabStrikes || 0} Tab Violations`
+    ? `\nScore: ${payload.score}/${total} (${pct}%) · Proctored 60m Exam · ${payload.tabStrikes || 0} Tab Violations`
     : '';
   const projLine = payload.projectUrl ? `\nProject: ${payload.projectUrl}` : '';
   return `Proud to earn my Verified Credential in "${courseName}" on Grad Guide! 🎓${scoreLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify this signed credential:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #CareerGrowth`;
@@ -913,6 +933,7 @@ function openSignedCertificateModal(record) {
   if (state.theme === 'dark') {
     state.certTheme = 'obsidian';
   }
+  state.certModalTab = 'course';
   state.certificateModal = {
     payload: record,
     verificationUrl,
@@ -1209,7 +1230,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
         reason === 'TAB_VIOLATION'
           ? 'Exam terminated due to switching tabs/windows twice. A 24-hour retry cooldown is now active.'
           : reason === 'TIME_EXPIRED'
-          ? 'Exam submission arrived past the 40-minute deadline + 15s grace window. A 24-hour retry cooldown is now active.'
+          ? 'Exam submission arrived past the 60-minute deadline + 15s grace window. A 24-hour retry cooldown is now active.'
           : res.message || `You scored ${score}/${total} (${pct}%). Passing requires ≥ 20/25 (80%). Retry in 24 hours.`,
       unlockAt,
     };
@@ -1232,7 +1253,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
         message:
           reason === 'TAB_VIOLATION'
             ? 'Exam terminated due to tab switching violation. A 24-hour retry cooldown is now active.'
-            : 'Exam time limit expired (40:00). A 24-hour retry cooldown is now active.',
+            : 'Exam time limit expired (60:00). A 24-hour retry cooldown is now active.',
         unlockAt,
       };
     } else {
@@ -1745,7 +1766,7 @@ function renderOverallProgressCard() {
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
         <div style="font-size:0.8rem;color:var(--ink-muted);margin-top:8px;">
-          Complete 100% of a course's resources to unlock its 40-minute proctored exam (≥ 20/25 to earn a verified credential).
+          Complete 100% of a course's resources to unlock its 60-minute proctored exam (≥ 20/25 to earn a verified credential).
         </div>
         ${
           trackedCourses.length
@@ -1754,11 +1775,15 @@ function renderOverallProgressCard() {
                 ${trackedCourses
                   .map((c) => {
                     const p = getCourseProgress(c);
+                    const cert = getVerifiedCertForCourse(c.id);
+                    const actionAttr = cert
+                      ? `data-open-course-cert="${escapeHtml(c.id)}"`
+                      : `data-open-huddle="${escapeHtml(c.id)}"`;
                     return `
-                      <button type="button" class="progress-mini-item" data-open-huddle="${escapeHtml(c.id)}">
+                      <button type="button" class="progress-mini-item" ${actionAttr} title="${cert ? 'View verified certificate for ' + escapeHtml(c.title) : 'Open ' + escapeHtml(c.title) + ' in Resource Huddle'}">
                         <div class="mini-progress-meta" style="margin-bottom:5px;">
                           <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.title)}</span>
-                          <strong>${p.pct}%</strong>
+                          <strong>${cert ? `${icons.award} ` : ''}${p.pct}%</strong>
                         </div>
                         <div class="progress-track" style="height:6px;">
                           <div class="progress-fill" style="--p:${(p.pct / 100).toFixed(4)};"></div>
@@ -1794,28 +1819,28 @@ function renderHomeView() {
             <span>Career Guidance for College Students &amp; Freshers</span>
           </div>
 
-          <h1 class="hero-title stagger-item" style="--i:1;">
-            One clear <span class="text-gradient">Grad Guide</span> across every learning platform.
+          <h1 class="hero-title hero-enter">
+            One clear <span class="hero-brand-shimmer">Grad Guide</span> across every learning platform.
           </h1>
 
-          <p class="hero-subtitle stagger-item" style="--i:2;">
+          <p class="hero-subtitle hero-enter" style="--delay:60ms;">
             Pick your branch and year, enroll in curated courses, and learn from free &amp; audited resources huddled from YouTube, Coursera, NPTEL, freeCodeCamp, edX, Khan Academy, and Official Docs.
           </p>
 
-          <form class="hero-search-wrap stagger-item" style="--i:3;" id="hero-search-form">
+          <form class="hero-search-wrap hero-enter" style="--delay:110ms;" id="hero-search-form">
             <div class="search-bar glass-strong">
               <span class="search-icon">${icons.search}</span>
               <input
                 id="hero-search-input"
                 class="search-input"
                 type="text"
-                placeholder="Search DSA, VLSI, CAD, Python, NPTEL, Coursera, SQL..."
+                placeholder="Search DSA, C, NPTEL, docs..."
                 value="${escapeHtml(state.heroQuery)}"
                 autocomplete="off"
               />
               <span class="kbd" style="margin-right:4px;">⌘K</span>
-              <button type="submit" class="btn btn-primary">
-                Explore ${icons.arrowRight}
+              <button type="submit" class="btn btn-primary search-submit-btn" aria-label="Search">
+                <span class="search-submit-label">Explore</span> ${icons.arrowRight}
               </button>
             </div>
           </form>
@@ -1838,21 +1863,21 @@ function renderHomeView() {
             ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
           </div>
 
-          <div class="stats-strip stagger-item" style="--i:5;">
+          <div class="stats-strip">
             <div class="stat-glass glass">
-              <div class="stat-value">${BRANCHES.length}</div>
+              <div class="stat-value" data-count-target="${BRANCHES.length}" data-count-suffix="">${BRANCHES.length}</div>
               <div class="stat-label">Academic Branches</div>
             </div>
             <div class="stat-glass glass">
-              <div class="stat-value">${COURSES.length}</div>
+              <div class="stat-value" data-count-target="${COURSES.length}" data-count-suffix="">${COURSES.length}</div>
               <div class="stat-label">Curated Courses</div>
             </div>
             <div class="stat-glass glass">
-              <div class="stat-value">${totalResources}+</div>
+              <div class="stat-value" data-count-target="${totalResources}" data-count-suffix="+">${totalResources}+</div>
               <div class="stat-label">Huddled Resources</div>
             </div>
             <div class="stat-glass glass">
-              <div class="stat-value">${ACADEMY_PARTNERS.length}</div>
+              <div class="stat-value" data-count-target="${ACADEMY_PARTNERS.length}" data-count-suffix="">${ACADEMY_PARTNERS.length}</div>
               <div class="stat-label">Top Free Academies</div>
             </div>
           </div>
@@ -2099,7 +2124,7 @@ function renderHuddleView() {
                     </div>
                     <div class="unlock-step ${elig.passedExam ? 'done' : ''}">
                       <span>${elig.passedExam ? '✓' : '2'}</span>
-                      <span>Step 2: Pass 40-min Proctored Exam (≥ 20/25)</span>
+                      <span>Step 2: Pass 60-min Proctored Exam (≥ 20/25)</span>
                     </div>
                   </div>
                   <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
@@ -2333,20 +2358,19 @@ function renderEntryLanding() {
       </header>
 
       <section class="welcome-hero-centered">
-        <div class="welcome-eyebrow">ENGINEERING ROADMAPS &amp; VERIFIED CREDENTIALS</div>
-        <h1 class="welcome-wordmark ${isDark ? 'is-dark' : ''}">Grad Guide</h1>
-        <p class="welcome-subtitle-centered">
+        <div class="welcome-eyebrow hero-enter">ENGINEERING ROADMAPS &amp; VERIFIED CREDENTIALS</div>
+        <h1 class="welcome-wordmark hero-enter ${isDark ? 'is-dark' : ''}" style="--delay:60ms;">
+          <span class="hero-brand-shimmer">Grad Guide</span>
+        </h1>
+        <p class="welcome-subtitle-centered hero-enter" style="--delay:120ms;">
           Master your engineering branch with curated multi-platform courses, proctored AI assessments, and verifiable LinkedIn credentials.
         </p>
-        <div class="welcome-cta-centered">
+        <div class="welcome-cta-centered hero-enter" style="--delay:170ms;">
           <button type="button" class="btn btn-primary welcome-cta-primary" data-entry-screen="signup">
             Get Started ${icons.arrowRight}
           </button>
-          <button type="button" class="btn btn-glass welcome-cta-secondary" data-entry-screen="login">
-            Sign In
-          </button>
         </div>
-        <div class="welcome-gemini-centered">
+        <div class="welcome-gemini-centered hero-enter" style="--delay:220ms;">
           ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
         </div>
       </section>
@@ -2365,7 +2389,7 @@ function renderEntryLanding() {
             <div class="feature-icon-box" aria-hidden="true">${icons.shieldCheck}</div>
             <h2 class="feature-card-title">Proctored AI Assessments Powered by Gemini</h2>
             <p class="feature-card-copy">
-              Dynamic 25-question, 40-minute timed exams with encrypted answer keys and tab-switch proctoring to guarantee genuine mastery.
+              Dynamic 25-question, 60-minute timed exams with encrypted answer keys and tab-switch proctoring to guarantee genuine mastery.
             </p>
           </article>
 
@@ -3000,12 +3024,19 @@ function renderSourcesTranscriptCard(sources, heading = 'Completed Curriculum & 
 function renderCertificateModal() {
   const cert = state.certificateModal;
   if (!cert) return '';
-  const { payload, verificationUrl, linkedInShareOffsiteUrl, linkedInProfileUrl } = cert;
+  const allCerts = getAllVerifiedCerts().sort((a, b) =>
+    String(b.issuedAt || '').localeCompare(String(a.issuedAt || ''))
+  );
+  const isMasterTab = state.certModalTab === 'master' && allCerts.length > 0;
+  const { payload, verificationUrl } = cert;
   const hasScore = Number.isFinite(Number(payload.score)) && payload.total;
   const total = Number(payload.total || 25);
   const pct = hasScore ? Math.round((Number(payload.score) / total) * 100) : 100;
   const isObs = state.certTheme === 'obsidian';
   const isSq = state.certFormat === 'square';
+  const passportPayload = isMasterTab ? buildPassportPayload() : null;
+  const masterUid = state.user?.uid || '';
+  const masterShareUrl = `https://miniproject-chi-eight.vercel.app/api/share?passport=${encodeURIComponent(masterUid)}`;
 
   return `
     <div class="modal-backdrop" data-backdrop="certificate">
@@ -3013,26 +3044,78 @@ function renderCertificateModal() {
         <div class="cert-modal-head">
           <div>
             <span class="badge badge-free" style="margin-bottom:6px;">
-              ${icons.shieldCheck} ${hasScore ? `Score: ${payload.score}/${total} (${pct}%) · Proctored 40m Exam · ${payload.tabStrikes || 0} Violations` : 'Verified Signed Credential'}
+              ${icons.shieldCheck} ${
+                isMasterTab
+                  ? `Master Skill License · ${allCerts.length} Verified Course${allCerts.length === 1 ? '' : 's'}`
+                  : hasScore
+                  ? `Score: ${payload.score}/${total} (${pct}%) · Proctored 60m Exam · ${payload.tabStrikes || 0} Violations`
+                  : 'Verified Signed Credential'
+              }
             </span>
-            <h2 style="font-family:var(--font-display);font-size:1.32rem;font-weight:700;letter-spacing:-0.02em;">
-              ${escapeHtml(payload.courseTitle || payload.title || 'Official Completion Certificate')}
+            <h2 style="font-family:var(--font-display);font-size:1.32rem;font-weight:700;letter-spacing:-0.025em;">
+              ${escapeHtml(isMasterTab ? 'Verified Engineering Skill License' : (payload.courseTitle || payload.title || 'Official Completion Certificate'))}
             </h2>
           </div>
           <button type="button" class="auth-close-btn" style="position:static;" data-action="close-certificate" aria-label="Close certificate modal">${icons.close}</button>
         </div>
+
+        ${
+          allCerts.length > 0
+            ? `
+              <div class="cert-gallery-wrap" role="tablist" aria-label="Completed credentials switcher">
+                <div class="cert-gallery-label">Completed Credentials (${allCerts.length})</div>
+                <div class="cert-gallery-strip">
+                  ${allCerts
+                    .map((c) => {
+                      const active = !isMasterTab && c.courseId === payload.courseId;
+                      const cTotal = Number(c.total || 25);
+                      return `
+                        <button
+                          type="button"
+                          role="tab"
+                          aria-selected="${active}"
+                          class="cert-gallery-card ${active ? 'active' : ''}"
+                          data-cert-switch-course="${escapeHtml(c.courseId)}"
+                        >
+                          <span class="cert-gal-title">${escapeHtml(c.courseTitle || c.title || c.courseId)}</span>
+                          <span class="cert-gal-score">${escapeHtml(c.score ?? 0)}/${escapeHtml(cTotal)}</span>
+                        </button>
+                      `;
+                    })
+                    .join('')}
+                  <button
+                    type="button"
+                    role="tab"
+                    aria-selected="${isMasterTab}"
+                    class="cert-gallery-card cert-gal-master ${isMasterTab ? 'active' : ''}"
+                    data-cert-switch-master="1"
+                  >
+                    <span class="cert-gal-title">${icons.award} Master Skill License</span>
+                    <span class="cert-gal-score">All (${allCerts.length})</span>
+                  </button>
+                </div>
+              </div>
+            `
+            : ''
+        }
 
         <div class="cert-controls-bar">
           <div class="toggle-pill-group" role="group" aria-label="Certificate theme">
             <button type="button" class="toggle-pill ${!isObs ? 'active' : ''}" data-cert-theme="alabaster">Alabaster Frost</button>
             <button type="button" class="toggle-pill ${isObs ? 'active' : ''}" data-cert-theme="obsidian">Obsidian Titanium</button>
           </div>
-          <div class="toggle-pill-group" role="group" aria-label="Export format">
-            <button type="button" class="toggle-pill ${!isSq ? 'active' : ''}" data-cert-format="landscape">Certificate (3:2)</button>
-            <button type="button" class="toggle-pill ${isSq ? 'active' : ''}" data-cert-format="square">LinkedIn Card (1:1)</button>
-          </div>
           ${
-            isValidPhotoDataUrl(payload.studentPhotoDataUrl || state.user?.photoDataUrl)
+            isMasterTab
+              ? ''
+              : `
+                <div class="toggle-pill-group" role="group" aria-label="Export format">
+                  <button type="button" class="toggle-pill ${!isSq ? 'active' : ''}" data-cert-format="landscape">Certificate (3:2)</button>
+                  <button type="button" class="toggle-pill ${isSq ? 'active' : ''}" data-cert-format="square">LinkedIn Card (1:1)</button>
+                </div>
+              `
+          }
+          ${
+            isValidPhotoDataUrl((isMasterTab ? passportPayload?.photoDataUrl : payload.studentPhotoDataUrl) || state.user?.photoDataUrl)
               ? `
                 <label class="show-photo-toggle">
                   <input type="checkbox" id="cert-show-photo-toggle" ${state.showCertPhoto ? 'checked' : ''} />
@@ -3043,48 +3126,65 @@ function renderCertificateModal() {
           }
         </div>
 
-        <div class="cert-canvas-frame ${isSq ? 'is-square' : ''} ${isObs ? 'is-obsidian' : ''}">
-          <canvas id="certificate-canvas" width="${isSq ? 1600 : 2400}" height="1600"></canvas>
+        <div class="cert-canvas-frame ${!isMasterTab && isSq ? 'is-square' : ''} ${isObs ? 'is-obsidian' : ''}">
+          <canvas id="${isMasterTab ? 'master-license-canvas' : 'certificate-canvas'}" width="${!isMasterTab && isSq ? 1600 : 2400}" height="1600"></canvas>
         </div>
 
-        <div class="cert-meta-strip">
-          <div><strong>Credential ID:</strong> <code>${escapeHtml(payload.certId)}</code></div>
-          <div><strong>Issued:</strong> ${escapeHtml(payload.date)}</div>
-          <div class="cert-engine-meta">${renderGeminiBadge({ text: 'Powered by Gemini', variant: 'strip' })}</div>
-          ${
-            payload.projectUrl
-              ? `<a href="${escapeHtml(payload.projectUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link">${icons.github} Verified Project Repo ↗</a>`
-              : ''
-          }
-          <a href="${escapeHtml(verificationUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link">Open Public Verify Page ↗</a>
-        </div>
+        ${
+          isMasterTab
+            ? `
+              <div class="cert-actions-grid">
+                <a
+                  href="${escapeHtml(buildLinkedInMasterLicenseUrl({ uid: masterUid, targetRole: passportPayload?.targetRole, credentials: allCerts }))}"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  class="btn-linkedin"
+                >
+                  ${icons.linkedin} Add Master License to LinkedIn
+                </a>
+                <button type="button" class="btn btn-primary" data-action="download-master-license-png">
+                  ${icons.download} Download PNG
+                </button>
+                <button type="button" class="btn btn-glass" data-action="print-master-license-pdf">
+                  ${icons.download} Download PDF
+                </button>
+                <button type="button" class="btn btn-glass" data-action="share-passport" data-passport-share-url="${escapeHtml(masterShareUrl)}">
+                  ${icons.share} Share Passport Post
+                </button>
+              </div>
+            `
+            : `
+              <div class="cert-meta-strip">
+                <div><strong>Credential ID:</strong> <code>${escapeHtml(payload.certId)}</code></div>
+                <div><strong>Issued:</strong> ${escapeHtml(payload.date)}</div>
+                <div class="cert-engine-meta">${renderGeminiBadge({ text: 'Powered by Gemini', variant: 'strip' })}</div>
+                ${
+                  payload.projectUrl
+                    ? `<a href="${escapeHtml(payload.projectUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link">${icons.github} Verified Project Repo ↗</a>`
+                    : ''
+                }
+                <a href="${escapeHtml(verificationUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link">Open Public Verify Page ↗</a>
+              </div>
 
-        <div class="cert-actions-grid cert-actions-5">
-          <button
-            type="button"
-            class="btn-linkedin cert-action-li"
-            data-action="cert-add-linkedin-license"
-          >
-            ${icons.linkedin} Add to Licenses &amp; Certifications
-          </button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            id="cert-post-linkedin-btn"
-            data-action="cert-share-linkedin-post"
-          >
-            ${icons.share} Share as LinkedIn Post
-          </button>
-          <button type="button" class="btn btn-glass" data-action="download-certificate">
-            ${icons.download} Download PNG
-          </button>
-          <button type="button" class="btn btn-glass" data-action="print-certificate-pdf">
-            ${icons.download} Download PDF
-          </button>
-          <button type="button" class="btn btn-glass" data-action="copy-verify-link" id="copy-verify-btn">
-            ${icons.copy} Copy Verify Link
-          </button>
-        </div>
+              <div class="cert-actions-grid cert-actions-5">
+                <button type="button" class="btn-linkedin cert-action-li" data-action="cert-add-linkedin-license">
+                  ${icons.linkedin} Add to Licenses &amp; Certifications
+                </button>
+                <button type="button" class="btn btn-primary" id="cert-post-linkedin-btn" data-action="cert-share-linkedin-post">
+                  ${icons.share} Share Verified Post
+                </button>
+                <button type="button" class="btn btn-glass" data-action="download-certificate">
+                  ${icons.download} Download PNG
+                </button>
+                <button type="button" class="btn btn-glass" data-action="print-certificate-pdf">
+                  ${icons.download} Download PDF
+                </button>
+                <button type="button" class="btn btn-glass" data-action="copy-verify-link" id="copy-verify-btn">
+                  ${icons.copy} Copy Verify Link
+                </button>
+              </div>
+            `
+        }
       </div>
     </div>
   `;
@@ -3289,7 +3389,7 @@ function renderVerificationPage() {
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Exam Format</span>
-              <strong class="verify-detail-val">25 Qs · 40 Min Proctored</strong>
+              <strong class="verify-detail-val">25 Qs · 60 Min Proctored</strong>
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Time · Violations</span>
@@ -3498,7 +3598,7 @@ function renderPassportPage() {
                   <div class="passport-empty-state">
                     <div class="passport-empty-icon">${icons.shieldCheck}</div>
                     <h3 class="passport-empty-title">No verified credentials yet</h3>
-                    <p class="passport-empty-copy">Complete 100% of a course's study resources and pass its 40-minute proctored exam to publish a signed credential here.</p>
+                    <p class="passport-empty-copy">Complete 100% of a course's study resources and pass its 60-minute proctored exam to publish a signed credential here.</p>
                   </div>
                 `
             }
@@ -3587,9 +3687,48 @@ function renderVideoModal() {
   `;
 }
 
+function runStatCountUp(routeKey) {
+  if (animatedStatRoutes.has(routeKey)) return;
+  const nodes = document.querySelectorAll('.stat-value[data-count-target]');
+  if (!nodes.length) return;
+  animatedStatRoutes.add(routeKey);
+  if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+  const duration = 600;
+  const start = performance.now();
+  nodes.forEach((el) => {
+    const target = Number(el.getAttribute('data-count-target') || 0);
+    const suffix = el.getAttribute('data-count-suffix') || '';
+    if (!Number.isFinite(target) || target <= 0) return;
+    el.textContent = `0${suffix}`;
+    const tick = (now) => {
+      const t = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      el.textContent = `${Math.round(target * eased)}${suffix}`;
+      if (t < 1) requestAnimationFrame(tick);
+      else el.textContent = `${target}${suffix}`;
+    };
+    requestAnimationFrame(tick);
+  });
+}
+
 function render() {
   const root = document.getElementById('app');
   if (!root) return;
+
+  const routeKey = state.verifyToken
+    ? 'verify'
+    : state.passportUid
+    ? 'passport'
+    : !state.authReady
+    ? 'splash'
+    : !state.user
+    ? `welcome:${state.entryScreen}`
+    : state.view;
+  const isRouteChange = routeKey !== lastRenderedRoute;
+  const prevScrollY = window.scrollY;
+  lastRenderedRoute = routeKey;
+  root.classList.toggle('no-route-anim', !isRouteChange);
 
   if (state.verifyToken) {
     root.innerHTML = renderVerificationPage();
@@ -3706,16 +3845,28 @@ function render() {
   bindEvents();
   setupRevealObserver();
   if (state.certificateModal) {
-    const cCanvas = document.getElementById('certificate-canvas');
-    if (cCanvas) {
-      const fn = state.certFormat === 'square' ? renderLinkedInSquareCard : renderCertificateLandscape;
-      fn(cCanvas, state.certificateModal.payload, state.certificateModal.verificationUrl, state.certTheme, {
-        showPhoto: state.showCertPhoto,
-        fallbackPhotoUrl: state.user?.photoDataUrl || '',
-      }).catch(() => {});
+    if (state.certModalTab === 'master') {
+      const mCanvas = document.getElementById('master-license-canvas');
+      if (mCanvas) {
+        const pp = buildPassportPayload();
+        const ppUrl = `https://grad-guide-org.web.app/?passport=${encodeURIComponent(state.user?.uid || '')}`;
+        renderMasterLicenseCertificate(mCanvas, pp, ppUrl, state.certTheme, {
+          showPhoto: state.showCertPhoto,
+          fallbackPhotoUrl: state.user?.photoDataUrl || '',
+        }).catch(() => {});
+      }
+    } else {
+      const cCanvas = document.getElementById('certificate-canvas');
+      if (cCanvas) {
+        const fn = state.certFormat === 'square' ? renderLinkedInSquareCard : renderCertificateLandscape;
+        fn(cCanvas, state.certificateModal.payload, state.certificateModal.verificationUrl, state.certTheme, {
+          showPhoto: state.showCertPhoto,
+          fallbackPhotoUrl: state.user?.photoDataUrl || '',
+        }).catch(() => {});
+      }
     }
   }
-  if (state.masterLicenseModal) {
+  if (state.masterLicenseModal && !state.certificateModal) {
     const licCanvas = document.getElementById('master-license-canvas');
     if (licCanvas) {
       renderMasterLicenseCertificate(
@@ -3726,6 +3877,12 @@ function render() {
         { showPhoto: state.showCertPhoto, fallbackPhotoUrl: state.user?.photoDataUrl || '' }
       ).catch(() => {});
     }
+  }
+  if (!isRouteChange && prevScrollY > 0 && state.user) {
+    window.scrollTo({ top: prevScrollY, behavior: 'instant' });
+  }
+  if (isRouteChange && routeKey === 'home') {
+    runStatCountUp(routeKey);
   }
   renderToast();
 }
@@ -4471,7 +4628,26 @@ function bindEvents() {
   document.querySelectorAll('[data-open-course-cert]').forEach((el) => {
     el.addEventListener('click', (e) => {
       e.stopPropagation();
+      e.preventDefault();
       openCertificateModal({ courseId: el.getAttribute('data-open-course-cert') });
+    });
+  });
+
+  document.querySelectorAll('[data-cert-switch-course]').forEach((el) => {
+    el.addEventListener('click', () => {
+      const cid = el.getAttribute('data-cert-switch-course');
+      const found = getVerifiedCertForCourse(cid);
+      if (found) {
+        state.certModalTab = 'course';
+        openSignedCertificateModal(found);
+      }
+    });
+  });
+
+  document.querySelectorAll('[data-cert-switch-master]').forEach((el) => {
+    el.addEventListener('click', () => {
+      state.certModalTab = 'master';
+      render();
     });
   });
 
@@ -5360,8 +5536,45 @@ document.addEventListener('click', (e) => {
   }
 });
 
-// Keyboard shortcuts: ⌘K / Ctrl+K & Escape
+// Keyboard shortcuts: ⌘K / Ctrl+K, Escape, and Exam A–D / 1–4 / ← / →
 window.addEventListener('keydown', (e) => {
+  const tag = (document.activeElement?.tagName || '').toLowerCase();
+  const inInput = tag === 'input' || tag === 'textarea' || tag === 'select';
+
+  if (
+    state.examModal &&
+    !state.examModal.loading &&
+    !state.examModal.loadError &&
+    !state.examModal.result &&
+    !state.examModal.submitting &&
+    !inInput &&
+    !e.metaKey &&
+    !e.ctrlKey &&
+    !e.altKey
+  ) {
+    const k = e.key.toLowerCase();
+    const q = (state.examModal.questions || [])[state.examModal.currentIdx];
+    const optMap = { a: 0, b: 1, c: 2, d: 3, '1': 0, '2': 1, '3': 2, '4': 3 };
+    if (q && k in optMap) {
+      e.preventDefault();
+      state.examModal.answers = { ...state.examModal.answers, [q.id]: optMap[k] };
+      render();
+      return;
+    }
+    if (e.key === 'ArrowLeft' && state.examModal.currentIdx > 0) {
+      e.preventDefault();
+      state.examModal.currentIdx -= 1;
+      render();
+      return;
+    }
+    if (e.key === 'ArrowRight' && state.examModal.currentIdx < (state.examModal.questions?.length || 1) - 1) {
+      e.preventDefault();
+      state.examModal.currentIdx += 1;
+      render();
+      return;
+    }
+  }
+
   if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
     if (!state.user) return;
     e.preventDefault();

@@ -7548,3 +7548,596 @@ html[data-theme="dark"] .spam-hint-box {
   border-color: rgba(255, 255, 255, 0.1);
   color: #cbd5e1;
 }
+
+/* ================================================================
+   v20261220-8 — 9 CRITICAL FIXES:
+   Route-only animations, Unified Display Font, Shimmer Hero,
+   Dark Contrast, Credentials Gallery, Mobile Search, High-Opacity
+   Dropdown/Modals, and Executive Proctored Exam Studio
+   ================================================================ */
+
+/* 1. Unified Brand Display Font (Exact Navbar Wordmark Font) */
+:root {
+  --font-display: 'Outfit', 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+h1, h2, h3,
+.brand,
+.welcome-topbar-name,
+.welcome-wordmark,
+.hero-title,
+.section-title,
+.progress-overview-title,
+.course-title,
+.course-title button,
+.resource-title,
+.feature-card-title,
+.picker-title,
+.entry-form-title,
+.exam-modal-title,
+.huddle-subtitle,
+.about-card-title,
+.footer-brand-name,
+.passport-empty-title {
+  font-family: var(--font-display);
+  letter-spacing: -0.03em;
+}
+
+/* 2. Suppress Route & Stagger Animations on In-Page Button Clicks */
+#app.no-route-anim .view-stage,
+#app.no-route-anim .course-card,
+#app.no-route-anim .welcome-feature-card,
+#app.no-route-anim .video-resource-card,
+#app.no-route-anim .reading-resource-card,
+#app.no-route-anim .hero-enter {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+/* 3. Hero Upward Reveal (Plays Once Per Route Load) + Ambient Shimmer */
+@keyframes ggHeroEnter {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.hero-enter {
+  animation: ggHeroEnter 420ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: var(--delay, 0ms);
+}
+
+@keyframes ggBrandShimmer {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.hero-brand-shimmer {
+  background: linear-gradient(90deg, #1d4ed8 0%, #4f46e5 35%, #0ea5e9 65%, #1d4ed8 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+  animation: ggBrandShimmer 6s ease-in-out infinite;
+}
+
+html[data-theme="dark"] .hero-brand-shimmer {
+  background: linear-gradient(90deg, #60a5fa 0%, #a78bfa 35%, #38bdf8 65%, #60a5fa 100%);
+  background-size: 200% auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent !important;
+}
+
+/* 4. High-Opacity Profile Dropdown, Mobile Drawer & Modals (Zero Bleed-Through) */
+.user-dropdown,
+.mobile-drawer {
+  background: rgba(255, 255, 255, 0.94) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 20px 50px -12px rgba(15, 23, 42, 0.22) !important;
+}
+
+.modal-card.glass-strong {
+  background: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(28px) saturate(180%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(180%) !important;
+  border: 1px solid rgba(15, 23, 42, 0.10) !important;
+  box-shadow: 0 24px 60px -12px rgba(15, 23, 42, 0.22) !important;
+}
+
+html[data-theme="dark"] .user-dropdown,
+html[data-theme="dark"] .mobile-drawer,
+html[data-theme="dark"] .modal-card.glass-strong {
+  background: rgba(15, 23, 42, 0.95) !important;
+  backdrop-filter: blur(28px) saturate(160%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(160%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  box-shadow: 0 24px 60px -12px rgba(0, 0, 0, 0.70) !important;
+}
+
+/* 5. Dark Mode Contrast Fixes (Stats Strip, Unlock Steps, Search, Modals) */
+html[data-theme="dark"] .stat-glass {
+  background: rgba(15, 23, 42, 0.64);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] .stat-value {
+  color: #f8fafc !important;
+  font-weight: 800;
+  background: none !important;
+  -webkit-text-fill-color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .stat-label {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .unlock-step {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  color: #e2e8f0 !important;
+}
+
+html[data-theme="dark"] .unlock-step > span:first-child {
+  background: rgba(96, 165, 250, 0.20) !important;
+  color: #93c5fd !important;
+  border-color: rgba(96, 165, 250, 0.30) !important;
+}
+
+html[data-theme="dark"] .unlock-step.done {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border-color: rgba(16, 185, 129, 0.34) !important;
+  color: #d1fae5 !important;
+}
+
+html[data-theme="dark"] .unlock-step.done > span:first-child {
+  background: rgba(16, 185, 129, 0.24) !important;
+  color: #6ee7b7 !important;
+}
+
+html[data-theme="dark"] .search-result-row,
+html[data-theme="dark"] .source-transcript-row,
+html[data-theme="dark"] .cert-meta-strip,
+html[data-theme="dark"] .academy-card,
+html[data-theme="dark"] .flow-card,
+html[data-theme="dark"] .about-hero-card,
+html[data-theme="dark"] .footer-inner {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .cert-meta-strip {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .cert-meta-strip strong {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .cert-meta-strip code {
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .search-result-item {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.09);
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .search-result-item:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .verify-status-title,
+html[data-theme="dark"] .verify-detail-val,
+html[data-theme="dark"] .source-transcript-title,
+html[data-theme="dark"] .video-switch-title,
+html[data-theme="dark"] .entry-back-link,
+html[data-theme="dark"] .entry-inline-link {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .entry-inline-link {
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .verify-detail-label,
+html[data-theme="dark"] .verify-status-sub {
+  color: #94a3b8;
+}
+
+/* 6. Completed Credentials Gallery / Switcher (Inside Certificate Modal) */
+.cert-gallery-wrap {
+  margin: 14px 0 4px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.cert-gallery-label {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  color: var(--ink-subtle);
+}
+
+.cert-gallery-strip {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+  scrollbar-width: thin;
+}
+
+.cert-gallery-card {
+  flex: 1 0 160px;
+  max-width: 240px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: 10px 13px;
+  border-radius: 12px;
+  background: rgba(15, 23, 42, 0.04);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  text-align: left;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+
+.cert-gallery-card:hover {
+  background: rgba(15, 23, 42, 0.07);
+  border-color: rgba(15, 23, 42, 0.16);
+}
+
+.cert-gallery-card.active {
+  background: #0f172a;
+  border-color: #0f172a;
+  color: #ffffff;
+}
+
+.cert-gal-title {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.82rem;
+  font-weight: 700;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 1;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  width: 100%;
+}
+
+.cert-gal-master .cert-gal-title {
+  display: inline-flex;
+  white-space: nowrap;
+}
+
+.cert-gal-score {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: #64748b;
+}
+
+.cert-gallery-card.active .cert-gal-score {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .cert-gallery-card {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .cert-gallery-card:hover {
+  background: rgba(255, 255, 255, 0.11);
+}
+
+html[data-theme="dark"] .cert-gallery-card.active {
+  background: #f8fafc;
+  border-color: #f8fafc;
+  color: #0f172a;
+}
+
+html[data-theme="dark"] .cert-gallery-card.active .cert-gal-score {
+  color: #475569;
+}
+
+html[data-theme="dark"] .cert-gal-score {
+  color: #94a3b8;
+}
+
+/* 7. Sleek Single-Row Mobile Search Bar (≤ 640px) */
+@media (max-width: 640px) {
+  .hero-search-wrap .search-bar {
+    height: 50px !important;
+    padding: 5px 6px 5px 16px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    flex-wrap: nowrap !important;
+    align-items: center !important;
+    gap: 8px !important;
+    border-radius: 9999px !important;
+  }
+
+  .hero-search-wrap .search-input {
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+    height: 100% !important;
+    padding: 0 !important;
+    font-size: 16px !important;
+  }
+
+  .hero-search-wrap .kbd {
+    display: none !important;
+  }
+
+  .hero-search-wrap .search-submit-btn {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    padding: 0 !important;
+    border-radius: 9999px !important;
+    flex-shrink: 0 !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+  }
+
+  .hero-search-wrap .search-submit-label {
+    display: none !important;
+  }
+}
+
+/* 8. Executive Proctored Exam Studio */
+.exam-studio-modal {
+  padding: 0 !important;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  max-height: 92dvh;
+}
+
+.exam-cmd-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 20px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.96);
+  flex-shrink: 0;
+}
+
+.exam-cmd-left {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  flex: 1;
+}
+
+.exam-cmd-left .exam-modal-title {
+  margin: 0;
+  font-size: 1.08rem;
+  font-weight: 700;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.exam-cmd-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.exam-strike-pill {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #475569;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  border-radius: 8px;
+  padding: 5px 9px;
+  white-space: nowrap;
+}
+
+.exam-strike-pill.has-strike {
+  background: #fef3c7;
+  border-color: #f59e0b;
+  color: #92400e;
+}
+
+.exam-studio-grid {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+  min-height: 0;
+}
+
+.exam-stage-progress {
+  margin-bottom: 20px;
+}
+
+.exam-stage-progress-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 7px;
+  font-size: 0.8rem;
+  font-weight: 600;
+}
+
+.exam-ans-count {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  color: var(--ink-subtle);
+  font-size: 0.76rem;
+}
+
+.exam-question-prompt {
+  font-size: 1.125rem !important;
+  line-height: 1.6 !important;
+  font-weight: 600;
+  color: var(--ink);
+  margin-bottom: 18px;
+}
+
+.exam-code-card {
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1px solid rgba(15, 23, 42, 0.16);
+  background: #0b1120;
+  margin-bottom: 18px;
+}
+
+.exam-code-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 8px 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.exam-code-dots {
+  display: inline-flex;
+  gap: 5px;
+}
+
+.exam-code-dots i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.22);
+}
+
+.exam-code-card .exam-code-block {
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  background: transparent !important;
+  padding: 16px 20px !important;
+  font-family: 'JetBrains Mono', ui-monospace, monospace !important;
+  font-size: 0.88rem !important;
+  line-height: 1.6 !important;
+  color: #e2e8f0 !important;
+  white-space: pre-wrap !important;
+  overflow-wrap: anywhere !important;
+  word-break: break-word !important;
+}
+
+.exam-kbd-hint {
+  margin-top: 14px;
+  font-size: 0.75rem;
+  color: var(--ink-subtle);
+}
+
+.exam-kbd-hint strong {
+  color: var(--ink-muted);
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+}
+
+.exam-flagged-count,
+.exam-palette-note,
+.exam-project-hint {
+  font-size: 0.74rem;
+  color: var(--ink-subtle);
+}
+
+.exam-palette-note {
+  margin-top: 10px;
+  text-align: center;
+}
+
+.exam-loading-heading {
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  margin: 8px 0 8px;
+  font-weight: 600;
+  color: var(--ink-secondary);
+}
+
+.exam-loading-sub {
+  font-size: 0.86rem;
+  color: var(--ink-muted);
+  max-width: 420px;
+  margin: 0 auto;
+}
+
+html[data-theme="dark"] .exam-cmd-bar {
+  background: rgba(15, 23, 42, 0.96);
+  border-bottom-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .exam-strike-pill {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .exam-code-card {
+  border-color: rgba(255, 255, 255, 0.14);
+  background: #020617;
+}
+
+html[data-theme="dark"] .exam-palette-panel {
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .exam-q-dot {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .exam-q-dot.answered {
+  background: rgba(96, 165, 250, 0.22);
+  border-color: rgba(96, 165, 250, 0.45);
+  color: #e0f2fe;
+}
+
+html[data-theme="dark"] .exam-q-dot.current {
+  border-color: #f8fafc;
+  box-shadow: 0 0 0 2px rgba(248, 250, 252, 0.3);
+}
+
+@media (max-width: 640px) {
+  .exam-cmd-bar {
+    padding: 12px 14px;
+  }
+
+  .exam-studio-grid {
+    padding: 14px;
+  }
+
+  .exam-kbd-hint {
+    display: none;
+  }
+
+  .exam-strike-pill {
+    font-size: 0.68rem;
+    padding: 4px 7px;
+  }
+}

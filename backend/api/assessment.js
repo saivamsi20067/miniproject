@@ -1,15 +1,16 @@
-// backend/api/assessment.js — Live Gemini 25-Question / 40-Minute Proctored Exam, AES-256-GCM Anti-Cheat & Verification API
+// backend/api/assessment.js — Live Gemini 25-Question / 60-Minute Proctored Exam, AES-256-GCM Anti-Cheat & Verification API
 // Pure CommonJS using ONLY Node built-ins (crypto + global fetch). Zero Firebase SDKs or new npm packages.
 const crypto = require('crypto');
-const { getCourseQuestions } = require('../lib/questionBank.js');
+const { getCourseQuestions, getFallbackQuestions } = require('../lib/questionBank.js');
 const { getSignedDemoCertificate } = require('../lib/demoRecords.js');
 
 const PROJECT_ID = 'grad-guide-org';
 const QUESTION_COUNT = 25;
-const DURATION_SEC = 2400; // 40 minutes
+const DURATION_SEC = 3600; // 60 minutes
 const EXAM_GRACE_MS = 15000; // 15 seconds network grace for auto-submit at 00:00
 const PASS_SCORE = 20; // >= 20/25 (80%)
-const GEMINI_TIMEOUT_MS = 40000;
+const GEMINI_TIMEOUT_MS = 18000;
+const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
 const EXPLICIT_ORIGINS = [
@@ -173,13 +174,44 @@ function shuffleArray(list) {
   return copy;
 }
 
+function sanitizeMathText(input) {
+  if (typeof input !== 'string') return '';
+  let s = input;
+  // Unwrap inline $...$ and $$...$$ math blocks
+  s = s.replace(/\$\$([\s\S]*?)\$\$/g, '$1');
+  s = s.replace(/\$([^$\n]{1,120})\$/g, '$1');
+  // Replace common LaTeX commands with crisp plain text / Unicode
+  s = s
+    .replace(/\\times/g, '×')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\le(?:q)?/g, '≤')
+    .replace(/\\ge(?:q)?/g, '≥')
+    .replace(/\\ne(?:q)?/g, '≠')
+    .replace(/\\to/g, '→')
+    .replace(/\\infty/g, '∞')
+    .replace(/\\Omega/g, 'Ω')
+    .replace(/\\Theta/g, 'Θ')
+    .replace(/\\alpha/g, 'α')
+    .replace(/\\beta/g, 'β')
+    .replace(/\\log\s*/g, 'log ')
+    .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)')
+    .replace(/\\text\{([^}]+)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]+)\}/g, '$1')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\_/g, '_')
+    .replace(/\^\{([^}]+)\}/g, '^$1');
+  // Remove stray lonely $ wrappers around single identifiers like $n$
+  return s.replace(/\s{2,}/g, ' ').trim();
+}
+
 function sanitizeQuestionItem(item) {
   if (!item || typeof item !== 'object') return null;
-  const prompt = typeof item.prompt === 'string' ? item.prompt.trim() : '';
+  const prompt = typeof item.prompt === 'string' ? sanitizeMathText(item.prompt) : '';
   if (!prompt || prompt.length < 10) return null;
 
   if (!Array.isArray(item.options) || item.options.length !== 4) return null;
-  const options = item.options.map((o) => String(o ?? '').trim());
+  const options = item.options.map((o) => sanitizeMathText(String(o ?? '')));
   if (options.some((o) => !o)) return null;
   const unique = new Set(options.map((o) => o.toLowerCase()));
   if (unique.size !== 4) return null;
@@ -252,29 +284,40 @@ async function callGeminiModel(model, systemPrompt, apiKey) {
     .replace(/\s*```$/i, '')
     .trim();
 
-  const parsed = JSON.parse(stripped);
+  let parsed = null;
+  try {
+    parsed = JSON.parse(stripped);
+  } catch {
+    const start = stripped.indexOf('[');
+    const end = stripped.lastIndexOf(']');
+    if (start !== -1 && end > start) {
+      parsed = JSON.parse(stripped.slice(start, end + 1));
+    } else {
+      throw new Error(`Gemini ${model} returned non-JSON output`);
+    }
+  }
   return extractValidQuestions(parsed);
 }
 
-/** Call Gemini REST API using ONLY courseTitle and topics (zero student PII), with model fallback */
+/** Call Gemini REST API using ONLY courseTitle and topics (zero student PII), fast reliable default */
 async function generateQuestionsWithGemini(courseTitle, topics) {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) return [];
 
-  const primaryModel = (process.env.GEMINI_MODEL || 'gemini-3.8-flash').trim();
+  const primaryModel = (process.env.GEMINI_MODEL || PRIMARY_GEMINI_MODEL).trim();
   const safeTitle = String(courseTitle || 'Engineering Course').trim().slice(0, 140);
   const safeTopics = String(topics || 'Core fundamentals, debugging, complexity, and engineering trade-offs').trim().slice(0, 480);
 
   const systemPrompt = [
     `Generate exactly 25 unique, undergraduate/placement-level multiple-choice questions for the course: "${safeTitle}".`,
     `Key topics covered: ${safeTopics}.`,
-    `STRICT DIFFICULTY SPLIT: exactly 15 questions with "difficulty": "medium" and exactly 10 questions with "difficulty": "tough".`,
     `Prioritize multi-line code output tracing, subtle bug/memory/concurrency traps, edge-case debugging, time/space complexity analysis, and real engineering design trade-offs.`,
     `STRICTLY BAN trivial definition questions or simple fact recall.`,
-    `Include a concise "codeSnippet" where relevant (or "" if conceptual/scenario-based).`,
-    `Provide exactly 4 distinct, plausible distractors/options and one unambiguously correct integer "correctIndex" (0, 1, 2, or 3).`,
+    `Use plain text / Unicode for all math (e.g., n, W, O(n * W), O(n log n), ≤, ≥, ×) — NEVER output LaTeX or $ dollar signs.`,
+    `Keep codeSnippet under 7 short lines (< 65 chars per line) and properly JSON-escape all quotes and newlines (use "" if conceptual).`,
+    `Provide exactly 4 distinct, plausible options and one unambiguously correct integer "correctIndex" (0, 1, 2, or 3).`,
     `Respond ONLY with a valid JSON array matching this exact schema:`,
-    `[{ "prompt": string, "codeSnippet": string, "difficulty": "medium" | "tough", "options": [string, string, string, string], "correctIndex": 0|1|2|3 }]`,
+    `[{ "prompt": string, "codeSnippet": string, "options": [string, string, string, string], "correctIndex": 0|1|2|3 }]`,
   ].join('\n');
 
   try {
@@ -500,18 +543,20 @@ module.exports = async function handler(req, res) {
         });
       }
 
-      const pool = getCourseQuestions(courseId);
+      const pool = getFallbackQuestions(courseId, courseTitle);
       let aiQuestions = [];
 
       if (process.env.GEMINI_API_KEY) {
-        aiQuestions = await generateQuestionsWithGemini(courseTitle, topics);
+        try {
+          aiQuestions = await generateQuestionsWithGemini(courseTitle, topics);
+        } catch (gemErr) {
+          console.warn('Gemini start fallback triggered:', gemErr?.message || gemErr);
+          aiQuestions = [];
+        }
       }
 
-      if (aiQuestions.length < QUESTION_COUNT && pool.length < QUESTION_COUNT - aiQuestions.length) {
-        return res.status(404).json({ error: `Insufficient question bank for course "${courseId}".` });
-      }
-
-      const { questions: finalQuestions, questionSource } = blendQuestionsWithFallback(aiQuestions, pool);
+      const safePool = pool.length ? pool : getCourseQuestions('data-structures', courseTitle);
+      const { questions: finalQuestions, questionSource } = blendQuestionsWithFallback(aiQuestions, safePool);
       const { publicQuestions, answerKey } = prepareEncryptedExamQuestions(finalQuestions);
 
       const startedAt = Date.now();
@@ -597,7 +642,7 @@ module.exports = async function handler(req, res) {
           score: 0,
           total,
           percentage: 0,
-          message: 'Exam submission arrived past the 40-minute deadline + 15s grace window. Retry after 24 hours.',
+          message: 'Exam submission arrived past the 60-minute deadline + 15s grace window. Retry after 24 hours.',
         });
       }
 
@@ -700,7 +745,7 @@ module.exports = async function handler(req, res) {
         percentage,
         durationSec,
         tabStrikes,
-        examFormat: '25 Qs · 40 Min Proctored',
+        examFormat: '25 Qs · 60 Min Proctored',
         questionSource: tokenPayload.questionSource || 'fallback',
         certificateRecord,
       });
@@ -726,7 +771,7 @@ module.exports = async function handler(req, res) {
           tampered: false,
           demo: true,
           percentage: Math.round((demoCert.score / demoCert.total) * 100),
-          examFormat: '25 Qs · 40 Min Proctored',
+          examFormat: '25 Qs · 60 Min Proctored',
           certificate: demoCert,
         });
       }
@@ -785,7 +830,7 @@ module.exports = async function handler(req, res) {
         tampered: !sigOk,
         ...(sigOk ? {} : { reason: 'INCOMPLETE_OR_UNSIGNED' }),
         percentage,
-        examFormat: '25 Qs · 40 Min Proctored',
+        examFormat: '25 Qs · 60 Min Proctored',
         certificate: cert,
       });
     }

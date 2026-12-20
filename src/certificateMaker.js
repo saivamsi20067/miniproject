@@ -16,8 +16,8 @@ export const LINKEDIN_ORG_ID = ''; // Set your LinkedIn Company Page numeric ID 
 export const FRONTEND_ORIGIN = 'https://grad-guide-org.web.app';
 export const VERCEL_API_ORIGIN = 'https://miniproject-chi-eight.vercel.app';
 
-const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261220-7';
-const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261220-7';
+const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261220-8';
+const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261220-8';
 
 const THEMES = {
   alabaster: {
@@ -658,7 +658,7 @@ export async function renderCertificateLandscape(
   ctx.fillStyle = t.inkSub;
   ctx.font = '400 28px "Outfit", -apple-system, sans-serif';
   ctx.fillText(
-    'has demonstrated verified proficiency and passed the 40-minute proctored examination in',
+    'has demonstrated verified proficiency and passed the 60-minute proctored examination in',
     textX,
     500
   );
@@ -717,7 +717,7 @@ export async function renderCertificateLandscape(
   const pct = Math.round((score / total) * 100);
   const cols = [
     { label: 'ASSESSMENT SCORE', value: `${score} / ${total} (${pct}%)` },
-    { label: 'EXAM FORMAT', value: '25 QS · 40 MIN PROCTORED' },
+    { label: 'EXAM FORMAT', value: '25 QS · 60 MIN PROCTORED' },
     { label: 'PROCTORING AUDIT', value: `${payload.tabStrikes ?? 0} VIOLATIONS · ${formatDurationXmYs(payload.durationSec)}` },
     { label: 'ISSUED DATE', value: formatMonDayYear(payload.dateIso || payload.issuedAt || payload.date) },
   ];
@@ -924,7 +924,7 @@ export async function renderLinkedInSquareCard(
   ctx.textAlign = 'right';
   ctx.fillStyle = t.inkSub;
   ctx.font = '600 22px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText('40m Proctored', S - padX - 36, boxY + 90);
+  ctx.fillText('60m Proctored', S - padX - 36, boxY + 90);
   ctx.fillStyle = t.inkMuted;
   ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText(`${payload.tabStrikes ?? 0} Violations · Verified Exam`, S - padX - 36, boxY + 126);
@@ -1324,7 +1324,7 @@ export function buildVerifiedCoursePostCaption(payload, verificationUrl) {
     : [];
   const srcLine = sources.length ? `\nSources Completed: ${[...new Set(sources)].slice(0, 5).join(', ')}` : '';
   const projLine = payload.projectUrl ? `\nVerified Project: ${payload.projectUrl}` : '';
-  return `Earned my Verified Engineering Credential in "${courseName}" on Grad Guide! 🎓\nScore: ${payload.score}/${total} (${pct}%) · Proctored 40m Exam · ${payload.tabStrikes ?? 0} Violations${srcLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify cryptographically:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #Engineering`;
+  return `Earned my Verified Engineering Credential in "${courseName}" on Grad Guide! 🎓\nScore: ${payload.score}/${total} (${pct}%) · Proctored 60m Exam · ${payload.tabStrikes ?? 0} Violations${srcLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify cryptographically:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #Engineering`;
 }
 
 export function buildMasterPassportPostCaption(passport, passportUrl) {

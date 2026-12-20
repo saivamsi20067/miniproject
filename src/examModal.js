@@ -1,30 +1,49 @@
 /**
- * Grad Guide — 1-Hour / 25-Question Proctored Exam Modal Renderer
- * Features sticky header, color-coded countdown timer (amber < 10m, pulsing red < 5m),
- * Medium / Tough pill badges, Flag for Review, and clickable 1–25 Question Palette
- * (collapsible drawer on mobile).
+ * Grad Guide — Executive Proctored Exam Studio (src/examModal.js)
+ * 25 questions · 60-minute countdown (amber < 10:00, pulsing red < 05:00)
+ * Includes LaTeX math sanitizer, wrapped dark code editor, A–D keyboard hints, and 1–25 navigator.
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-7';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-8';
 
-function escapeHtml(str) {
-  return String(str ?? '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-    .replace(/'/g, '&#39;');
+export function sanitizeMathText(input) {
+  if (input === null || input === undefined) return '';
+  let s = String(input);
+  s = s.replace(/\$\$([\s\S]*?)\$\$/g, '$1');
+  s = s.replace(/\$([^$\n]{1,120})\$/g, '$1');
+  s = s
+    .replace(/\\times/g, '×')
+    .replace(/\\cdot/g, '·')
+    .replace(/\\le(?:q)?/g, '≤')
+    .replace(/\\ge(?:q)?/g, '≥')
+    .replace(/\\ne(?:q)?/g, '≠')
+    .replace(/\\to/g, '→')
+    .replace(/\\infty/g, '∞')
+    .replace(/\\Omega/g, 'Ω')
+    .replace(/\\Theta/g, 'Θ')
+    .replace(/\\alpha/g, 'α')
+    .replace(/\\beta/g, 'β')
+    .replace(/\\log\s*/g, 'log ')
+    .replace(/\\sqrt\{([^}]+)\}/g, '√($1)')
+    .replace(/\\frac\{([^}]+)\}\{([^}]+)\}/g, '($1)/($2)')
+    .replace(/\\text\{([^}]+)\}/g, '$1')
+    .replace(/\\mathrm\{([^}]+)\}/g, '$1')
+    .replace(/\\left|\\right/g, '')
+    .replace(/\\_/g, '_')
+    .replace(/\^\{([^}]+)\}/g, '^$1');
+  return s;
 }
 
 export function getTimerUrgencyClass(remSec) {
-  if (remSec <= 300) return 'is-critical'; // < 05:00 pulsing red
-  if (remSec <= 600) return 'is-warning';  // < 10:00 amber
+  if (remSec <= 300) return 'timer-danger'; // < 5:00 pulsing red
+  if (remSec <= 600) return 'timer-warn';   // < 10:00 amber
   return '';
 }
 
 export function renderExamModal({
   modal,
   icons,
+  escapeHtml,
   formatDurationMMSS,
   formatCooldownHHMMSS,
 }) {
@@ -33,24 +52,24 @@ export function renderExamModal({
   if (modal.loading) {
     return `
       <div class="modal-backdrop" data-backdrop="exam">
-        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Generating assessment">
-          <div class="exam-modal-head">
-            <div>
-              <span class="badge badge-indigo" style="margin-bottom:6px;">Proctored Assessment · 25 Qs · 40 Min</span>
+        <div class="modal-card glass-strong exam-modal exam-studio-modal" role="dialog" aria-modal="true" aria-label="Generating assessment">
+          <div class="exam-cmd-bar">
+            <div class="exam-cmd-left">
               <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
             </div>
-            <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam" aria-label="Cancel">${icons.close}</button>
+            <div class="exam-cmd-right">
+              <span class="badge badge-slate">25 Qs · 60 Min</span>
+              <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam" aria-label="Cancel">${icons.close}</button>
+            </div>
           </div>
           <div class="exam-loading-box">
             <div class="gemini-loading-emblem gemini-loading-emblem-lg" aria-hidden="true">
               ${renderGeminiSparkleSvg({ size: 64, extraClass: 'gemini-pulse-hero', standalone: true })}
             </div>
             <div class="gemini-loader-title">Powered by <strong class="gemini-wordmark">Gemini</strong></div>
-            <h3 style="font-family:var(--font-display);font-size:1.12rem;margin:6px 0 10px;font-weight:600;color:var(--ink-secondary);">
-              Generating 25 unique assessment questions...
-            </h3>
-            <p style="font-size:0.86rem;color:var(--ink-muted);max-width:420px;margin:0 auto;">
-              Building a fresh 25-question assessment &amp; encrypting your 40-minute session token.
+            <h3 class="exam-loading-heading">Generating 25 unique assessment questions...</h3>
+            <p class="exam-loading-sub">
+              Preparing your proctored 60-minute assessment &amp; encrypting your session token.
             </p>
           </div>
         </div>
@@ -61,9 +80,11 @@ export function renderExamModal({
   if (modal.loadError) {
     return `
       <div class="modal-backdrop" data-backdrop="exam">
-        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Assessment Error">
-          <div class="exam-modal-head">
-            <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+        <div class="modal-card glass-strong exam-modal exam-studio-modal" role="dialog" aria-modal="true" aria-label="Assessment Error">
+          <div class="exam-cmd-bar">
+            <div class="exam-cmd-left">
+              <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+            </div>
             <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam-result" aria-label="Close">${icons.close}</button>
           </div>
           <div class="exam-result-box">
@@ -88,11 +109,11 @@ export function renderExamModal({
     const passReq = total === 25 ? 20 : Math.ceil(total * 0.8);
     return `
       <div class="modal-backdrop" data-backdrop="exam">
-        <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Assessment Result">
-          <div class="exam-modal-head">
-            <div>
-              <span class="badge badge-audit" style="margin-bottom:6px;">${icons.lock} Assessment Locked (24h Cooldown)</span>
+        <div class="modal-card glass-strong exam-modal exam-studio-modal" role="dialog" aria-modal="true" aria-label="Assessment Result">
+          <div class="exam-cmd-bar">
+            <div class="exam-cmd-left">
               <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+              <span class="badge badge-audit">${icons.lock} 24h Cooldown</span>
             </div>
             <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam-result" aria-label="Close result">${icons.close}</button>
           </div>
@@ -103,7 +124,7 @@ export function renderExamModal({
                 modal.result.reason === 'TAB_VIOLATION'
                   ? 'Tab-Switch Violation Detected'
                   : modal.result.reason === 'TIME_EXPIRED'
-                  ? 'Time Limit Expired (40:00)'
+                  ? 'Time Limit Expired (60:00)'
                   : `Score: ${score}/${total} (${pct}%) — Need ≥ ${passReq}/${total}`
               }
             </h3>
@@ -134,30 +155,21 @@ export function renderExamModal({
   const flaggedSet = new Set(modal.flagged || []);
   const isCurrentFlagged = q ? flaggedSet.has(q.id) : false;
   const isLast = modal.currentIdx >= total - 1;
-  const sourceLabel =
-    modal.questionSource === 'gemini'
-      ? 'AI-Generated'
-      : modal.questionSource === 'blended'
-      ? 'AI + Bank'
-      : 'Verified Bank';
+  const progressRatio = total > 0 ? ((modal.currentIdx + 1) / total).toFixed(4) : '0';
 
   return `
     <div class="modal-backdrop" data-backdrop="exam">
-      <div class="modal-card glass-strong exam-modal exam-modal-wide" role="dialog" aria-modal="true" aria-label="Proctored Verified Assessment">
-        <div class="exam-modal-head exam-sticky-head">
-          <div style="min-width:0;flex:1;">
-            <div class="exam-meta-badges">
-              <span class="badge badge-indigo" id="exam-answered-badge">${answeredCount} / ${total} Answered</span>
-              <span class="badge ${modal.questionSource === 'gemini' || modal.questionSource === 'blended' ? 'badge-free' : 'badge-slate'}">${escapeHtml(sourceLabel)}</span>
-              <span class="badge ${modal.tabStrikes > 0 ? 'badge-audit' : 'badge-slate'}">Strikes: ${modal.tabStrikes}/2</span>
-              <span class="exam-timer ${timerClass}" id="exam-timer">${formatDurationMMSS(remSec)}</span>
-            </div>
-            <div class="exam-title-row">
-              <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
-              ${renderGeminiBadge({ text: 'Powered by Gemini', size: 'lg', extraClass: 'gemini-exam-head-pill' })}
-            </div>
+      <div class="modal-card glass-strong exam-modal exam-modal-wide exam-studio-modal" role="dialog" aria-modal="true" aria-label="Proctored Verified Assessment">
+        <div class="exam-cmd-bar exam-sticky-head">
+          <div class="exam-cmd-left">
+            <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
+            ${renderGeminiBadge({ text: 'Powered by Gemini', size: 'sm', extraClass: 'gemini-exam-head-pill' })}
           </div>
-          <button type="button" class="auth-close-btn" style="position:static;flex-shrink:0;" data-action="close-exam" aria-label="Close exam">${icons.close}</button>
+          <div class="exam-cmd-right">
+            <span class="exam-strike-pill ${modal.tabStrikes > 0 ? 'has-strike' : ''}">Strikes ${modal.tabStrikes}/2</span>
+            <span class="exam-timer ${timerClass}" id="exam-timer">${formatDurationMMSS(remSec)}</span>
+            <button type="button" class="auth-close-btn" style="position:static;flex-shrink:0;" data-action="close-exam" aria-label="Close exam">${icons.close}</button>
+          </div>
         </div>
 
         <div class="gemini-exam-mobile-subbar">
@@ -176,20 +188,35 @@ export function renderExamModal({
             : ''
         }
 
-        <div class="exam-layout-grid">
-          <div class="exam-main-pane">
+        <div class="exam-layout-grid exam-studio-grid">
+          <div class="exam-main-pane exam-studio-main">
+            <div class="exam-stage-progress">
+              <div class="exam-stage-progress-meta">
+                <span class="exam-q-num">Question ${modal.currentIdx + 1} of ${total}</span>
+                <span class="exam-ans-count" id="exam-answered-badge">${answeredCount} / ${total} Answered</span>
+              </div>
+              <div class="progress-track">
+                <div class="progress-fill" style="--p:${progressRatio};"></div>
+              </div>
+            </div>
+
             ${
               q
                 ? `
-                  <div class="exam-anti-copy" id="exam-protected-area">
-                    <div class="exam-q-meta-row">
-                      <span class="exam-q-num">Question ${modal.currentIdx + 1} of ${total}</span>
-                      ${isCurrentFlagged ? `<span class="exam-flag-indicator">⚑ Flagged</span>` : ''}
-                    </div>
-                    <div class="exam-question-prompt">${escapeHtml(q.prompt)}</div>
+                  <div class="exam-anti-copy exam-question-stage" id="exam-protected-area">
+                    ${isCurrentFlagged ? `<div class="exam-flag-row"><span class="exam-flag-indicator">Flagged for review</span></div>` : ''}
+                    <div class="exam-question-prompt">${escapeHtml(sanitizeMathText(q.prompt))}</div>
                     ${
                       q.codeSnippet
-                        ? `<pre class="exam-code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>`
+                        ? `
+                          <div class="exam-code-card">
+                            <div class="exam-code-topbar">
+                              <span class="exam-code-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                              <span>Code Snippet</span>
+                            </div>
+                            <pre class="exam-code-block"><code>${escapeHtml(q.codeSnippet)}</code></pre>
+                          </div>
+                        `
                         : ''
                     }
                     <div class="exam-options-list">
@@ -199,11 +226,14 @@ export function renderExamModal({
                           return `
                             <button type="button" class="exam-option-card ${picked ? 'selected' : ''}" data-exam-pick="${idx}" data-exam-qid="${escapeHtml(q.id)}">
                               <span class="exam-opt-letter">${String.fromCharCode(65 + idx)}</span>
-                              <span class="exam-opt-text">${escapeHtml(opt)}</span>
+                              <span class="exam-opt-text">${escapeHtml(sanitizeMathText(opt))}</span>
                             </button>
                           `;
                         })
                         .join('')}
+                    </div>
+                    <div class="exam-kbd-hint" aria-hidden="true">
+                      Shortcuts: <strong>A–D</strong> or <strong>1–4</strong> to answer · <strong>← / →</strong> to navigate
                     </div>
                   </div>
                 `
@@ -222,7 +252,7 @@ export function renderExamModal({
                       placeholder="https://github.com/username/original-project"
                       value="${escapeHtml(modal.projectUrl || '')}"
                     />
-                    <div style="font-size:0.74rem;color:var(--ink-subtle);margin-top:4px;">
+                    <div class="exam-project-hint">
                       Must be a public, non-forked GitHub repository with code pushed.
                     </div>
                   </div>
@@ -232,13 +262,18 @@ export function renderExamModal({
 
             <div class="exam-modal-footer">
               <div class="exam-footer-left">
+                ${
+                  modal.currentIdx > 0
+                    ? `<button type="button" class="btn btn-glass btn-sm" data-action="exam-prev" ${modal.submitting ? 'disabled' : ''}>← Previous</button>`
+                    : ''
+                }
                 <button
                   type="button"
                   class="btn btn-glass btn-sm ${isCurrentFlagged ? 'btn-flagged' : ''}"
                   data-action="exam-flag"
                   ${modal.submitting ? 'disabled' : ''}
                 >
-                  ⚑ ${isCurrentFlagged ? 'Flagged' : 'Flag for Review'}
+                  ${isCurrentFlagged ? 'Unflag' : 'Flag for Review'}
                 </button>
                 <button
                   type="button"
@@ -250,11 +285,6 @@ export function renderExamModal({
               </div>
               <div class="exam-footer-btns">
                 ${
-                  modal.currentIdx > 0
-                    ? `<button type="button" class="btn btn-glass btn-sm" data-action="exam-prev" ${modal.submitting ? 'disabled' : ''}>← Previous</button>`
-                    : ''
-                }
-                ${
                   isLast
                     ? `<button type="button" class="btn btn-primary btn-sm" id="exam-submit-btn" data-action="exam-submit" ${modal.submitting ? 'disabled' : ''}>${modal.submitting ? 'Grading & Signing...' : 'Submit Assessment'}</button>`
                     : `<button type="button" class="btn btn-primary btn-sm" data-action="exam-next">Next →</button>`
@@ -265,8 +295,8 @@ export function renderExamModal({
 
           <aside class="exam-palette-panel ${modal.paletteOpen ? 'is-open' : ''}" aria-label="Question navigator palette">
             <div class="exam-palette-title">
-              <span>Question Palette</span>
-              <span style="font-size:0.75rem;color:var(--ink-muted);">${flaggedSet.size} flagged</span>
+              <span>Questions</span>
+              <span class="exam-flagged-count">${flaggedSet.size} flagged</span>
             </div>
             <div class="exam-q-grid">
               ${questions
@@ -282,12 +312,12 @@ export function renderExamModal({
               <span><i class="leg-dot leg-ans"></i> Answered</span>
               <span><i class="leg-dot leg-cur"></i> Current</span>
               <span><i class="leg-dot leg-flag"></i> Flagged</span>
-              <span><i class="leg-dot leg-un"></i> Unanswered</span>
+              <span><i class="leg-dot leg-un"></i> Open</span>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" style="width:100%;margin-top:12px;" data-action="exam-submit" ${modal.submitting ? 'disabled' : ''}>
-              ${modal.submitting ? 'Grading...' : `Submit Exam (${answeredCount}/${total})`}
+            <button type="button" class="btn btn-primary btn-sm" style="width:100%;margin-top:14px;" data-action="exam-submit" ${modal.submitting ? 'disabled' : ''}>
+              ${modal.submitting ? 'Grading...' : `Submit (${answeredCount}/${total})`}
             </button>
-            <div style="font-size:0.7rem;color:var(--ink-subtle);margin-top:8px;text-align:center;">
+            <div class="exam-palette-note">
               Passing: ≥ 20/25 (80%) · Auto-submits at 00:00
             </div>
           </aside>
