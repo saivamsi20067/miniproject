@@ -479,7 +479,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=KJgsSFOSQv0"
+        "url": "https://www.youtube.com/watch?v=KJgsSFOSQv0",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "c-programming-yt-xND0t1pr3KY",
@@ -489,7 +492,10 @@ export const COURSES = [
         "provider": "Bro Code",
         "tag": "Beginner Friendly",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=xND0t1pr3KY"
+        "url": "https://www.youtube.com/watch?v=xND0t1pr3KY",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "c-programming-yt-87SH2Cn0s9A",
@@ -499,7 +505,10 @@ export const COURSES = [
         "provider": "Bro Code",
         "tag": "Hands-On",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=87SH2Cn0s9A"
+        "url": "https://www.youtube.com/watch?v=87SH2Cn0s9A",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "c-programming-nptel-106105171",
@@ -507,21 +516,75 @@ export const COURSES = [
         "title": "Problem Solving through Programming in C",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105171"
+        "url": "https://nptel.ac.in/courses/106105171",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "edX",
         "title": "CS50's Introduction to Computer Science (C Track)",
         "provider": "Harvard University",
         "cost": "Free Audit",
-        "url": "https://cs50.harvard.edu/x/"
+        "url": "https://cs50.harvard.edu/x/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "C for Everyone: Programming Fundamentals",
         "provider": "UC Santa Cruz",
         "cost": "Free Audit",
-        "url": "https://www.coursera.org/learn/c-for-everyone"
+        "url": "https://www.coursera.org/learn/c-for-everyone",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "c-paid-cert",
+        "platform": "Coursera",
+        "title": "C Programming with Linux Professional Certificate",
+        "provider": "Dartmouth College & Institut Mines-Télécom",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/specializations/c-programming-linux",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-c-1",
+        "title": "C Language Standard Reference",
+        "source": "cppreference.com",
+        "type": "Official Docs",
+        "url": "https://en.cppreference.com/w/c",
+        "description": "Authoritative C syntax, pointers, memory model, and standard library reference."
+      },
+      {
+        "id": "ref-c-2",
+        "title": "MIT 6.087 Practical Programming in C",
+        "source": "MIT OpenCourseWare",
+        "type": "Lecture Notes",
+        "url": "https://ocw.mit.edu/courses/6-087-practical-programming-in-c-january-iap-2010/",
+        "description": "Complete MIT lecture slides, assignments, and pointer/memory debugging labs."
+      },
+      {
+        "id": "ref-c-3",
+        "title": "DevDocs — C Documentation",
+        "source": "DevDocs.io",
+        "type": "Cheat Sheet",
+        "url": "https://devdocs.io/c/",
+        "description": "Instant searchable offline-friendly C header and function signatures."
+      },
+      {
+        "id": "ref-c-4",
+        "title": "CS Roadmap — Foundations",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/computer-science",
+        "description": "Visual progression from C memory fundamentals to systems engineering."
       }
     ]
   },
@@ -553,7 +616,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "In-Depth",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=RBSGKlAvoiM"
+        "url": "https://www.youtube.com/watch?v=RBSGKlAvoiM",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "data-structures-yt-CBYHwZcbD-s",
@@ -563,7 +629,10 @@ export const COURSES = [
         "provider": "Bro Code",
         "tag": "Visual Guide",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=CBYHwZcbD-s"
+        "url": "https://www.youtube.com/watch?v=CBYHwZcbD-s",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "data-structures-yt-eAN5rFF53dA",
@@ -573,7 +642,10 @@ export const COURSES = [
         "provider": "takeUforward (Striver)",
         "tag": "Interview Prep",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=eAN5rFF53dA"
+        "url": "https://www.youtube.com/watch?v=eAN5rFF53dA",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "data-structures-nptel-106106127",
@@ -581,14 +653,65 @@ export const COURSES = [
         "title": "Programming, Data Structures and Algorithms using C",
         "provider": "IIT Madras",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106106127"
+        "url": "https://nptel.ac.in/courses/106106127",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Algorithms, Part I & II",
         "provider": "Princeton University",
         "cost": "Free Audit",
-        "url": "https://www.coursera.org/learn/algorithms-part1"
+        "url": "https://www.coursera.org/learn/algorithms-part1",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "dsa-paid-cert",
+        "platform": "Coursera",
+        "title": "Data Structures & Algorithms Specialization (Verified Certificate)",
+        "provider": "UC San Diego",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/specializations/data-structures-algorithms",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-dsa-1",
+        "title": "MIT 6.006 Introduction to Algorithms",
+        "source": "MIT OpenCourseWare",
+        "type": "Lecture Notes",
+        "url": "https://ocw.mit.edu/courses/6-006-introduction-to-algorithms-spring-2020/",
+        "description": "Full lecture notes covering trees, graphs, hashing, and dynamic programming."
+      },
+      {
+        "id": "ref-dsa-2",
+        "title": "Data Structures & Algorithms Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/datastructures-and-algorithms",
+        "description": "Step-by-step skill map for complexity analysis and interview patterns."
+      },
+      {
+        "id": "ref-dsa-3",
+        "title": "MIT 6.042J Mathematics for CS",
+        "source": "MIT OpenCourseWare",
+        "type": "Open Textbook",
+        "url": "https://ocw.mit.edu/courses/6-042j-mathematics-for-computer-science-fall-2010/",
+        "description": "Discrete math, recurrences, graphs, and proofs behind algorithm analysis."
+      },
+      {
+        "id": "ref-dsa-4",
+        "title": "NPTEL DSA Reference Portal",
+        "source": "IIT Madras / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106106127",
+        "description": "Accredited IIT lecture notes and problem sets in C and algorithms."
       }
     ]
   },
@@ -622,7 +745,10 @@ export const COURSES = [
         "provider": "Programming with Mosh",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=K5KVEU3aaeQ"
+        "url": "https://www.youtube.com/watch?v=K5KVEU3aaeQ",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "python-core-yt-_uQrJ0TkZlc",
@@ -632,7 +758,10 @@ export const COURSES = [
         "provider": "Programming with Mosh",
         "tag": "Project-Based",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=_uQrJ0TkZlc"
+        "url": "https://www.youtube.com/watch?v=_uQrJ0TkZlc",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "python-core-nptel-106106182",
@@ -640,28 +769,85 @@ export const COURSES = [
         "title": "The Joy of Computing using Python",
         "provider": "IIT Ropar",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106106182"
+        "url": "https://nptel.ac.in/courses/106106182",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "edX",
         "title": "CS50's Introduction to Programming with Python",
         "provider": "Harvard University",
         "cost": "Free Audit",
-        "url": "https://cs50.harvard.edu/python/"
+        "url": "https://cs50.harvard.edu/python/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Python for Everybody Specialization",
         "provider": "University of Michigan",
         "cost": "Free Audit",
-        "url": "https://www.coursera.org/specializations/python"
+        "url": "https://www.coursera.org/specializations/python",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "freeCodeCamp",
         "title": "Scientific Computing with Python",
         "provider": "freeCodeCamp.org",
         "cost": "Free + Certificate",
-        "url": "https://www.freecodecamp.org/learn/scientific-computing-with-python/"
+        "url": "https://www.freecodecamp.org/learn/scientific-computing-with-python/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "python-paid-cert",
+        "platform": "Coursera",
+        "title": "Google IT Automation with Python Professional Certificate",
+        "provider": "Google Career Certificates",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/professional-certificates/google-it-automation",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-py-1",
+        "title": "Official Python 3 Tutorial",
+        "source": "python.org",
+        "type": "Official Docs",
+        "url": "https://docs.python.org/3/tutorial/",
+        "description": "First-party guide covering data structures, modules, OOP, and exceptions."
+      },
+      {
+        "id": "ref-py-2",
+        "title": "Python Developer Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/python",
+        "description": "Structured path from Python syntax to APIs, testing, and automation."
+      },
+      {
+        "id": "ref-py-3",
+        "title": "MIT 6.0001 Intro to CS & Python",
+        "source": "MIT OpenCourseWare",
+        "type": "Lecture Notes",
+        "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+        "description": "Open MIT slides, problem sets, and algorithmic thinking notebooks."
+      },
+      {
+        "id": "ref-py-4",
+        "title": "OpenStax Introduction to Python",
+        "source": "OpenStax",
+        "type": "Open Textbook",
+        "url": "https://openstax.org/subjects/computer-science",
+        "description": "Peer-reviewed open-access computer science and Python textbooks."
       }
     ]
   },
@@ -691,7 +877,10 @@ export const COURSES = [
         "provider": "Bro Code",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=xk4_1vDrzzo"
+        "url": "https://www.youtube.com/watch?v=xk4_1vDrzzo",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "java-oop-yt-Q0feA6qkSbM",
@@ -701,7 +890,10 @@ export const COURSES = [
         "provider": "Java Tutorial Series",
         "tag": "Fast Track",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=Q0feA6qkSbM"
+        "url": "https://www.youtube.com/watch?v=Q0feA6qkSbM",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "java-oop-nptel-106105191",
@@ -709,21 +901,75 @@ export const COURSES = [
         "title": "Programming in Java",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105191"
+        "url": "https://nptel.ac.in/courses/106105191",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Java Programming and Software Engineering Fundamentals",
         "provider": "Duke University",
         "cost": "Free Audit",
-        "url": "https://www.coursera.org/specializations/java-programming"
+        "url": "https://www.coursera.org/specializations/java-programming",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "Dev.java Official Learning Path",
         "provider": "Oracle Java",
         "cost": "Free",
-        "url": "https://dev.java/learn/"
+        "url": "https://dev.java/learn/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "java-paid-cert",
+        "platform": "Coursera",
+        "title": "Object-Oriented Java Programming Specialization (Verified)",
+        "provider": "UC San Diego",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/specializations/object-oriented-programming",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-java-1",
+        "title": "Official Java Tutorials & OOP Concepts",
+        "source": "Oracle Docs",
+        "type": "Official Docs",
+        "url": "https://docs.oracle.com/javase/tutorial/",
+        "description": "Canonical documentation for classes, inheritance, generics, and collections."
+      },
+      {
+        "id": "ref-java-2",
+        "title": "Java Developer Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/java",
+        "description": "Modern backend engineering path covering JVM, Spring, and testing."
+      },
+      {
+        "id": "ref-java-3",
+        "title": "DevDocs — OpenJDK API Reference",
+        "source": "DevDocs.io",
+        "type": "Cheat Sheet",
+        "url": "https://devdocs.io/openjdk/",
+        "description": "Fast searchable lookup for Java Collections, Streams, and concurrency APIs."
+      },
+      {
+        "id": "ref-java-4",
+        "title": "NPTEL Programming in Java Notes",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105191",
+        "description": "University-aligned IIT lecture transcripts covering OOP and multithreading."
       }
     ]
   },
@@ -753,7 +999,10 @@ export const COURSES = [
         "provider": "Bro Code",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=-TkoO8Z07hI"
+        "url": "https://www.youtube.com/watch?v=-TkoO8Z07hI",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cpp-stl-yt-vLnPwxZdW4Y",
@@ -763,7 +1012,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Beginner Friendly",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=vLnPwxZdW4Y"
+        "url": "https://www.youtube.com/watch?v=vLnPwxZdW4Y",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cpp-stl-yt-ZzaPdXTrSb8",
@@ -773,7 +1025,10 @@ export const COURSES = [
         "provider": "Programming with Mosh",
         "tag": "Crash Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=ZzaPdXTrSb8"
+        "url": "https://www.youtube.com/watch?v=ZzaPdXTrSb8",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cpp-stl-nptel-106105234",
@@ -781,21 +1036,75 @@ export const COURSES = [
         "title": "Programming in Modern C++",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105234"
+        "url": "https://nptel.ac.in/courses/106105234",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "LearnCpp.com — Modern C++ Guide",
         "provider": "LearnCpp",
         "cost": "Free",
-        "url": "https://www.learncpp.com/"
+        "url": "https://www.learncpp.com/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "C++ For C Programmers, Part A",
         "provider": "UC Santa Cruz",
         "cost": "Free Audit",
-        "url": "https://www.coursera.org/learn/c-plus-plus-a"
+        "url": "https://www.coursera.org/learn/c-plus-plus-a",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "cpp-paid-cert",
+        "platform": "Coursera",
+        "title": "Coding for Everyone: C and C++ Specialization (Verified)",
+        "provider": "UC Santa Cruz",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/specializations/coding-for-everyone",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-cpp-1",
+        "title": "Modern C++ & STL Reference",
+        "source": "cppreference.com",
+        "type": "Official Docs",
+        "url": "https://en.cppreference.com/w/cpp",
+        "description": "Complete reference for C++17/20, containers, iterators, and smart pointers."
+      },
+      {
+        "id": "ref-cpp-2",
+        "title": "C++ Developer Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/cpp",
+        "description": "Visual roadmap for memory management, STL, templates, and build systems."
+      },
+      {
+        "id": "ref-cpp-3",
+        "title": "DevDocs — C++ Reference",
+        "source": "DevDocs.io",
+        "type": "Cheat Sheet",
+        "url": "https://devdocs.io/cpp/",
+        "description": "Rapid searchable syntax and STL algorithm complexity lookup."
+      },
+      {
+        "id": "ref-cpp-4",
+        "title": "NPTEL Programming in Modern C++",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105234",
+        "description": "Open IIT lecture material on RAII, move semantics, and templates."
       }
     ]
   },
@@ -826,7 +1135,10 @@ export const COURSES = [
         "provider": "CodeHelp - by Babbar",
         "tag": "Placement Prep",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=dl00fOOYLOM"
+        "url": "https://www.youtube.com/watch?v=dl00fOOYLOM",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "dbms-sql-yt-HXV3zeQKqGY",
@@ -836,7 +1148,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY"
+        "url": "https://www.youtube.com/watch?v=HXV3zeQKqGY",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "dbms-sql-yt-7S_tz1z_5bA",
@@ -846,7 +1161,10 @@ export const COURSES = [
         "provider": "Programming with Mosh",
         "tag": "Hands-On",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=7S_tz1z_5bA"
+        "url": "https://www.youtube.com/watch?v=7S_tz1z_5bA",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "dbms-sql-nptel-106105175",
@@ -854,21 +1172,75 @@ export const COURSES = [
         "title": "Data Base Management System",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105175"
+        "url": "https://nptel.ac.in/courses/106105175",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "freeCodeCamp",
         "title": "Relational Database Curriculum",
         "provider": "freeCodeCamp.org",
         "cost": "Free + Certificate",
-        "url": "https://www.freecodecamp.org/learn/relational-database/"
+        "url": "https://www.freecodecamp.org/learn/relational-database/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "SQLBolt Interactive SQL Lessons",
         "provider": "SQLBolt",
         "cost": "Free",
-        "url": "https://sqlbolt.com/"
+        "url": "https://sqlbolt.com/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "dbms-paid-cert",
+        "platform": "Coursera",
+        "title": "Meta Database Engineer Professional Certificate",
+        "provider": "Meta",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/professional-certificates/meta-database-engineer",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-sql-1",
+        "title": "SQLBolt Interactive SQL Lessons",
+        "source": "sqlbolt.com",
+        "type": "Cheat Sheet",
+        "url": "https://sqlbolt.com/",
+        "description": "Interactive browser exercises for SELECT, JOIN, GROUP BY, and subqueries."
+      },
+      {
+        "id": "ref-sql-2",
+        "title": "SQL Developer Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/sql",
+        "description": "Structured study map for indexing, transactions, normalization, and tuning."
+      },
+      {
+        "id": "ref-sql-3",
+        "title": "PostgreSQL Official Documentation",
+        "source": "postgresql.org",
+        "type": "Official Docs",
+        "url": "https://www.postgresql.org/docs/current/tutorial.html",
+        "description": "Production-grade relational database tutorial covering ACID and query plans."
+      },
+      {
+        "id": "ref-sql-4",
+        "title": "NPTEL Database Management Notes",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105175",
+        "description": "IIT notes covering ER diagrams, B+ trees, normal forms, and concurrency."
       }
     ]
   },
@@ -898,7 +1270,10 @@ export const COURSES = [
         "provider": "Neso Academy",
         "tag": "University Core",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=vBURTt97EkA"
+        "url": "https://www.youtube.com/watch?v=vBURTt97EkA",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "os-cn-yt-IPvYjXCsTg8",
@@ -908,7 +1283,10 @@ export const COURSES = [
         "provider": "Kunal Kushwaha",
         "tag": "Deep Dive",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=IPvYjXCsTg8"
+        "url": "https://www.youtube.com/watch?v=IPvYjXCsTg8",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "os-cn-yt-uTca_LFra94",
@@ -918,7 +1296,10 @@ export const COURSES = [
         "provider": "Shivansh Vasu",
         "tag": "Exam Revision",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=uTca_LFra94"
+        "url": "https://www.youtube.com/watch?v=uTca_LFra94",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "os-cn-nptel-106105214",
@@ -926,7 +1307,10 @@ export const COURSES = [
         "title": "Operating System Fundamentals",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105214"
+        "url": "https://nptel.ac.in/courses/106105214",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "os-cn-nptel-106105183",
@@ -934,14 +1318,65 @@ export const COURSES = [
         "title": "Computer Networks and Internet Protocol",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105183"
+        "url": "https://nptel.ac.in/courses/106105183",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "Cisco Networking Academy — Networking Basics",
         "provider": "Cisco NetAcad",
         "cost": "Free",
-        "url": "https://www.netacad.com/"
+        "url": "https://www.netacad.com/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "oscn-paid-cert",
+        "platform": "Coursera",
+        "title": "The Bits and Bytes of Computer Networking (Google Certificate)",
+        "provider": "Google",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/learn/computer-networking",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-os-1",
+        "title": "Computer Science Core Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/computer-science",
+        "description": "Complete map of processes, threads, scheduling, TCP/IP, and DNS."
+      },
+      {
+        "id": "ref-os-2",
+        "title": "NPTEL Operating System Fundamentals",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105214",
+        "description": "Lecture notes covering deadlocks, paging, virtual memory, and filesystems."
+      },
+      {
+        "id": "ref-os-3",
+        "title": "NPTEL Computer Networks & IP",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105183",
+        "description": "OSI/TCP-IP protocol stack, routing algorithms, congestion control, and sockets."
+      },
+      {
+        "id": "ref-os-4",
+        "title": "MDN HTTP & Web Networking Guide",
+        "source": "MDN Web Docs",
+        "type": "Official Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP",
+        "description": "Crisp reference on HTTP/1.1–3, TLS, headers, cookies, and caching."
       }
     ]
   },
@@ -971,7 +1406,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=nu_pCVPKzTk"
+        "url": "https://www.youtube.com/watch?v=nu_pCVPKzTk",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "fullstack-web-yt-TtPXvEcE11E",
@@ -981,7 +1419,10 @@ export const COURSES = [
         "provider": "SuperSimpleDev",
         "tag": "Modern React",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=TtPXvEcE11E"
+        "url": "https://www.youtube.com/watch?v=TtPXvEcE11E",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "fullstack-web-yt-CgkZ7MvWUAA",
@@ -991,28 +1432,85 @@ export const COURSES = [
         "provider": "Bro Code",
         "tag": "Hands-On",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=CgkZ7MvWUAA"
+        "url": "https://www.youtube.com/watch?v=CgkZ7MvWUAA",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "freeCodeCamp",
         "title": "Full-Stack Web Development Curriculum",
         "provider": "freeCodeCamp.org",
         "cost": "Free + Certificate",
-        "url": "https://www.freecodecamp.org/learn/"
+        "url": "https://www.freecodecamp.org/learn/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Meta Front-End & Back-End Developer Certificates",
         "provider": "Meta on Coursera",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/professional-certificates/meta-front-end-developer"
+        "url": "https://www.coursera.org/professional-certificates/meta-front-end-developer",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "MDN Web Docs & Full-Stack Roadmap",
         "provider": "Mozilla / roadmap.sh",
         "cost": "Free",
-        "url": "https://roadmap.sh/full-stack"
+        "url": "https://roadmap.sh/full-stack",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "web-paid-cert",
+        "platform": "Coursera",
+        "title": "Meta Full-Stack / Front-End Developer Professional Certificate",
+        "provider": "Meta",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/professional-certificates/meta-front-end-developer",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-web-1",
+        "title": "MDN Learn Web Development",
+        "source": "MDN Web Docs",
+        "type": "Official Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn",
+        "description": "Gold-standard open curriculum for HTML, CSS, JavaScript, and Web APIs."
+      },
+      {
+        "id": "ref-web-2",
+        "title": "The Modern JavaScript Tutorial",
+        "source": "javascript.info",
+        "type": "Open Textbook",
+        "url": "https://javascript.info/",
+        "description": "Deep open book covering closures, async/await, DOM, and browser internals."
+      },
+      {
+        "id": "ref-web-3",
+        "title": "Full-Stack Developer Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/full-stack",
+        "description": "End-to-end engineering map from frontend frameworks to REST APIs & deploy."
+      },
+      {
+        "id": "ref-web-4",
+        "title": "Frontend Developer Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/frontend",
+        "description": "Visual progression for accessibility, state management, and performance."
       }
     ]
   },
@@ -1043,7 +1541,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Beginner Friendly",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=i_LwzRVP7bg"
+        "url": "https://www.youtube.com/watch?v=i_LwzRVP7bg",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "ai-ml-systems-yt-NWONeJKn6kc",
@@ -1053,7 +1554,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Theory + Code",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=NWONeJKn6kc"
+        "url": "https://www.youtube.com/watch?v=NWONeJKn6kc",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "ai-ml-systems-yt-VMj-3S1tku0",
@@ -1063,7 +1567,10 @@ export const COURSES = [
         "provider": "Andrej Karpathy",
         "tag": "Deep Dive",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=VMj-3S1tku0"
+        "url": "https://www.youtube.com/watch?v=VMj-3S1tku0",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "ai-ml-systems-nptel-106106139",
@@ -1071,21 +1578,75 @@ export const COURSES = [
         "title": "Introduction to Machine Learning",
         "provider": "IIT Madras",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106106139"
+        "url": "https://nptel.ac.in/courses/106106139",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Machine Learning Specialization",
         "provider": "Andrew Ng · DeepLearning.AI & Stanford",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/specializations/machine-learning-introduction"
+        "url": "https://www.coursera.org/specializations/machine-learning-introduction",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "freeCodeCamp",
         "title": "Machine Learning with Python",
         "provider": "freeCodeCamp.org",
         "cost": "Free + Certificate",
-        "url": "https://www.freecodecamp.org/learn/machine-learning-with-python/"
+        "url": "https://www.freecodecamp.org/learn/machine-learning-with-python/",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "aiml-paid-cert",
+        "platform": "Coursera",
+        "title": "Deep Learning Specialization (Verified Certificate)",
+        "provider": "DeepLearning.AI (Andrew Ng)",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/specializations/deep-learning",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-ai-1",
+        "title": "MIT 6.0001 Computational Thinking",
+        "source": "MIT OpenCourseWare",
+        "type": "Lecture Notes",
+        "url": "https://ocw.mit.edu/courses/6-0001-introduction-to-computer-science-and-programming-in-python-fall-2016/",
+        "description": "Foundational Python and modeling concepts powering ML pipelines."
+      },
+      {
+        "id": "ref-ai-2",
+        "title": "AI & Data Scientist Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/ai-data-scientist",
+        "description": "Complete guide spanning linear algebra, statistics, ML, and MLOps."
+      },
+      {
+        "id": "ref-ai-3",
+        "title": "NPTEL Introduction to Machine Learning",
+        "source": "IIT Madras / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106106139",
+        "description": "IIT lecture notes on regression, SVMs, ensembles, and neural networks."
+      },
+      {
+        "id": "ref-ai-4",
+        "title": "OpenStax Data Science & Stats",
+        "source": "OpenStax",
+        "type": "Open Textbook",
+        "url": "https://openstax.org/subjects/computer-science",
+        "description": "Peer-reviewed open textbooks on probability, statistics, and computing."
       }
     ]
   },
@@ -1115,7 +1676,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "2026 Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=ug8W0sFiVJo"
+        "url": "https://www.youtube.com/watch?v=ug8W0sFiVJo",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cybersecurity-yt-3Kq1MIfTWCE",
@@ -1125,7 +1689,10 @@ export const COURSES = [
         "provider": "freeCodeCamp / The Cyber Mentor",
         "tag": "Lab Focused",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=3Kq1MIfTWCE"
+        "url": "https://www.youtube.com/watch?v=3Kq1MIfTWCE",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cybersecurity-nptel-106105217",
@@ -1133,21 +1700,75 @@ export const COURSES = [
         "title": "Ethical Hacking",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105217"
+        "url": "https://nptel.ac.in/courses/106105217",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Google Cybersecurity Professional Certificate",
         "provider": "Google on Coursera",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/professional-certificates/google-cybersecurity"
+        "url": "https://www.coursera.org/professional-certificates/google-cybersecurity",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "Cyber Security Interactive Roadmap",
         "provider": "roadmap.sh / Cisco NetAcad",
         "cost": "Free",
-        "url": "https://roadmap.sh/cyber-security"
+        "url": "https://roadmap.sh/cyber-security",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "cyber-paid-cert",
+        "platform": "Coursera",
+        "title": "Google Cybersecurity Professional Certificate",
+        "provider": "Google Career Certificates",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/professional-certificates/google-cybersecurity",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-sec-1",
+        "title": "Cyber Security Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/cyber-security",
+        "description": "Structured study map covering networks, threats, pentesting, and defense."
+      },
+      {
+        "id": "ref-sec-2",
+        "title": "OWASP Top 10 Web Security Risks",
+        "source": "OWASP Foundation",
+        "type": "Official Docs",
+        "url": "https://owasp.org/www-project-top-ten/",
+        "description": "Industry-standard breakdown of XSS, SQLi, CSRF, auth flaws, and mitigations."
+      },
+      {
+        "id": "ref-sec-3",
+        "title": "NPTEL Ethical Hacking Notes",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105217",
+        "description": "IIT curriculum covering reconnaissance, cryptography, and secure systems."
+      },
+      {
+        "id": "ref-sec-4",
+        "title": "MDN Web Security Reference",
+        "source": "MDN Web Docs",
+        "type": "Official Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Security",
+        "description": "Reference for CSP, CORS, HTTPS/TLS, SameSite cookies, and browser defenses."
       }
     ]
   },
@@ -1176,7 +1797,10 @@ export const COURSES = [
         "provider": "DevOps Founding Engineer",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=VTSGKL_hRw0"
+        "url": "https://www.youtube.com/watch?v=VTSGKL_hRw0",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cloud-devops-placement-yt-m8Icp_Cid5o",
@@ -1186,7 +1810,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Interview Prep",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=m8Icp_Cid5o"
+        "url": "https://www.youtube.com/watch?v=m8Icp_Cid5o",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cloud-devops-placement-yt-RwIhQg7Gxz0",
@@ -1196,7 +1823,10 @@ export const COURSES = [
         "provider": "Simplilearn",
         "tag": "Complete Guide",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=RwIhQg7Gxz0"
+        "url": "https://www.youtube.com/watch?v=RwIhQg7Gxz0",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cloud-devops-placement-nptel-106105223",
@@ -1204,21 +1834,75 @@ export const COURSES = [
         "title": "Google Cloud Computing Foundations",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105223"
+        "url": "https://nptel.ac.in/courses/106105223",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Google Cloud Computing Foundations",
         "provider": "Google Cloud",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/googlecloud"
+        "url": "https://www.coursera.org/googlecloud",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "DevOps & Backend Engineering Interactive Roadmaps",
         "provider": "roadmap.sh",
         "cost": "Free",
-        "url": "https://roadmap.sh/devops"
+        "url": "https://roadmap.sh/devops",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "cloud-paid-cert",
+        "platform": "Coursera",
+        "title": "AWS Cloud Solutions Architect Professional Certificate",
+        "provider": "Amazon Web Services (AWS)",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/professional-certificates/aws-cloud-solutions-architect",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-cloud-1",
+        "title": "DevOps Engineer Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/devops",
+        "description": "Visual guide for Linux, Docker, CI/CD, Kubernetes, and cloud infra."
+      },
+      {
+        "id": "ref-cloud-2",
+        "title": "DevDocs — Docker & Linux Reference",
+        "source": "DevDocs.io",
+        "type": "Cheat Sheet",
+        "url": "https://devdocs.io/docker/",
+        "description": "Searchable CLI flags, Dockerfile directives, and Compose syntax."
+      },
+      {
+        "id": "ref-cloud-3",
+        "title": "NPTEL Google Cloud Foundations",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105223",
+        "description": "Open IIT material covering IAM, VPC networking, compute, and containers."
+      },
+      {
+        "id": "ref-cloud-4",
+        "title": "System Design & Placement Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/system-design",
+        "description": "Caching, load balancing, queues, and scaling patterns for interviews."
       }
     ]
   },
@@ -1250,7 +1934,10 @@ export const COURSES = [
         "provider": "Figma Mastercourse",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=WqWldGvZdNw"
+        "url": "https://www.youtube.com/watch?v=WqWldGvZdNw",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "ui-ux-design-yt-jQ1sfKIl50E",
@@ -1260,21 +1947,75 @@ export const COURSES = [
         "provider": "Flux Academy",
         "tag": "Crash Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=jQ1sfKIl50E"
+        "url": "https://www.youtube.com/watch?v=jQ1sfKIl50E",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Google UX Design Professional Certificate",
         "provider": "Google on Coursera",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/professional-certificates/google-ux-design"
+        "url": "https://www.coursera.org/professional-certificates/google-ux-design",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Docs",
         "title": "UX Design Roadmap & Design Systems Guide",
         "provider": "roadmap.sh",
         "cost": "Free",
-        "url": "https://roadmap.sh/ux-design"
+        "url": "https://roadmap.sh/ux-design",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "ux-paid-cert",
+        "platform": "Coursera",
+        "title": "Google UX Design Professional Certificate",
+        "provider": "Google Career Certificates",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/professional-certificates/google-ux-design",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-ux-1",
+        "title": "UX Design Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/ux-design",
+        "description": "Clear guide across user research, wireframing, accessibility, and testing."
+      },
+      {
+        "id": "ref-ux-2",
+        "title": "MDN Accessibility (a11y) Handbook",
+        "source": "MDN Web Docs",
+        "type": "Official Docs",
+        "url": "https://developer.mozilla.org/en-US/docs/Web/Accessibility",
+        "description": "Open reference on WCAG contrast, semantics, ARIA, and keyboard focus."
+      },
+      {
+        "id": "ref-ux-3",
+        "title": "Frontend & Design Systems Guide",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/design-system",
+        "description": "Tokens, typography scales, component states, and documentation best practices."
+      },
+      {
+        "id": "ref-ux-4",
+        "title": "MDN CSS Layout & Responsive Guide",
+        "source": "MDN Web Docs",
+        "type": "Cheat Sheet",
+        "url": "https://developer.mozilla.org/en-US/docs/Learn/CSS/CSS_layout",
+        "description": "Reference for Flexbox, Grid, container queries, and fluid spacing."
       }
     ]
   },
@@ -1304,7 +2045,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=zJ-LqeX_fLU"
+        "url": "https://www.youtube.com/watch?v=zJ-LqeX_fLU",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "embedded-vlsi-yt-DPqiIzK97K0",
@@ -1314,7 +2058,10 @@ export const COURSES = [
         "provider": "freeCodeCamp.org",
         "tag": "Hands-On",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=DPqiIzK97K0"
+        "url": "https://www.youtube.com/watch?v=DPqiIzK97K0",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "embedded-vlsi-yt-2xXErGeeb_Q",
@@ -1324,7 +2071,10 @@ export const COURSES = [
         "provider": "Neso Academy",
         "tag": "Core Theory",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=2xXErGeeb_Q"
+        "url": "https://www.youtube.com/watch?v=2xXErGeeb_Q",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "embedded-vlsi-nptel-106105159",
@@ -1332,14 +2082,65 @@ export const COURSES = [
         "title": "Embedded Systems Design",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106105159"
+        "url": "https://nptel.ac.in/courses/106105159",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Introduction to Embedded Systems Software",
         "provider": "University of Colorado Boulder",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/learn/introduction-embedded-systems"
+        "url": "https://www.coursera.org/learn/introduction-embedded-systems",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "vlsi-paid-cert",
+        "platform": "Coursera",
+        "title": "Introduction to Embedded Systems Software & Development",
+        "provider": "University of Colorado Boulder",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/specializations/embedded-systems",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-vlsi-1",
+        "title": "All About Circuits Open Textbook",
+        "source": "allaboutcircuits.com",
+        "type": "Open Textbook",
+        "url": "https://www.allaboutcircuits.com/textbook/",
+        "description": "Multi-volume open textbook on DC/AC, semiconductors, digital logic, and ops."
+      },
+      {
+        "id": "ref-vlsi-2",
+        "title": "Electronics Tutorials Library",
+        "source": "electronics-tutorials.ws",
+        "type": "Cheat Sheet",
+        "url": "https://www.electronics-tutorials.ws/",
+        "description": "Concise visual guides for transistors, timers, flip-flops, and filters."
+      },
+      {
+        "id": "ref-vlsi-3",
+        "title": "MIT 6.002 Circuits & Electronics",
+        "source": "MIT OpenCourseWare",
+        "type": "Lecture Notes",
+        "url": "https://ocw.mit.edu/courses/6-002-circuits-and-electronics-spring-2007/",
+        "description": "Open MIT lecture notes and labs on circuit abstraction and MOSFET logic."
+      },
+      {
+        "id": "ref-vlsi-4",
+        "title": "NPTEL Embedded Systems Design",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106105159",
+        "description": "Microcontrollers, RTOS, timers, interrupts, and hardware interfacing."
       }
     ]
   },
@@ -1369,7 +2170,10 @@ export const COURSES = [
         "provider": "SolidWorks Tutorial",
         "tag": "Full Course",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=9acHdJLdDa8"
+        "url": "https://www.youtube.com/watch?v=9acHdJLdDa8",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cad-ev-mech-yt-gKGP1iFhd1s",
@@ -1379,7 +2183,10 @@ export const COURSES = [
         "provider": "CAD Engineering",
         "tag": "3D Modeling",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=gKGP1iFhd1s"
+        "url": "https://www.youtube.com/watch?v=gKGP1iFhd1s",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cad-ev-mech-nptel-108106182",
@@ -1387,7 +2194,10 @@ export const COURSES = [
         "title": "Electric Vehicles and Renewable Energy",
         "provider": "IIT Madras",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/108106182"
+        "url": "https://nptel.ac.in/courses/108106182",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "cad-ev-mech-nptel-112107217",
@@ -1395,14 +2205,65 @@ export const COURSES = [
         "title": "Product Design and Development",
         "provider": "IIT Roorkee",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/112107217"
+        "url": "https://nptel.ac.in/courses/112107217",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Autodesk CAD/CAM/CAE for Mechanical Engineering",
         "provider": "Autodesk on Coursera",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/specializations/autodesk-cad-cam-cae-mechanical-engineering"
+        "url": "https://www.coursera.org/specializations/autodesk-cad-cam-cae-mechanical-engineering",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "mech-paid-cert",
+        "platform": "Coursera",
+        "title": "Autodesk CAD/CAM/CAE Specialization (Verified Certificate)",
+        "provider": "Autodesk",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/specializations/cad-cam-cae",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-mech-1",
+        "title": "FreeCAD Official Documentation Wiki",
+        "source": "wiki.freecad.org",
+        "type": "Official Docs",
+        "url": "https://wiki.freecad.org/",
+        "description": "Open parametric 3D CAD modeling guides, sketching, and assembly workflows."
+      },
+      {
+        "id": "ref-mech-2",
+        "title": "Engineering ToolBox Reference",
+        "source": "engineeringtoolbox.com",
+        "type": "Cheat Sheet",
+        "url": "https://www.engineeringtoolbox.com/",
+        "description": "Formulas, material tables, thermodynamics, and mechanical design specs."
+      },
+      {
+        "id": "ref-mech-3",
+        "title": "Open Engineering Textbooks Library",
+        "source": "UMN Open Textbook Library",
+        "type": "Open Textbook",
+        "url": "https://open.umn.edu/opentextbooks/subjects/engineering",
+        "description": "Free peer-reviewed textbooks for statics, mechanics, and thermodynamics."
+      },
+      {
+        "id": "ref-mech-4",
+        "title": "MIT 2.051 Engineering Heat Transfer",
+        "source": "MIT OpenCourseWare",
+        "type": "Lecture Notes",
+        "url": "https://ocw.mit.edu/courses/2-051-introduction-to-heat-transfer-fall-2015/",
+        "description": "Thermal modeling and battery/EV cooling principles from MIT."
       }
     ]
   },
@@ -1431,7 +2292,10 @@ export const COURSES = [
         "provider": "SourceCAD",
         "tag": "Civil Core",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=ySQLJ41L_t4"
+        "url": "https://www.youtube.com/watch?v=ySQLJ41L_t4",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "civil-bim-yt-jl83-Kn6CAI",
@@ -1441,7 +2305,10 @@ export const COURSES = [
         "provider": "CADD MANIAC",
         "tag": "12.5-Hr BIM",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=jl83-Kn6CAI"
+        "url": "https://www.youtube.com/watch?v=jl83-Kn6CAI",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "civil-bim-yt-hthQ1WDtXs8",
@@ -1451,7 +2318,10 @@ export const COURSES = [
         "provider": "AutoCAD Guide",
         "tag": "Fast Track",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=hthQ1WDtXs8"
+        "url": "https://www.youtube.com/watch?v=hthQ1WDtXs8",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "civil-bim-nptel-105105166",
@@ -1459,14 +2329,65 @@ export const COURSES = [
         "title": "Structural Analysis-I",
         "provider": "IIT Kharagpur",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/105105166"
+        "url": "https://nptel.ac.in/courses/105105166",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Construction Management Specialization",
         "provider": "Columbia University",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/specializations/construction-management"
+        "url": "https://www.coursera.org/specializations/construction-management",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "civil-paid-cert",
+        "platform": "Coursera",
+        "title": "Autodesk Certified Professional: Revit for Structural Design",
+        "provider": "Autodesk",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/learn/autodesk-revit-structural-design-exam-prep",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-civil-1",
+        "title": "MIT 1.050 Solid Mechanics Notes",
+        "source": "MIT OpenCourseWare",
+        "type": "Lecture Notes",
+        "url": "https://ocw.mit.edu/courses/1-050-solid-mechanics-fall-2004/",
+        "description": "Structural equilibrium, stress/strain, bending moments, and beam theory."
+      },
+      {
+        "id": "ref-civil-2",
+        "title": "Open Engineering Textbooks Library",
+        "source": "UMN Open Textbook Library",
+        "type": "Open Textbook",
+        "url": "https://open.umn.edu/opentextbooks/subjects/engineering",
+        "description": "Peer-reviewed open civil, structural, and construction textbooks."
+      },
+      {
+        "id": "ref-civil-3",
+        "title": "Engineering ToolBox Structural Tables",
+        "source": "engineeringtoolbox.com",
+        "type": "Cheat Sheet",
+        "url": "https://www.engineeringtoolbox.com/",
+        "description": "Quick reference for beam loads, concrete mixes, steel properties, and units."
+      },
+      {
+        "id": "ref-civil-4",
+        "title": "NPTEL Structural Analysis-I Notes",
+        "source": "IIT Kharagpur / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/105105166",
+        "description": "Accredited IIT lecture material for trusses, arches, and matrix methods."
       }
     ]
   },
@@ -1497,7 +2418,10 @@ export const COURSES = [
         "provider": "freeCodeCamp / Alex The Analyst",
         "tag": "Full Bootcamp",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=PSNXoAs2FtQ"
+        "url": "https://www.youtube.com/watch?v=PSNXoAs2FtQ",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "product-finance-analytics-yt-cnjhHZNJEDk",
@@ -1507,7 +2431,10 @@ export const COURSES = [
         "provider": "Alex The Analyst",
         "tag": "Complete Track",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=cnjhHZNJEDk"
+        "url": "https://www.youtube.com/watch?v=cnjhHZNJEDk",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "product-finance-analytics-yt-wQQR60KtnFY",
@@ -1517,7 +2444,10 @@ export const COURSES = [
         "provider": "Alex The Analyst",
         "tag": "Project-Based",
         "cost": "Free",
-        "url": "https://www.youtube.com/watch?v=wQQR60KtnFY"
+        "url": "https://www.youtube.com/watch?v=wQQR60KtnFY",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "id": "product-finance-analytics-nptel-106106361",
@@ -1525,21 +2455,75 @@ export const COURSES = [
         "title": "Business Intelligence & Analytics",
         "provider": "IIT Madras",
         "cost": "Free",
-        "url": "https://nptel.ac.in/courses/106106361"
+        "url": "https://nptel.ac.in/courses/106106361",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Coursera",
         "title": "Google Data Analytics Professional Certificate",
         "provider": "Google on Coursera",
         "cost": "Free Audit / Paid Cert",
-        "url": "https://www.coursera.org/professional-certificates/google-data-analytics"
+        "url": "https://www.coursera.org/professional-certificates/google-data-analytics",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
       },
       {
         "platform": "Khan Academy",
         "title": "Finance, Capital Markets & Statistics",
         "provider": "Khan Academy",
         "cost": "Free",
-        "url": "https://www.khanacademy.org/economics-finance-domain/core-finance"
+        "url": "https://www.khanacademy.org/economics-finance-domain/core-finance",
+        "pricingTier": "free",
+        "optional": false,
+        "careerRecommended": false
+      },
+      {
+        "id": "biz-paid-cert",
+        "platform": "Coursera",
+        "title": "Google Data Analytics Professional Certificate",
+        "provider": "Google Career Certificates",
+        "cost": "Paid · Optional",
+        "url": "https://www.coursera.org/professional-certificates/google-data-analytics",
+        "pricingTier": "paid",
+        "optional": true,
+        "careerRecommended": true
+      }
+    ],
+    "referenceMaterials": [
+      {
+        "id": "ref-biz-1",
+        "title": "OpenStax Business & Economics Texts",
+        "source": "OpenStax",
+        "type": "Open Textbook",
+        "url": "https://openstax.org/subjects/business",
+        "description": "Free peer-reviewed finance, accounting, and business management textbooks."
+      },
+      {
+        "id": "ref-biz-2",
+        "title": "SQLBolt Analytics Query Practice",
+        "source": "sqlbolt.com",
+        "type": "Cheat Sheet",
+        "url": "https://sqlbolt.com/",
+        "description": "Hands-on SQL exercises for cohorts, aggregations, and KPI reporting."
+      },
+      {
+        "id": "ref-biz-3",
+        "title": "Product Manager Roadmap",
+        "source": "roadmap.sh",
+        "type": "Roadmap & Guide",
+        "url": "https://roadmap.sh/product-manager",
+        "description": "Visual career guide covering discovery, PRDs, metrics, and prioritization."
+      },
+      {
+        "id": "ref-biz-4",
+        "title": "NPTEL Business Intelligence Notes",
+        "source": "IIT Madras / NPTEL",
+        "type": "Lecture Notes",
+        "url": "https://nptel.ac.in/courses/106106361",
+        "description": "IIT lecture notes on data warehousing, dashboards, and decision analytics."
       }
     ]
   }

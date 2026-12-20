@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-8';
+} from './courseCatalog.js?v=20261220-9';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261220-8';
+} from './authService.js?v=20261220-9';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-8';
+} from './certificate.js?v=20261220-9';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,25 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-8';
+} from './certificateMaker.js?v=20261220-9';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-8';
+} from './examModal.js?v=20261220-9';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-8';
+} from './demoAccounts.js?v=20261220-9';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-8';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-8';
+} from './feedbackUI.js?v=20261220-9';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-9';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +125,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261220-8';
+} from './profilePhoto.js?v=20261220-9';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -274,6 +274,8 @@ const state = {
 
   // Catalog & Huddle filters
   catalogScope: 'recommended', // 'recommended' | 'all'
+  catalogPricing: 'all', // 'all' | 'free' | 'paid'
+  huddlePricing: 'all', // 'all' | 'free' | 'paid'
   selectedBranchFilter: 'all',
   selectedYearFilter: 'all',
   activeCourseId: COURSES[0].id,
@@ -303,7 +305,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-8" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-9" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -333,6 +335,9 @@ const icons = {
   layers: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>`,
   info: `<svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>`,
   google: `<svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.49 12.27c0-.81-.07-1.6-.21-2.36H12v4.48h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.74z"/><path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.44 1.15-4.06 1.15-3.13 0-5.78-2.11-6.73-4.96H1.27v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.27 14.28A7.2 7.2 0 0 1 4.9 12c0-.79.14-1.56.37-2.28v-3.1H1.27A12 12 0 0 0 0 12c0 1.94.46 3.77 1.27 5.38l4-3.1z"/><path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.43-3.43C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.27 6.62l4 3.1C6.22 6.87 8.87 4.76 12 4.76z"/></svg>`,
+  fileText: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
+  compass: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
+  code: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
 };
 
 function showToast(msg) {
@@ -409,13 +414,21 @@ function getCompletedResourceIds() {
   return state.user?.completedResourceIds || [];
 }
 
+function isPaidResource(res) {
+  return Boolean(res && (res.pricingTier === 'paid' || res.optional === true));
+}
+
 function getCourseProgress(course) {
   const completed = getCompletedResourceIds();
   const resources = getCourseResources(course);
-  const total = resources.length;
-  const done = resources.filter((r) => completed.includes(r.id)).length;
+  const required = resources.filter((r) => !isPaidResource(r));
+  const optional = resources.filter((r) => isPaidResource(r));
+  const total = required.length;
+  const done = required.filter((r) => completed.includes(r.id)).length;
+  const optionalTotal = optional.length;
+  const optionalDone = optional.filter((r) => completed.includes(r.id)).length;
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
-  return { done, total, pct };
+  return { done, total, pct, optionalDone, optionalTotal };
 }
 
 function getSelectedCourseIds() {
@@ -430,16 +443,24 @@ function getOverallProgress() {
   const completed = getCompletedResourceIds();
   let done = 0;
   let total = 0;
+  let optionalDone = 0;
+  let optionalTotal = 0;
   targetCourses.forEach((course) => {
     const resources = getCourseResources(course);
-    total += resources.length;
-    done += resources.filter((r) => completed.includes(r.id)).length;
+    const req = resources.filter((r) => !isPaidResource(r));
+    const opt = resources.filter((r) => isPaidResource(r));
+    total += req.length;
+    done += req.filter((r) => completed.includes(r.id)).length;
+    optionalTotal += opt.length;
+    optionalDone += opt.filter((r) => completed.includes(r.id)).length;
   });
   const pct = total === 0 ? 0 : Math.round((done / total) * 100);
   return {
     done,
     total,
     pct,
+    optionalDone,
+    optionalTotal,
     courseCount: targetCourses.length,
     isSelectedScope: selectedIds.length > 0,
     scopeLabel: selectedIds.length > 0 ? 'My Selected Courses' : 'All Curated Courses',
@@ -845,7 +866,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-8" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-9" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -913,7 +934,7 @@ function buildProctoredPostCaption(payload, verificationUrl) {
   const total = Number(payload.total || 25);
   const pct = Number.isFinite(Number(payload.score)) ? Math.round((Number(payload.score) / total) * 100) : 100;
   const scoreLine = Number.isFinite(Number(payload.score))
-    ? `\nScore: ${payload.score}/${total} (${pct}%) · Proctored 60m Exam · ${payload.tabStrikes || 0} Tab Violations`
+    ? `\nScore: ${payload.score}/${total} (${pct}%) · Proctored 45m Exam · ${payload.tabStrikes || 0} Tab Violations`
     : '';
   const projLine = payload.projectUrl ? `\nProject: ${payload.projectUrl}` : '';
   return `Proud to earn my Verified Credential in "${courseName}" on Grad Guide! 🎓${scoreLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify this signed credential:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #CareerGrowth`;
@@ -1230,7 +1251,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
         reason === 'TAB_VIOLATION'
           ? 'Exam terminated due to switching tabs/windows twice. A 24-hour retry cooldown is now active.'
           : reason === 'TIME_EXPIRED'
-          ? 'Exam submission arrived past the 60-minute deadline + 15s grace window. A 24-hour retry cooldown is now active.'
+          ? 'Exam submission arrived past the 45-minute deadline + 15s grace window. A 24-hour retry cooldown is now active.'
           : res.message || `You scored ${score}/${total} (${pct}%). Passing requires ≥ 20/25 (80%). Retry in 24 hours.`,
       unlockAt,
     };
@@ -1253,7 +1274,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
         message:
           reason === 'TAB_VIOLATION'
             ? 'Exam terminated due to tab switching violation. A 24-hour retry cooldown is now active.'
-            : 'Exam time limit expired (60:00). A 24-hour retry cooldown is now active.',
+            : 'Exam time limit expired (45:00). A 24-hour retry cooldown is now active.',
         unlockAt,
       };
     } else {
@@ -1597,6 +1618,7 @@ function renderCourseCard(course, idx = 0) {
         ${uniquePlatforms
           .map((p) => `<span class="platform-chip">${escapeHtml(p)}</span>`)
           .join('')}
+        ${(course.referenceMaterials || []).length ? `<span class="platform-chip ref-count-chip">· ${course.referenceMaterials.length} Free Notes</span>` : ''}
       </div>
 
       <div class="mini-progress-wrap">
@@ -1766,7 +1788,7 @@ function renderOverallProgressCard() {
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
         <div style="font-size:0.8rem;color:var(--ink-muted);margin-top:8px;">
-          Complete 100% of a course's resources to unlock its 60-minute proctored exam (≥ 20/25 to earn a verified credential).
+          Complete 100% of a course's free resources to unlock its 45-minute proctored exam (≥ 20/25 to earn a verified credential).
         </div>
         ${
           trackedCourses.length
@@ -1887,6 +1909,15 @@ function renderHomeView() {
       <section class="section">
         <div class="container">
           ${renderDesignationBar()}
+
+          <div class="pricing-filter-row" role="group" aria-label="Filter courses by pricing">
+            <div class="pricing-segmented">
+              <button type="button" class="pricing-chip ${state.catalogPricing === 'all' ? 'active' : ''}" data-pricing-catalog="all">All</button>
+              <button type="button" class="pricing-chip ${state.catalogPricing === 'free' ? 'active' : ''}" data-pricing-catalog="free">Free</button>
+              <button type="button" class="pricing-chip ${state.catalogPricing === 'paid' ? 'active' : ''}" data-pricing-catalog="paid">Paid (Optional)</button>
+            </div>
+            <p class="paid-optional-note">Free resources unlock 100% progress &amp; your exam. Paid tracks are optional career-recommended credentials.</p>
+          </div>
           ${renderOverallProgressCard()}
 
           ${
@@ -1939,9 +1970,17 @@ function renderCatalogView() {
   const visibleBranchCourses = branchCourses.filter((c) => {
     if (!matchQuery(c)) return false;
     if (state.catalogScope === 'recommended' && state.user?.onboardingComplete) {
-      return isCourseRecommended(c);
+      if (!isCourseRecommended(c)) return false;
     }
     if (state.selectedYearFilter !== 'all' && !c.years.includes(state.selectedYearFilter)) return false;
+    if (state.catalogPricing !== 'all') {
+      const resList = getCourseResources(c);
+      if (state.catalogPricing === 'paid') {
+        if (!resList.some((r) => isPaidResource(r))) return false;
+      } else if (state.catalogPricing === 'free') {
+        if (!resList.some((r) => !isPaidResource(r))) return false;
+      }
+    }
     return true;
   });
 
@@ -1977,6 +2016,15 @@ function renderCatalogView() {
           </div>
 
           ${renderDesignationBar()}
+
+          <div class="pricing-filter-row" role="group" aria-label="Filter courses by pricing">
+            <div class="pricing-segmented">
+              <button type="button" class="pricing-chip ${state.catalogPricing === 'all' ? 'active' : ''}" data-pricing-catalog="all">All</button>
+              <button type="button" class="pricing-chip ${state.catalogPricing === 'free' ? 'active' : ''}" data-pricing-catalog="free">Free</button>
+              <button type="button" class="pricing-chip ${state.catalogPricing === 'paid' ? 'active' : ''}" data-pricing-catalog="paid">Paid (Optional)</button>
+            </div>
+            <p class="paid-optional-note">Free resources unlock 100% progress &amp; your exam. Paid tracks are optional career-recommended credentials.</p>
+          </div>
 
           ${
             myCourses.length
@@ -2059,9 +2107,13 @@ function renderHuddleView() {
   const enrolled = selectedIds.includes(activeCourse.id);
   const courseResources = getCourseResources(activeCourse);
 
-  const visibleResources = courseResources.filter(
-    (r) => state.activePlatform === 'All' || r.platform === state.activePlatform
-  );
+  const visibleResources = courseResources.filter((r) => {
+    if (state.activePlatform !== 'All' && r.platform !== state.activePlatform) return false;
+    if (state.huddlePricing === 'free' && isPaidResource(r)) return false;
+    if (state.huddlePricing === 'paid' && !isPaidResource(r)) return false;
+    return true;
+  });
+  const refMaterials = Array.isArray(activeCourse.referenceMaterials) ? activeCourse.referenceMaterials : [];
 
   return `
     <div class="view-stage">
@@ -2120,11 +2172,11 @@ function renderHuddleView() {
                   <div class="unlock-checklist">
                     <div class="unlock-step ${elig.progressComplete ? 'done' : ''}">
                       <span>${elig.progressComplete ? '✓' : '1'}</span>
-                      <span>Step 1: Complete all course resources (${progress.done}/${progress.total})</span>
+                      <span>Step 1: Complete all free resources (${progress.done}/${progress.total})${progress.optionalTotal > 0 ? ` · ${progress.optionalDone}/${progress.optionalTotal} bonus` : ''}</span>
                     </div>
                     <div class="unlock-step ${elig.passedExam ? 'done' : ''}">
                       <span>${elig.passedExam ? '✓' : '2'}</span>
-                      <span>Step 2: Pass 60-min Proctored Exam (≥ 20/25)</span>
+                      <span>Step 2: Pass 45-min Proctored Exam (≥ 20/25)</span>
                     </div>
                   </div>
                   <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
@@ -2143,14 +2195,24 @@ function renderHuddleView() {
             </div>
           </div>
 
-          <div class="chip-row" style="margin-bottom:20px;" aria-label="Platform filter">
-            ${PLATFORMS.map(
-              (p) => `
-              <button type="button" class="filter-chip ${state.activePlatform === p.id ? 'active' : ''}" data-platform="${escapeHtml(p.id)}">
-                ${escapeHtml(p.label)}
-              </button>
-            `
-            ).join('')}
+          <div class="huddle-filter-toolbar">
+            <div class="chip-row" aria-label="Platform filter">
+              ${PLATFORMS.map(
+                (p) => `
+                <button type="button" class="filter-chip ${state.activePlatform === p.id ? 'active' : ''}" data-platform="${escapeHtml(p.id)}">
+                  ${escapeHtml(p.label)}
+                </button>
+              `
+              ).join('')}
+            </div>
+            <div class="pricing-filter-row huddle-pricing-row" role="group" aria-label="Filter resources by pricing">
+              <div class="pricing-segmented">
+                <button type="button" class="pricing-chip ${state.huddlePricing === 'all' ? 'active' : ''}" data-pricing-huddle="all">All</button>
+                <button type="button" class="pricing-chip ${state.huddlePricing === 'free' ? 'active' : ''}" data-pricing-huddle="free">Free</button>
+                <button type="button" class="pricing-chip ${state.huddlePricing === 'paid' ? 'active' : ''}" data-pricing-huddle="paid">Paid (Optional)</button>
+              </div>
+              <p class="paid-optional-note">Paid certifications are optional bonus tracks and never block exam unlock.</p>
+            </div>
           </div>
 
           ${
@@ -2171,9 +2233,10 @@ function renderHuddleView() {
                               ${videoItems
                                 .map((res) => {
                                   const done = completedIds.includes(res.id);
+                                  const isPaid = isPaidResource(res);
                                   const thumbUrl = `https://i.ytimg.com/vi/${res.videoId}/hqdefault.jpg`;
                                   return `
-                                    <article class="resource-card video-resource-card glass glass-card ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}">
+                                    <article class="resource-card video-resource-card glass glass-card ${done ? 'completed' : ''} ${isPaid ? 'is-paid-card' : ''}" data-resource-card="${escapeHtml(res.id)}">
                                       <button type="button" class="video-thumb-btn" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}" aria-label="Watch ${escapeHtml(res.title)} here">
                                         <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(res.title)}" class="video-thumb-img" loading="lazy" />
                                         <span class="video-play-overlay" aria-hidden="true">${icons.play}</span>
@@ -2182,8 +2245,9 @@ function renderHuddleView() {
                                       <div class="video-card-body">
                                         <div class="card-meta-row">
                                           <span class="platform-chip">YouTube</span>
-                                          <span class="meta-cost-tag">${escapeHtml(res.cost)}</span>
+                                          <span class="meta-cost-tag ${isPaid ? 'pricing-paid' : 'pricing-free'}">${isPaid ? 'Paid · Optional' : 'Free'}</span>
                                         </div>
+                                        ${res.careerRecommended ? `<div class="career-rec-tag">Career Recommended</div>` : ''}
                                         <h3 class="resource-title">${escapeHtml(res.title)}</h3>
                                         <div class="resource-meta">${escapeHtml(res.provider)}</div>
                                         <div class="video-card-actions">
@@ -2195,10 +2259,10 @@ function renderHuddleView() {
                                           </a>
                                         </div>
                                         <div class="resource-actions">
-                                          <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}">
+                                          <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}" data-is-paid="${isPaid ? '1' : '0'}">
                                             <input type="checkbox" ${done ? 'checked' : ''} data-complete-resource="${escapeHtml(res.id)}" />
                                             <span class="check-box"><span class="check-svg">${icons.check}</span></span>
-                                            <span>${done ? 'Completed' : 'Mark Completed'}</span>
+                                            <span>${isPaid ? (done ? 'Completed (Bonus)' : 'Mark Bonus Done') : (done ? 'Completed' : 'Mark Completed')}</span>
                                           </label>
                                         </div>
                                       </div>
@@ -2223,24 +2287,26 @@ function renderHuddleView() {
                               ${readingItems
                                 .map((res) => {
                                   const done = completedIds.includes(res.id);
+                                  const isPaid = isPaidResource(res);
                                   const metaParts = [res.provider, res.duration].filter(Boolean);
                                   return `
-                                    <article class="resource-card reading-resource-card glass glass-card ${done ? 'completed' : ''}" data-resource-card="${escapeHtml(res.id)}">
+                                    <article class="resource-card reading-resource-card glass glass-card ${done ? 'completed' : ''} ${isPaid ? 'is-paid-card' : ''}" data-resource-card="${escapeHtml(res.id)}">
                                       <div class="reading-card-banner ${platformClass(res.platform)}">
                                         <div class="reading-banner-top">
                                           <span class="reading-platform-name">${escapeHtml(res.platform)}</span>
-                                          <span class="reading-cost-badge">${escapeHtml(res.cost)}</span>
+                                          <span class="reading-cost-badge ${isPaid ? 'pricing-paid' : 'pricing-free'}">${isPaid ? 'Paid · Optional' : escapeHtml(res.cost || 'Free')}</span>
                                         </div>
                                         <div class="reading-provider-line">${escapeHtml(res.provider || 'Official Curriculum & Docs')}</div>
                                       </div>
                                       <div class="reading-card-body">
+                                        ${res.careerRecommended ? `<div class="career-rec-tag">Career Recommended</div>` : ''}
                                         <h3 class="resource-title">${escapeHtml(res.title)}</h3>
                                         <div class="resource-meta">${escapeHtml(metaParts.join(' · ') || 'Structured course & reference')}</div>
                                         <div class="resource-actions">
-                                          <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}">
+                                          <label class="check-toggle ${done ? 'checked' : ''}" data-check-label="${escapeHtml(res.id)}" data-is-paid="${isPaid ? '1' : '0'}">
                                             <input type="checkbox" ${done ? 'checked' : ''} data-complete-resource="${escapeHtml(res.id)}" />
                                             <span class="check-box"><span class="check-svg">${icons.check}</span></span>
-                                            <span>${done ? 'Completed' : 'Mark Completed'}</span>
+                                            <span>${isPaid ? (done ? 'Completed (Bonus)' : 'Mark Bonus Done') : (done ? 'Completed' : 'Mark Completed')}</span>
                                           </label>
                                           <a href="${escapeHtml(res.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-glass btn-sm">
                                             Open Source ${icons.external}
@@ -2260,11 +2326,53 @@ function renderHuddleView() {
                 })()
               : `
                 <div class="empty-state glass">
-                  <h3 style="font-family:var(--font-display);margin-bottom:6px;">No ${escapeHtml(state.activePlatform)} resources in this course</h3>
-                  <p style="color:var(--ink-muted);margin-bottom:16px;">Select "All" to view every huddled academy source for ${escapeHtml(activeCourse.title)}.</p>
-                  <button type="button" class="btn btn-primary btn-sm" data-platform="All">Show All Platforms</button>
+                  <h3 style="font-family:var(--font-display);margin-bottom:6px;">No matching resources for this filter</h3>
+                  <p style="color:var(--ink-muted);margin-bottom:16px;">Reset your platform or pricing filter to view every huddled source for ${escapeHtml(activeCourse.title)}.</p>
+                  <button type="button" class="btn btn-primary btn-sm" data-action="reset-huddle-filters">Show All Resources</button>
                 </div>
               `
+          }
+
+          ${
+            refMaterials.length
+              ? `
+                <section class="ref-materials-panel glass" aria-label="Free Reference Materials">
+                  <div class="ref-panel-head">
+                    <div>
+                      <div class="section-eyebrow" style="margin-bottom:4px;">Open Access · No Login Needed</div>
+                      <h3 class="huddle-subtitle">Free Reference Materials</h3>
+                    </div>
+                    <span class="huddle-subcount">${refMaterials.length} Notes &amp; Docs</span>
+                  </div>
+                  <div class="ref-materials-grid">
+                    ${refMaterials
+                      .map((ref) => {
+                        const typeStr = String(ref.type || '').toLowerCase();
+                        const refIcon = typeStr.includes('doc') || typeStr.includes('sheet')
+                          ? icons.code
+                          : typeStr.includes('roadmap') || typeStr.includes('guide')
+                          ? icons.compass
+                          : icons.fileText;
+                        return `
+                          <a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer" class="ref-material-card glass-card">
+                            <div class="ref-card-top">
+                              <span class="ref-card-icon" aria-hidden="true">${refIcon}</span>
+                              <div class="ref-card-chips">
+                                <span class="platform-chip">${escapeHtml(ref.source || 'Open Resource')}</span>
+                                ${ref.type ? `<span class="meta-cost-tag pricing-free">${escapeHtml(ref.type)}</span>` : ''}
+                              </div>
+                            </div>
+                            <div class="ref-card-title">${escapeHtml(ref.title)}</div>
+                            ${ref.description ? `<p class="ref-card-desc">${escapeHtml(ref.description)}</p>` : ''}
+                            <div class="ref-card-action">Open Reference ${icons.external}</div>
+                          </a>
+                        `;
+                      })
+                      .join('')}
+                  </div>
+                </section>
+              `
+              : ''
           }
         </div>
       </section>
@@ -2358,19 +2466,20 @@ function renderEntryLanding() {
       </header>
 
       <section class="welcome-hero-centered">
-        <div class="welcome-eyebrow hero-enter">ENGINEERING ROADMAPS &amp; VERIFIED CREDENTIALS</div>
-        <h1 class="welcome-wordmark hero-enter ${isDark ? 'is-dark' : ''}" style="--delay:60ms;">
-          <span class="hero-brand-shimmer">Grad Guide</span>
-        </h1>
-        <p class="welcome-subtitle-centered hero-enter" style="--delay:120ms;">
+        <div class="welcome-eyebrow win11-follow win11-delay-1">ENGINEERING ROADMAPS &amp; VERIFIED CREDENTIALS</div>
+        <div class="win11-hero-wrap">
+          <div class="win11-bloom ${isDark ? 'is-dark' : ''}" aria-hidden="true"></div>
+          <h1 class="welcome-wordmark win11-title-text ${isDark ? 'is-dark' : ''}">Grad Guide</h1>
+        </div>
+        <p class="welcome-subtitle-centered win11-follow win11-delay-2">
           Master your engineering branch with curated multi-platform courses, proctored AI assessments, and verifiable LinkedIn credentials.
         </p>
-        <div class="welcome-cta-centered hero-enter" style="--delay:170ms;">
+        <div class="welcome-cta-centered win11-follow win11-delay-3">
           <button type="button" class="btn btn-primary welcome-cta-primary" data-entry-screen="signup">
             Get Started ${icons.arrowRight}
           </button>
         </div>
-        <div class="welcome-gemini-centered hero-enter" style="--delay:220ms;">
+        <div class="welcome-gemini-centered win11-follow win11-delay-4">
           ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
         </div>
       </section>
@@ -2389,7 +2498,7 @@ function renderEntryLanding() {
             <div class="feature-icon-box" aria-hidden="true">${icons.shieldCheck}</div>
             <h2 class="feature-card-title">Proctored AI Assessments Powered by Gemini</h2>
             <p class="feature-card-copy">
-              Dynamic 25-question, 60-minute timed exams with encrypted answer keys and tab-switch proctoring to guarantee genuine mastery.
+              Dynamic 25-question, 45-minute timed exams with encrypted answer keys and tab-switch proctoring to guarantee genuine mastery.
             </p>
           </article>
 
@@ -2831,12 +2940,28 @@ function getSearchMatches(query) {
     )
     .slice(0, 8);
 
-  return { courseMatches, resourceMatches };
+  const refMatches = !q
+    ? []
+    : COURSES.flatMap((c) =>
+        (c.referenceMaterials || []).map((ref) => ({
+          ...ref,
+          courseId: c.id,
+          courseTitle: c.title,
+        }))
+      )
+        .filter((ref) =>
+          `${ref.title} ${ref.source} ${ref.type} ${ref.description || ''} ${ref.courseTitle}`
+            .toLowerCase()
+            .includes(q)
+        )
+        .slice(0, 6);
+
+  return { courseMatches, resourceMatches, refMatches };
 }
 
 function renderSearchResultsHTML(query) {
-  const { courseMatches, resourceMatches } = getSearchMatches(query);
-  if (!courseMatches.length && !resourceMatches.length) {
+  const { courseMatches, resourceMatches, refMatches } = getSearchMatches(query);
+  if (!courseMatches.length && !resourceMatches.length && !refMatches.length) {
     return `<div style="text-align:center;padding:28px;color:var(--ink-muted);font-size:0.88rem;">No matching courses or huddled resources for "${escapeHtml(query)}".</div>`;
   }
 
@@ -2850,7 +2975,7 @@ function renderSearchResultsHTML(query) {
             <button type="button" class="palette-row" data-open-huddle="${escapeHtml(c.id)}">
               <div>
                 <div style="font-weight:700;font-size:0.9rem;color:var(--ink);">${escapeHtml(c.title)}</div>
-                <div style="font-size:0.78rem;color:var(--ink-muted);">${escapeHtml(c.branches.map((b) => b.toUpperCase()).join(' · '))} · ${c.resources.length} sources</div>
+                <div style="font-size:0.78rem;color:var(--ink-muted);">${escapeHtml(c.branches.map((b) => b.toUpperCase()).join(' · '))} · ${c.resources.length} sources${(c.referenceMaterials || []).length ? ` · ${c.referenceMaterials.length} Free Notes` : ''}</div>
               </div>
               <span class="badge badge-indigo">Course</span>
             </button>
@@ -2872,6 +2997,24 @@ function renderSearchResultsHTML(query) {
               </div>
               <span class="platform-pill ${platformClass(r.platform)}">${escapeHtml(r.platform)}</span>
             </button>
+          `
+            )
+            .join('')}`
+        : ''
+    }
+    ${
+      refMatches.length
+        ? `<div class="section-eyebrow" style="margin:10px 4px 2px;">Free Reference Notes &amp; Docs</div>
+          ${refMatches
+            .map(
+              (ref) => `
+            <a href="${escapeHtml(ref.url)}" target="_blank" rel="noopener noreferrer" class="palette-row">
+              <div>
+                <div style="font-weight:700;font-size:0.88rem;color:var(--ink);">${escapeHtml(ref.title)}</div>
+                <div style="font-size:0.76rem;color:var(--ink-muted);">${escapeHtml(ref.courseTitle)} · ${escapeHtml(ref.source || 'Open Resource')}</div>
+              </div>
+              <span class="meta-cost-tag pricing-free">${escapeHtml(ref.type || 'Free Note')}</span>
+            </a>
           `
             )
             .join('')}`
@@ -3048,7 +3191,7 @@ function renderCertificateModal() {
                 isMasterTab
                   ? `Master Skill License · ${allCerts.length} Verified Course${allCerts.length === 1 ? '' : 's'}`
                   : hasScore
-                  ? `Score: ${payload.score}/${total} (${pct}%) · Proctored 60m Exam · ${payload.tabStrikes || 0} Violations`
+                  ? `Score: ${payload.score}/${total} (${pct}%) · Proctored 45m Exam · ${payload.tabStrikes || 0} Violations`
                   : 'Verified Signed Credential'
               }
             </span>
@@ -3389,7 +3532,7 @@ function renderVerificationPage() {
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Exam Format</span>
-              <strong class="verify-detail-val">25 Qs · 60 Min Proctored</strong>
+              <strong class="verify-detail-val">25 Qs · 45 Min Proctored</strong>
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Time · Violations</span>
@@ -3598,7 +3741,7 @@ function renderPassportPage() {
                   <div class="passport-empty-state">
                     <div class="passport-empty-icon">${icons.shieldCheck}</div>
                     <h3 class="passport-empty-title">No verified credentials yet</h3>
-                    <p class="passport-empty-copy">Complete 100% of a course's study resources and pass its 60-minute proctored exam to publish a signed credential here.</p>
+                    <p class="passport-empty-copy">Complete 100% of a course's study resources and pass its 45-minute proctored exam to publish a signed credential here.</p>
                   </div>
                 `
             }
@@ -3890,7 +4033,7 @@ function render() {
 function updateHuddleProgressDOM(resourceId) {
   const activeCourse = COURSES.find((c) => c.id === state.activeCourseId);
   if (!activeCourse) return;
-  const { done, total, pct } = getCourseProgress(activeCourse);
+  const { done, total, pct, optionalDone, optionalTotal } = getCourseProgress(activeCourse);
   const completedIds = getCompletedResourceIds();
   const isDone = completedIds.includes(resourceId);
 
@@ -3898,6 +4041,16 @@ function updateHuddleProgressDOM(resourceId) {
   const bar = document.getElementById('huddle-progress-bar');
   if (label) label.textContent = `${done}/${total} · ${pct}%`;
   if (bar) bar.style.setProperty('--p', (pct / 100).toFixed(4));
+  const step1 = document.querySelector('.unlock-step');
+  if (step1) {
+    step1.classList.toggle('done', total > 0 && done === total);
+    const spans = step1.querySelectorAll('span');
+    if (spans[0]) spans[0].textContent = total > 0 && done === total ? '✓' : '1';
+    if (spans[1]) {
+      const optNote = optionalTotal > 0 ? ` · ${optionalDone}/${optionalTotal} bonus` : '';
+      spans[1].textContent = `Step 1: Complete all free resources (${done}/${total})${optNote}`;
+    }
+  }
 
   const huddleLinkedIn = document.getElementById('huddle-linkedin-btn');
   if (huddleLinkedIn) {
@@ -3932,8 +4085,13 @@ function updateHuddleProgressDOM(resourceId) {
   if (card) card.classList.toggle('completed', isDone);
   if (checkLabel) {
     checkLabel.classList.toggle('checked', isDone);
+    const isPaid = checkLabel.getAttribute('data-is-paid') === '1';
     const textSpan = checkLabel.querySelector('span:last-child');
-    if (textSpan) textSpan.textContent = isDone ? 'Completed' : 'Mark Completed';
+    if (textSpan) {
+      textSpan.textContent = isPaid
+        ? (isDone ? 'Completed (Bonus)' : 'Mark Bonus Done')
+        : (isDone ? 'Completed' : 'Mark Completed');
+    }
   }
   if (checkbox) checkbox.checked = isDone;
 }
@@ -4275,23 +4433,16 @@ function bindEvents() {
           showToast('Verification link copied to clipboard!');
           break;
         }
-        case 'exit-verify':
-          state.verifyToken = '';
-          state.verifyResult = null;
-          state.verifyLoading = false;
-          try {
-            window.history.replaceState({}, '', window.location.pathname);
-          } catch {}
+        case 'reset-huddle-filters':
+          state.activePlatform = 'All';
+          state.huddlePricing = 'all';
           render();
           break;
+        case 'exit-verify':
+          window.location.href = `${window.location.origin}/`;
+          break;
         case 'exit-passport':
-          state.passportUid = '';
-          state.passportData = null;
-          state.passportLoading = false;
-          try {
-            window.history.replaceState({}, '', window.location.pathname);
-          } catch {}
-          render();
+          window.location.href = `${window.location.origin}/`;
           break;
         case 'open-my-passport':
           if (!state.user?.uid) break;
@@ -5528,11 +5679,37 @@ function bindSearchRowLinks(container) {
   });
 }
 
-// Close user dropdown on outside click
+// Bulletproof delegated click handlers (never detached by in-place DOM updates)
 document.addEventListener('click', (e) => {
+  const pricingCatBtn = e.target.closest('[data-pricing-catalog]');
+  if (pricingCatBtn) {
+    e.preventDefault();
+    const val = pricingCatBtn.getAttribute('data-pricing-catalog');
+    if (val && state.catalogPricing !== val) {
+      state.catalogPricing = val;
+      render();
+    }
+    return;
+  }
+
+  const pricingHuddleBtn = e.target.closest('[data-pricing-huddle]');
+  if (pricingHuddleBtn) {
+    e.preventDefault();
+    const val = pricingHuddleBtn.getAttribute('data-pricing-huddle');
+    if (val && state.huddlePricing !== val) {
+      state.huddlePricing = val;
+      render();
+    }
+    return;
+  }
+
+  // Close user dropdown on outside click WITHOUT clobbering mid-flight button clicks
   if (state.userMenuOpen && !e.target.closest('.user-menu-wrap')) {
     state.userMenuOpen = false;
-    render();
+    const dd = document.querySelector('.user-dropdown');
+    if (dd) dd.remove();
+    const trigger = document.querySelector('.user-pill-trigger[aria-expanded]');
+    if (trigger) trigger.setAttribute('aria-expanded', 'false');
   }
 });
 

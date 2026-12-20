@@ -1,10 +1,10 @@
 /**
  * Grad Guide — Executive Proctored Exam Studio (src/examModal.js)
- * 25 questions · 60-minute countdown (amber < 10:00, pulsing red < 05:00)
+ * 25 questions · 45-minute countdown (amber < 10:00, pulsing red < 05:00)
  * Includes LaTeX math sanitizer, wrapped dark code editor, A–D keyboard hints, and 1–25 navigator.
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-8';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-9';
 
 export function sanitizeMathText(input) {
   if (input === null || input === undefined) return '';
@@ -58,7 +58,7 @@ export function renderExamModal({
               <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
             </div>
             <div class="exam-cmd-right">
-              <span class="badge badge-slate">25 Qs · 60 Min</span>
+              <span class="badge badge-slate">25 Qs · 45 Min</span>
               <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam" aria-label="Cancel">${icons.close}</button>
             </div>
           </div>
@@ -69,7 +69,7 @@ export function renderExamModal({
             <div class="gemini-loader-title">Powered by <strong class="gemini-wordmark">Gemini</strong></div>
             <h3 class="exam-loading-heading">Generating 25 unique assessment questions...</h3>
             <p class="exam-loading-sub">
-              Preparing your proctored 60-minute assessment &amp; encrypting your session token.
+              Preparing your proctored 45-minute assessment &amp; encrypting your session token.
             </p>
           </div>
         </div>
@@ -124,7 +124,7 @@ export function renderExamModal({
                 modal.result.reason === 'TAB_VIOLATION'
                   ? 'Tab-Switch Violation Detected'
                   : modal.result.reason === 'TIME_EXPIRED'
-                  ? 'Time Limit Expired (60:00)'
+                  ? 'Time Limit Expired (45:00)'
                   : `Score: ${score}/${total} (${pct}%) — Need ≥ ${passReq}/${total}`
               }
             </h3>

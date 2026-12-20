@@ -548,7 +548,7 @@ export async function renderCertificateCanvas(canvas, payload, verificationUrl) 
   const certTotal = Number(payload.total || 25);
   const certPct = hasProctoredScore ? Math.round((Number(payload.score) / certTotal) * 100) : 100;
   const badgeText = hasProctoredScore
-    ? `✓  PROCTORED EXAM · ${payload.score}/${certTotal} (${certPct}%) · 25 QS · 60M · ${payload.tabStrikes || 0} VIOLATIONS · SIGNED`
+    ? `✓  PROCTORED EXAM · ${payload.score}/${certTotal} (${certPct}%) · 25 QS · 45M · ${payload.tabStrikes || 0} VIOLATIONS · SIGNED`
     : `✓  ${payload.progress || 100}% COMPLETION VERIFIED`;
   ctx.font = '700 15px "Plus Jakarta Sans", -apple-system, sans-serif';
   const badgeW = Math.min(1300, ctx.measureText(badgeText).width + 52);

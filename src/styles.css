@@ -8141,3 +8141,520 @@ html[data-theme="dark"] .exam-q-dot.current {
     padding: 4px 7px;
   }
 }
+
+/* ============================================================
+   v20261220-9 — Windows 11 Startup Welcome Transition, Eyebrow
+   Typography, Free vs. Paid Filters, Free Reference Materials,
+   and Pointer-Events Safety
+   ============================================================ */
+
+/* Pointer-events safety on passive overlays */
+.toast {
+  pointer-events: none;
+}
+
+.modal-backdrop.is-closing {
+  pointer-events: none !important;
+  visibility: hidden;
+}
+
+.bg-mesh {
+  pointer-events: none !important;
+}
+
+/* Match eyebrow typography to Grad Guide display brand style */
+.welcome-eyebrow,
+.section-eyebrow {
+  font-family: var(--font-display) !important;
+  font-weight: 600 !important;
+  font-size: 0.78rem !important;
+  letter-spacing: 0.14em !important;
+  text-transform: uppercase !important;
+  color: #475569;
+}
+
+html[data-theme="dark"] .welcome-eyebrow,
+html[data-theme="dark"] .section-eyebrow {
+  color: #94a3b8;
+}
+
+/* Windows 11 startup-style luminous Welcome reveal (plays once per Welcome load) */
+.win11-hero-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 22px;
+  margin: 0 auto 14px;
+  isolation: isolate;
+}
+
+.win11-bloom {
+  position: absolute;
+  inset: -44px -80px;
+  z-index: -1;
+  pointer-events: none;
+  border-radius: 9999px;
+  background: radial-gradient(
+    ellipse 58% 54% at 50% 50%,
+    rgba(56, 189, 248, 0.30) 0%,
+    rgba(99, 102, 241, 0.22) 38%,
+    rgba(196, 181, 253, 0.12) 62%,
+    transparent 76%
+  );
+  opacity: 0;
+  transform: scale(0.72);
+  animation: ggWin11Bloom 1250ms cubic-bezier(0.16, 1, 0.3, 1) 40ms forwards;
+}
+
+.win11-bloom.is-dark {
+  background: radial-gradient(
+    ellipse 58% 54% at 50% 50%,
+    rgba(56, 189, 248, 0.26) 0%,
+    rgba(99, 102, 241, 0.26) 36%,
+    rgba(167, 139, 250, 0.14) 60%,
+    transparent 76%
+  );
+}
+
+.win11-title-text {
+  position: relative;
+  display: inline-block;
+  margin: 0 !important;
+  color: #0f172a;
+  background: linear-gradient(125deg, #0f172a 0%, #1d4ed8 46%, #4f46e5 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  overflow: hidden;
+  will-change: transform, opacity, filter;
+  animation: ggWin11FocusReveal 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.win11-title-text.is-dark,
+html[data-theme="dark"] .win11-title-text {
+  background: linear-gradient(125deg, #f8fafc 0%, #93c5fd 52%, #c4b5fd 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Single diagonal startup light-flash sheen sweep */
+.win11-title-text::after {
+  content: '';
+  position: absolute;
+  inset: -12% -60%;
+  pointer-events: none;
+  background: linear-gradient(
+    112deg,
+    transparent 34%,
+    rgba(255, 255, 255, 0.85) 50%,
+    transparent 66%
+  );
+  transform: translate3d(-115%, 0, 0) skewX(-18deg);
+  mix-blend-mode: overlay;
+  animation: ggWin11Sheen 950ms cubic-bezier(0.22, 1, 0.36, 1) 420ms 1 forwards;
+}
+
+.win11-follow {
+  opacity: 0;
+  transform: translate3d(0, 14px, 0);
+  will-change: transform, opacity;
+  animation: ggWin11Follow 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.win11-delay-1 { animation-delay: 280ms; }
+.win11-delay-2 { animation-delay: 360ms; }
+.win11-delay-3 { animation-delay: 440ms; }
+.win11-delay-4 { animation-delay: 520ms; }
+
+@keyframes ggWin11FocusReveal {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 16px, 0) scale(0.92);
+    filter: blur(12px) brightness(1.35);
+  }
+  58% {
+    opacity: 1;
+    filter: blur(0px) brightness(1.08);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+    filter: blur(0px) brightness(1);
+  }
+}
+
+@keyframes ggWin11Bloom {
+  0% {
+    opacity: 0;
+    transform: scale(0.68);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1.05);
+  }
+  100% {
+    opacity: 0.72;
+    transform: scale(1);
+  }
+}
+
+@keyframes ggWin11Sheen {
+  0% {
+    transform: translate3d(-115%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+  20% { opacity: 1; }
+  85% { opacity: 0.9; }
+  100% {
+    transform: translate3d(125%, 0, 0) skewX(-18deg);
+    opacity: 0;
+  }
+}
+
+@keyframes ggWin11Follow {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+/* Suppress replay during in-page updates or reduced motion */
+#app.no-route-anim .win11-bloom,
+#app.no-route-anim .win11-title-text,
+#app.no-route-anim .win11-title-text::after,
+#app.no-route-anim .win11-follow {
+  animation: none !important;
+  opacity: 1 !important;
+  transform: none !important;
+  filter: none !important;
+}
+
+#app.no-route-anim .win11-title-text::after {
+  display: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win11-bloom,
+  .win11-title-text,
+  .win11-follow {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+    filter: none !important;
+  }
+  .win11-title-text::after {
+    display: none !important;
+  }
+}
+
+/* Free vs. Paid (Optional · Career Recommended) Filter Controls & Badges */
+.huddle-filter-toolbar {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.pricing-filter-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.huddle-pricing-row {
+  margin-bottom: 0;
+}
+
+.pricing-segmented {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+
+.pricing-chip {
+  appearance: none;
+  border: none;
+  background: transparent;
+  color: #475569;
+  font-family: var(--font-body);
+  font-size: 0.78rem;
+  font-weight: 600;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease, transform 180ms ease;
+}
+
+.pricing-chip:hover {
+  color: #0f172a;
+}
+
+.pricing-chip.active {
+  background: #0f172a;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.16);
+}
+
+.paid-optional-note {
+  margin: 0;
+  font-size: 0.78rem;
+  line-height: 1.4;
+  color: #475569;
+  padding: 5px 12px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.48);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+}
+
+.pricing-free {
+  background: rgba(16, 185, 129, 0.12) !important;
+  color: #047857 !important;
+  border: 1px solid rgba(16, 185, 129, 0.24) !important;
+}
+
+.pricing-paid {
+  background: rgba(79, 70, 229, 0.10) !important;
+  color: #3730a3 !important;
+  border: 1px solid rgba(79, 70, 229, 0.24) !important;
+}
+
+.career-rec-tag {
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  font-size: 0.68rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #4338ca;
+  background: rgba(79, 70, 229, 0.09);
+  border: 1px solid rgba(79, 70, 229, 0.22);
+  border-radius: 9999px;
+  padding: 2px 9px;
+  margin-bottom: 6px;
+}
+
+.is-paid-card {
+  border-color: rgba(79, 70, 229, 0.20) !important;
+}
+
+.ref-count-chip {
+  background: rgba(15, 23, 42, 0.05);
+  color: #334155;
+  border-color: rgba(15, 23, 42, 0.10);
+  font-weight: 600;
+}
+
+/* Dark mode pricing filters & badges */
+html[data-theme="dark"] .pricing-segmented {
+  background: rgba(15, 23, 42, 0.66);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] .pricing-chip {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .pricing-chip:hover {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .pricing-chip.active {
+  background: #f8fafc;
+  color: #0f172a;
+}
+
+html[data-theme="dark"] .paid-optional-note {
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="dark"] .pricing-free {
+  background: rgba(16, 185, 129, 0.18) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.34) !important;
+}
+
+html[data-theme="dark"] .pricing-paid {
+  background: rgba(99, 102, 241, 0.22) !important;
+  color: #c7d2fe !important;
+  border-color: rgba(129, 140, 248, 0.38) !important;
+}
+
+html[data-theme="dark"] .career-rec-tag {
+  color: #c7d2fe;
+  background: rgba(99, 102, 241, 0.20);
+  border-color: rgba(129, 140, 248, 0.36);
+}
+
+html[data-theme="dark"] .is-paid-card {
+  border-color: rgba(129, 140, 248, 0.28) !important;
+}
+
+html[data-theme="dark"] .ref-count-chip {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Free Reference Materials Frosted-Glass Panel */
+.ref-materials-panel {
+  margin-top: 32px;
+  padding: 24px;
+  border-radius: var(--r-xl);
+}
+
+.ref-panel-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.ref-materials-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+
+.ref-material-card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px 18px;
+  border-radius: var(--r-lg);
+  text-decoration: none;
+  color: inherit;
+  background: rgba(255, 255, 255, 0.56);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 200ms ease, background-color 200ms ease;
+}
+
+.ref-material-card:hover {
+  transform: translate3d(0, -2px, 0);
+  border-color: rgba(79, 70, 229, 0.30);
+  background: rgba(255, 255, 255, 0.78);
+}
+
+.ref-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.ref-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  color: #0f172a;
+  flex-shrink: 0;
+}
+
+.ref-card-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+}
+
+.ref-card-title {
+  font-family: var(--font-display);
+  font-size: 0.98rem;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.3;
+}
+
+.ref-card-desc {
+  margin: 0;
+  font-size: 0.84rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  flex: 1;
+}
+
+.ref-card-action {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--indigo);
+  margin-top: 2px;
+}
+
+html[data-theme="dark"] .ref-material-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.11);
+}
+
+html[data-theme="dark"] .ref-material-card:hover {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(129, 140, 248, 0.42);
+}
+
+html[data-theme="dark"] .ref-card-icon {
+  background: rgba(255, 255, 255, 0.09);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .ref-card-title {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .ref-card-desc {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .ref-card-action {
+  color: #93c5fd;
+}
+
+@media (max-width: 768px) {
+  .ref-materials-panel {
+    padding: 16px;
+    border-radius: 16px;
+  }
+
+  .ref-materials-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .paid-optional-note {
+    border-radius: 12px;
+    width: 100%;
+  }
+
+  .win11-hero-wrap {
+    padding: 4px 10px;
+  }
+
+  .win11-bloom {
+    inset: -26px -34px;
+  }
+}
