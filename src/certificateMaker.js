@@ -16,8 +16,8 @@ export const LINKEDIN_ORG_ID = ''; // Set your LinkedIn Company Page numeric ID 
 export const FRONTEND_ORIGIN = 'https://grad-guide-org.web.app';
 export const VERCEL_API_ORIGIN = 'https://miniproject-chi-eight.vercel.app';
 
-const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261220-3';
-const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261220-3';
+const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261220-4';
+const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261220-4';
 
 const THEMES = {
   alabaster: {

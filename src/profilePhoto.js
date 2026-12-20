@@ -22,6 +22,7 @@ export function getInitials(name = 'GG') {
   const parts = String(name || '')
     .trim()
     .split(/\s+/)
+    .map((p) => p.replace(/[^A-Za-z0-9]/g, ''))
     .filter(Boolean);
   if (!parts.length) return 'GG';
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
@@ -136,11 +137,11 @@ export function renderProfilePhotoModal({
 
   return `
     <div class="modal-backdrop" data-backdrop="profile-photo">
-      <div class="modal-card glass-strong profile-photo-modal" role="dialog" aria-modal="true" aria-label="Account &amp; Profile Settings">
+      <div class="modal-card glass-strong profile-photo-modal" role="dialog" aria-modal="true" aria-label="Edit Profile">
         <div class="picker-head">
           <div>
-            <span class="badge badge-indigo" style="margin-bottom:4px;">Account &amp; Portrait</span>
-            <h2 class="picker-title">Profile Settings</h2>
+            <span class="badge badge-indigo" style="margin-bottom:4px;">Account &amp; Profile</span>
+            <h2 class="picker-title">Edit Profile</h2>
           </div>
           <button type="button" class="auth-close-btn" style="position:static;" data-action="close-profile-modal" aria-label="Close">${icons.close}</button>
         </div>
@@ -171,7 +172,7 @@ export function renderProfilePhotoModal({
 
         <div class="profile-photo-actions">
           <label for="profile-photo-input" class="btn btn-primary" style="cursor:pointer;flex:1;justify-content:center;">
-            ${busy ? 'Processing...' : hasPhoto ? 'Change Photo' : 'Upload Photo'}
+            ${busy ? 'Processing...' : hasPhoto ? 'Change Profile Photo' : 'Upload Profile Photo'}
           </label>
           ${
             hasPhoto
@@ -187,7 +188,7 @@ export function renderProfilePhotoModal({
             ? `
               <form id="edit-profile-form" class="profile-edit-form" novalidate>
                 <div class="profile-details-head">
-                  <span class="profile-details-heading">Edit Profile</span>
+                  <span class="profile-details-heading">Edit Details</span>
                 </div>
                 ${editError ? `<div class="alert-banner alert-error" role="alert">${escapeHtml(editError)}</div>` : ''}
                 <div class="form-group" style="margin-bottom:12px;">
@@ -232,7 +233,7 @@ export function renderProfilePhotoModal({
               <div class="profile-details-section">
                 <div class="profile-details-head">
                   <span class="profile-details-heading">Account Details</span>
-                  <button type="button" class="btn btn-glass btn-sm" data-action="start-edit-profile">${icons.edit} Edit Profile</button>
+                  <button type="button" class="btn btn-glass btn-sm" data-action="start-edit-profile">${icons.edit} Edit Name &amp; DOB</button>
                 </div>
                 <div class="profile-info-grid">
                   <div class="profile-info-row">

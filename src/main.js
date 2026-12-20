@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-3';
+} from './courseCatalog.js?v=20261220-4';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261220-3';
+} from './authService.js?v=20261220-4';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-3';
+} from './certificate.js?v=20261220-4';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,25 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-3';
+} from './certificateMaker.js?v=20261220-4';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-3';
+} from './examModal.js?v=20261220-4';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-3';
+} from './demoAccounts.js?v=20261220-4';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-3';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-3';
+} from './feedbackUI.js?v=20261220-4';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-4';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +125,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261220-3';
+} from './profilePhoto.js?v=20261220-4';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -299,7 +299,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-3" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-4" alt="Grad Guide" class="brand-logo-img" />`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
   suggest: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
@@ -802,7 +802,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-3" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-4" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1391,7 +1391,7 @@ function renderNavbar() {
               ? `
                 <div class="user-menu-wrap">
                   <div class="user-pill-split">
-                    <button type="button" class="user-avatar-btn" data-action="open-profile-modal" title="Profile &amp; Photo Settings" aria-label="Open Profile Photo Settings">
+                    <button type="button" class="user-avatar-btn" data-action="open-profile-modal" title="Edit Profile" aria-label="Open Edit Profile">
                       ${renderAvatarHtml({ photoUrl: user.photoDataUrl, name: user.name, className: 'user-avatar' })}
                     </button>
                     <button type="button" class="user-pill-trigger" data-action="toggle-user-menu" aria-expanded="${state.userMenuOpen}">
@@ -1439,7 +1439,7 @@ function renderNavbar() {
                               </div>
                             `;
                           })()}
-                          <button type="button" class="dropdown-item" data-action="open-profile-modal">📷 Profile Photo</button>
+                          <button type="button" class="dropdown-item" data-action="open-profile-modal">${icons.edit} Edit Profile</button>
                           <button type="button" class="dropdown-item" data-nav="catalog">My Selected Courses (${getSelectedCourseIds().length})</button>
                           <button type="button" class="dropdown-item" data-action="edit-designation">${icons.edit} Edit Designation</button>
                           <button type="button" class="dropdown-item danger" data-action="sign-out">Sign Out</button>
@@ -1477,7 +1477,7 @@ function renderNavbar() {
                     <div class="mobile-drawer-divider"></div>
                     <button type="button" class="nav-link" data-action="open-profile-modal">
                       ${renderAvatarHtml({ photoUrl: user.photoDataUrl, name: user.name, className: 'drawer-avatar' })}
-                      <span>Profile Photo</span>
+                      <span>Edit Profile</span>
                     </button>
                     <button type="button" class="nav-link" data-action="open-bug-modal">${icons.bug} Report a Bug</button>
                     <button type="button" class="nav-link" data-action="open-suggest-modal">${icons.suggest} Suggest a Course</button>
