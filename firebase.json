@@ -12,8 +12,17 @@
       "server.js",
       "package.json",
       "package-lock.json",
+      "firebase-debug.log",
+      "firebase-debug.*.log",
+      "*.log",
       "backend/**",
+      ".git/**",
+      ".git",
+      ".firebase/**",
+      ".firebaserc",
+      ".gitignore",
       "**/.*",
+      "**/.*/**",
       "**/node_modules/**"
     ],
     "rewrites": [
