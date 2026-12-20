@@ -99,16 +99,18 @@ select:focus-visible {
 }
 
 /* ================================
-   Calm Architectural Surface Wash (Zero Cotton-Candy Blobs)
+   Cool Ice-Blue & Soft Lavender Liquid-Glass Mesh (Static, Zero Scroll Lag)
    ================================ */
 .ambient-bg {
   position: fixed;
   inset: 0;
+  z-index: -1;
   pointer-events: none;
-  z-index: 0;
-  background:
-    radial-gradient(ellipse 80% 50% at 50% -10%, rgba(219, 234, 254, 0.55), transparent 65%),
-    radial-gradient(ellipse 60% 40% at 85% 0%, rgba(226, 232, 240, 0.38), transparent 60%);
+  background-color: #F8FAFC;
+  background-image:
+    radial-gradient(ellipse 65% 55% at 12% 8%, rgba(191, 219, 254, 0.52) 0%, transparent 65%),
+    radial-gradient(ellipse 60% 55% at 88% 18%, rgba(221, 214, 254, 0.48) 0%, transparent 65%),
+    radial-gradient(ellipse 70% 50% at 50% 95%, rgba(224, 231, 255, 0.35) 0%, transparent 70%);
 }
 
 .ambient-orb {
