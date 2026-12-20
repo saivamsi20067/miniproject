@@ -156,9 +156,6 @@ export function renderProfilePhotoModal({
           <div class="profile-photo-meta">
             <div class="profile-meta-name">${escapeHtml(user.name)}</div>
             <div class="profile-meta-sub">${escapeHtml([branchLabel, yearLabel].filter(Boolean).join(' · '))}</div>
-            <div class="profile-meta-note">
-              Center-cropped to 320×320px JPEG (&lt;120 KB). Appears on your certificates, Skill Passport, and navbar.
-            </div>
             ${user.isDemo ? `<div class="demo-photo-note">Demo Mode: profile &amp; photo stay in memory only and reset on refresh.</div>` : ''}
           </div>
         </div>

@@ -27,6 +27,7 @@ import {
   updateDoc,
   addDoc,
   deleteDoc,
+  deleteField,
   onSnapshot,
   collection,
   query,
@@ -451,7 +452,9 @@ export async function saveUserProfilePatch(uid, patch) {
   if (patch.branch !== undefined) cleanPatch.branch = patch.branch;
   if (patch.year !== undefined) cleanPatch.year = patch.year;
   if (patch.targetRole !== undefined) cleanPatch.targetRole = patch.targetRole;
-  if (patch.photoDataUrl !== undefined) cleanPatch.photoDataUrl = patch.photoDataUrl;
+  if (patch.photoDataUrl !== undefined) {
+    cleanPatch.photoDataUrl = patch.photoDataUrl ? patch.photoDataUrl : deleteField();
+  }
   if (patch.onboardingComplete !== undefined) cleanPatch.onboardingComplete = Boolean(patch.onboardingComplete);
   if (patch.selectedCourses !== undefined) cleanPatch.selectedCourses = patch.selectedCourses;
   if (patch.completedResources !== undefined) cleanPatch.completedResources = patch.completedResources;
@@ -675,7 +678,10 @@ export async function upsertUserPassport(uid, payload) {
         updatedAt: serverTimestamp(),
       };
     if (payload.photoDataUrl !== undefined) {
-      docData.photoDataUrl = typeof payload.photoDataUrl === 'string' ? payload.photoDataUrl.slice(0, 150000) : '';
+      docData.photoDataUrl =
+        payload.photoDataUrl && typeof payload.photoDataUrl === 'string'
+          ? payload.photoDataUrl.slice(0, 150000)
+          : deleteField();
     }
     await setDoc(ref, docData, { merge: true });
     return true;

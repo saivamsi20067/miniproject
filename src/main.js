@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-6';
+} from './courseCatalog.js?v=20261220-7';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261220-6';
+} from './authService.js?v=20261220-7';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-6';
+} from './certificate.js?v=20261220-7';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,25 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-6';
+} from './certificateMaker.js?v=20261220-7';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-6';
+} from './examModal.js?v=20261220-7';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-6';
+} from './demoAccounts.js?v=20261220-7';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-6';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-6';
+} from './feedbackUI.js?v=20261220-7';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-7';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +125,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261220-6';
+} from './profilePhoto.js?v=20261220-7';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -200,7 +200,8 @@ const state = {
   passportData: null,
   certificateModal: null, // { payload, verificationUrl, shareUrl, caption, linkedInShareOffsiteUrl, linkedInProfileUrl }
   masterLicenseModal: null, // { passport, passportUrl }
-  certTheme: 'alabaster', // 'alabaster' | 'obsidian'
+  certTheme: (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark') ? 'obsidian' : 'alabaster', // 'alabaster' | 'obsidian'
+  theme: (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark') ? 'dark' : 'light',
   certFormat: 'landscape', // 'landscape' | 'square'
   showCertPhoto: true,
   profileModalOpen: false,
@@ -299,7 +300,9 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-6" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-7" alt="Grad Guide" class="brand-logo-img" />`,
+  sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
+  moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
   suggest: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
@@ -798,11 +801,31 @@ function getBranchPartitionedCourses() {
   };
 }
 
+function renderThemeToggleBtn(extraClass = '') {
+  const isDark = state.theme === 'dark';
+  const cls = extraClass ? `theme-toggle-btn ${extraClass}` : 'theme-toggle-btn';
+  return `<button type="button" class="${cls}" data-action="toggle-theme" aria-label="${isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}" title="${isDark ? 'Switch to Light Mode' : 'Switch to Dark Mode'}">${isDark ? icons.sun : icons.moon}</button>`;
+}
+
+function toggleTheme() {
+  const next = state.theme === 'dark' ? 'light' : 'dark';
+  state.theme = next;
+  if (next === 'dark') {
+    document.documentElement.setAttribute('data-theme', 'dark');
+  } else {
+    document.documentElement.removeAttribute('data-theme');
+  }
+  try {
+    localStorage.setItem('gg_theme', next);
+  } catch {}
+  render();
+}
+
 function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-6" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-7" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -887,6 +910,9 @@ function openSignedCertificateModal(record) {
   const linkedInShareOffsiteUrl = buildLinkedInShareOffsiteUrl(shareUrl);
   const linkedInProfileUrl = buildLinkedInCourseLicenseUrl({ payload: record, verificationUrl });
 
+  if (state.theme === 'dark') {
+    state.certTheme = 'obsidian';
+  }
   state.certificateModal = {
     payload: record,
     verificationUrl,
@@ -919,7 +945,7 @@ function openCertificateModal(options = {}) {
   if (courseId) {
     const cert = getVerifiedCertForCourse(courseId);
     if (!cert) {
-      showToast('Complete 100% study progress and pass the proctored exam (≥ 8/10) to unlock your certificate.');
+      showToast('Complete 100% study progress and pass the proctored exam (≥ 20/25) to unlock your certificate.');
       return;
     }
     openSignedCertificateModal(cert);
@@ -927,7 +953,7 @@ function openCertificateModal(options = {}) {
   }
   const all = getAllVerifiedCerts();
   if (!all.length) {
-    showToast('Pass a proctored assessment (≥ 8/10) to unlock your Official Grad Guide Certificate!');
+    showToast('Pass a proctored assessment (≥ 20/25) to unlock your Official Grad Guide Certificate!');
     return;
   }
   const latest = all.sort((a, b) => String(b.issuedAt || '').localeCompare(String(a.issuedAt || '')))[0];
@@ -1380,6 +1406,7 @@ function renderNavbar() {
 
         <div class="nav-actions">
           ${user?.isDemo ? `<span class="demo-mode-pill" title="Sandboxed demo account — edits reset on refresh">DEMO MODE · NOT SAVED</span>` : ''}
+          ${renderThemeToggleBtn()}
           <button type="button" class="nav-search-btn" data-action="open-search" aria-label="Search courses and resources">
             ${icons.search}
             <span class="search-label">Search</span>
@@ -1475,6 +1502,10 @@ function renderNavbar() {
                 user
                   ? `
                     <div class="mobile-drawer-divider"></div>
+                    <button type="button" class="nav-link" data-action="toggle-theme">
+                      ${state.theme === 'dark' ? icons.sun : icons.moon}
+                      <span>${state.theme === 'dark' ? 'Switch to Light Mode' : 'Switch to Dark Mode'}</span>
+                    </button>
                     <button type="button" class="nav-link" data-action="open-profile-modal">
                       ${renderAvatarHtml({ photoUrl: user.photoDataUrl, name: user.name, className: 'drawer-avatar' })}
                       <span>Edit Profile</span>
@@ -2285,78 +2316,76 @@ function renderAboutView() {
 }
 
 function renderEntryLanding() {
+  const isDark = state.theme === 'dark';
   return `
     <div class="welcome-stage">
-      <header class="welcome-topbar">
+      <header class="welcome-topbar glass">
         <div class="welcome-topbar-brand">
           <span class="brand-mark">${icons.cap}</span>
           <span class="welcome-topbar-name">Grad Guide</span>
         </div>
-        <button type="button" class="btn btn-glass btn-sm" data-entry-screen="login">
-          Sign In
-        </button>
+        <div class="welcome-topbar-actions">
+          ${renderThemeToggleBtn()}
+          <button type="button" class="btn btn-glass btn-sm" data-entry-screen="login">
+            Sign In
+          </button>
+        </div>
       </header>
 
-      <div class="welcome-grid">
-        <section class="welcome-copy">
-          <div class="welcome-eyebrow">Engineering Roadmaps &amp; Verified Credentials</div>
-          <h1 class="welcome-heading">
-            Master Your Engineering Branch. <span class="welcome-accent">Prove It.</span>
-          </h1>
-          <p class="welcome-subtitle">
-            Curated free courses across top academies, paired with proctored assessments and cryptographically verifiable credentials.
-          </p>
-          <div class="welcome-cta-wrap">
-            <button type="button" class="btn btn-primary welcome-cta-primary" data-entry-screen="signup">
-              Get Started ${icons.arrowRight}
-            </button>
-            <button type="button" class="btn btn-glass welcome-cta-secondary" data-entry-screen="login">
-              Sign In
-            </button>
-          </div>
-          <div class="welcome-gemini-row">
-            ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
-          </div>
-        </section>
-
-        <div class="welcome-preview" aria-hidden="true">
-          <div class="preview-card glass-strong">
-            <div class="preview-card-top">
-              <div class="preview-card-brand">
-                <span class="preview-mini-logo">${icons.cap}</span>
-                <div>
-                  <div class="preview-brand-label">GRAD GUIDE</div>
-                  <div class="preview-brand-sub">VERIFIED CREDENTIAL</div>
-                </div>
-              </div>
-              <span class="preview-status-pill"><span class="preview-dot"></span>Verified</span>
-            </div>
-            <div class="preview-card-title">Data Structures &amp; Algorithms</div>
-            <div class="preview-card-meta">Computer Science · 25 Qs · 40 Min Proctored</div>
-            <div class="preview-progress-head">
-              <span>Course Completion</span>
-              <strong>100%</strong>
-            </div>
-            <div class="progress-track">
-              <div class="progress-fill" style="--p:1;"></div>
-            </div>
-            <div class="preview-telemetry">
-              <div>
-                <span class="preview-tel-label">Score</span>
-                <strong class="preview-tel-val">23 / 25</strong>
-              </div>
-              <div>
-                <span class="preview-tel-label">Signature</span>
-                <strong class="preview-tel-val">HMAC-SHA256</strong>
-              </div>
-              <div>
-                <span class="preview-tel-label">Sources</span>
-                <strong class="preview-tel-val">YT · NPTEL</strong>
-              </div>
-            </div>
-          </div>
+      <section class="welcome-hero-centered">
+        <div class="welcome-eyebrow">ENGINEERING ROADMAPS &amp; VERIFIED CREDENTIALS</div>
+        <h1 class="welcome-wordmark ${isDark ? 'is-dark' : ''}">Grad Guide</h1>
+        <p class="welcome-subtitle-centered">
+          Master your engineering branch with curated multi-platform courses, proctored AI assessments, and verifiable LinkedIn credentials.
+        </p>
+        <div class="welcome-cta-centered">
+          <button type="button" class="btn btn-primary welcome-cta-primary" data-entry-screen="signup">
+            Get Started ${icons.arrowRight}
+          </button>
+          <button type="button" class="btn btn-glass welcome-cta-secondary" data-entry-screen="login">
+            Sign In
+          </button>
         </div>
-      </div>
+        <div class="welcome-gemini-centered">
+          ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
+        </div>
+      </section>
+
+      <section class="welcome-features" aria-label="Platform Features">
+        <div class="welcome-features-grid">
+          <article class="welcome-feature-card glass glass-card" style="--i:0;">
+            <div class="feature-icon-box" aria-hidden="true">${icons.layers}</div>
+            <h2 class="feature-card-title">Branch-Specific Pathways &amp; Resource Huddle</h2>
+            <p class="feature-card-copy">
+              Curated free &amp; audited learning tracks tailored to your engineering branch and year across YouTube, NPTEL, Coursera, edX, freeCodeCamp, and Official Docs.
+            </p>
+          </article>
+
+          <article class="welcome-feature-card glass glass-card" style="--i:1;">
+            <div class="feature-icon-box" aria-hidden="true">${icons.shieldCheck}</div>
+            <h2 class="feature-card-title">Proctored AI Assessments Powered by Gemini</h2>
+            <p class="feature-card-copy">
+              Dynamic 25-question, 40-minute timed exams with encrypted answer keys and tab-switch proctoring to guarantee genuine mastery.
+            </p>
+          </article>
+
+          <article class="welcome-feature-card glass glass-card" style="--i:2;">
+            <div class="feature-icon-box" aria-hidden="true">${icons.award}</div>
+            <h2 class="feature-card-title">Cryptographically Signed Credentials</h2>
+            <p class="feature-card-copy">
+              Export high-DPI Swiss-minimalist certificates backed by live HMAC-SHA256 signatures and scannable QR verification.
+            </p>
+          </article>
+
+          <article class="welcome-feature-card glass glass-card" style="--i:3;">
+            <div class="feature-icon-box" aria-hidden="true">${icons.share}</div>
+            <h2 class="feature-card-title">LinkedIn Licenses &amp; Public Skill Passport</h2>
+            <p class="feature-card-copy">
+              Push verified credentials straight to LinkedIn Licenses &amp; Certifications and share a unified portfolio of all completed courses and sources.
+            </p>
+          </article>
+        </div>
+      </section>
     </div>
   `;
 }
@@ -3812,6 +3841,9 @@ function bindEvents() {
       const action = el.getAttribute('data-action');
       if (action === 'open-my-passport') e.preventDefault();
       switch (action) {
+        case 'toggle-theme':
+          toggleTheme();
+          break;
         case 'open-profile-modal':
           state.profileModalOpen = true;
           state.profilePhotoError = '';
@@ -3856,13 +3888,16 @@ function bindEvents() {
             try {
               state.user = { ...state.user, photoDataUrl: '' };
               if (!state.user.isDemo) {
-                await saveUserProfilePatch(state.user.uid, { photoDataUrl: '' });
+                await saveUserProfilePatch(state.user.uid, { photoDataUrl: null });
                 await syncUserPassportToFirestore();
               }
+              if (state.certificateModal?.payload) {
+                state.certificateModal.payload = { ...state.certificateModal.payload, studentPhotoDataUrl: '' };
+              }
               state.profilePhotoSuccess = state.user.isDemo
-                ? 'Photo removed in demo mode (not saved).'
-                : 'Profile photo removed.';
-              showToast('Profile photo removed.');
+                ? 'Profile photo removed (demo mode).'
+                : 'Profile photo removed';
+              showToast('Profile photo removed');
             } catch (err) {
               state.profilePhotoError = err?.message || 'Could not remove photo.';
             } finally {
@@ -3974,6 +4009,9 @@ function bindEvents() {
           if (getAllVerifiedCerts().length < 1) {
             showToast(LOCKED_LICENSE_MSG);
             break;
+          }
+          if (state.theme === 'dark') {
+            state.certTheme = 'obsidian';
           }
           const pp = buildPassportPayload();
           state.masterLicenseModal = {

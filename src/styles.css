@@ -99,18 +99,26 @@ select:focus-visible {
 }
 
 /* ================================
-   Cool Ice-Blue & Soft Lavender Liquid-Glass Mesh (Static, Zero Scroll Lag)
+   Richer Cool Atmospheric Liquid-Glass Mesh (Light Mode)
    ================================ */
 .ambient-bg {
   position: fixed;
   inset: 0;
   z-index: -1;
   pointer-events: none;
-  background-color: #F8FAFC;
+  background-color: #EEF2FF;
   background-image:
-    radial-gradient(ellipse 65% 55% at 12% 8%, rgba(191, 219, 254, 0.52) 0%, transparent 65%),
-    radial-gradient(ellipse 60% 55% at 88% 18%, rgba(221, 214, 254, 0.48) 0%, transparent 65%),
-    radial-gradient(ellipse 70% 50% at 50% 95%, rgba(224, 231, 255, 0.35) 0%, transparent 70%);
+    radial-gradient(ellipse 75% 60% at 8% 6%, rgba(147, 197, 253, 0.72) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 60% at 92% 14%, rgba(196, 181, 253, 0.68) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 55% at 52% 96%, rgba(165, 180, 252, 0.50) 0%, transparent 68%);
+}
+
+html[data-theme="dark"] .ambient-bg {
+  background-color: #060913;
+  background-image:
+    radial-gradient(ellipse 75% 60% at 10% 8%, rgba(37, 99, 235, 0.28) 0%, transparent 62%),
+    radial-gradient(ellipse 68% 60% at 90% 16%, rgba(124, 58, 237, 0.24) 0%, transparent 62%),
+    radial-gradient(ellipse 70% 55% at 50% 96%, rgba(30, 64, 175, 0.22) 0%, transparent 68%);
 }
 
 .ambient-orb {
@@ -6721,4 +6729,822 @@ input[type="search"],
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/* ================================================================
+   LIQUID-GLASS DEPTH, SILKY MOTION, WELCOME HERO & FULL DARK MODE
+   (v20261220-7 — Strictly transform & opacity, zero transition:all)
+   ================================================================ */
+
+/* 1. True Liquid-Glass Light Mode Refraction */
+:root {
+  --glass-bg: rgba(255, 255, 255, 0.56);
+  --glass-bg-strong: rgba(255, 255, 255, 0.68);
+  --glass-blur: blur(22px) saturate(165%);
+}
+
+.glass {
+  background: rgba(255, 255, 255, 0.56);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.75);
+  box-shadow: 0 8px 30px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.90);
+}
+
+.glass-strong {
+  background: rgba(255, 255, 255, 0.72);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  box-shadow: 0 16px 40px -14px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+}
+
+.navbar.glass,
+.navbar {
+  background: rgba(255, 255, 255, 0.64);
+  backdrop-filter: blur(24px) saturate(180%);
+  -webkit-backdrop-filter: blur(24px) saturate(180%);
+  border: 1px solid rgba(255, 255, 255, 0.80);
+  box-shadow: 0 8px 28px -10px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.92);
+}
+
+/* 2. Theme Toggle Button (Circular Frosted Glass) */
+.theme-toggle-btn {
+  width: 36px;
+  height: 36px;
+  flex-shrink: 0;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.82);
+  color: #0f172a;
+  box-shadow: 0 2px 10px -4px rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+}
+
+.theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.88);
+  transform: translateY(-1px);
+}
+
+.theme-toggle-btn:active {
+  transform: scale(0.95);
+  transition: transform 90ms ease;
+}
+
+/* 3. Silky Apple / Linear GPU-Composited Animations */
+@keyframes ggViewReveal {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes ggCardStagger {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.view-stage {
+  animation: ggViewReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Brisk 40ms stagger capped at 240ms total */
+.course-card,
+.welcome-feature-card,
+.video-resource-card,
+.reading-resource-card {
+  animation: ggCardStagger 300ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation-delay: calc(min(var(--i, 0), 6) * 40ms);
+}
+
+/* Smooth hover glide on frosted cards */
+.glass-card {
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 220ms cubic-bezier(0.22, 1, 0.36, 1), border-color 220ms ease, background-color 220ms ease;
+}
+
+.glass-card:hover {
+  transform: translate3d(0, -3px, 0);
+  border-color: rgba(255, 255, 255, 0.95);
+  background-color: rgba(255, 255, 255, 0.68);
+  box-shadow: 0 16px 36px -12px rgba(15, 23, 42, 0.13), inset 0 1px 0 rgba(255, 255, 255, 0.96);
+}
+
+/* Crisp buttons & tactile active micro-press */
+.btn,
+.btn-primary,
+.btn-cert,
+.btn-glass,
+.welcome-cta-primary,
+.welcome-cta-secondary {
+  transition: transform 160ms cubic-bezier(0.22, 1, 0.36, 1), background-color 160ms ease, border-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+
+.btn-primary:hover:not(:disabled),
+.btn-cert:hover:not(:disabled),
+.welcome-cta-primary:hover:not(:disabled) {
+  transform: translate3d(0, -1px, 0) !important;
+}
+
+.btn:active:not(:disabled),
+.btn-primary:active:not(:disabled),
+.btn-cert:active:not(:disabled),
+.btn-glass:active:not(:disabled),
+.nav-link:active,
+.filter-chip:active {
+  transform: scale(0.975) !important;
+  transition: transform 90ms ease !important;
+}
+
+/* Smooth checkbox / toggle */
+.check-box,
+.check-svg {
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), background-color 180ms ease, border-color 180ms ease, opacity 180ms ease !important;
+}
+
+/* Springy modals & mobile bottom sheets */
+.modal-backdrop {
+  animation: backdropFade 200ms ease both;
+}
+
+.modal-card {
+  animation: ggModalSpring 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes ggModalSpring {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@media (max-width: 640px) {
+  .modal-card {
+    animation: ggSheetRise 280ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+  @keyframes ggSheetRise {
+    from {
+      opacity: 0;
+      transform: translate3d(0, 28px, 0);
+    }
+    to {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+  }
+}
+
+/* Smooth progress bar fill */
+.progress-fill {
+  transition: transform 450ms cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+/* 4. Redesigned Centered Welcome Page + Big 'Grad Guide' Wordmark + 2×2 Features */
+.welcome-stage {
+  min-height: 100dvh;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 16px 20px 64px;
+  display: flex;
+  flex-direction: column;
+  animation: ggViewReveal 320ms cubic-bezier(0.22, 1, 0.36, 1) both !important;
+}
+
+.welcome-topbar {
+  height: 60px;
+  padding: 0 12px 0 16px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.welcome-topbar-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.welcome-hero-centered {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: clamp(56px, 10vh, 104px) 12px clamp(44px, 7vh, 68px);
+}
+
+.welcome-eyebrow {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #475569;
+  margin-bottom: 16px;
+}
+
+.welcome-wordmark {
+  font-family: 'Outfit', 'Plus Jakarta Sans', -apple-system, sans-serif;
+  font-size: clamp(3.2rem, 7vw, 5.25rem);
+  font-weight: 800;
+  line-height: 1.02;
+  letter-spacing: -0.04em;
+  color: #0f172a;
+  margin: 0 0 20px;
+}
+
+.welcome-subtitle-centered {
+  font-size: clamp(1rem, 1.8vw, 1.18rem);
+  line-height: 1.62;
+  color: #475569;
+  max-width: 620px;
+  margin: 0 auto 30px;
+}
+
+.welcome-cta-centered {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.welcome-gemini-centered {
+  margin-top: 26px;
+  display: flex;
+  justify-content: center;
+}
+
+.welcome-features {
+  width: 100%;
+  margin-top: 8px;
+}
+
+.welcome-features-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+}
+
+.welcome-feature-card {
+  padding: 26px;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  text-align: left;
+}
+
+.feature-icon-box {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  color: #0f172a;
+  display: grid;
+  place-items: center;
+  margin-bottom: 2px;
+}
+
+.feature-card-title {
+  font-family: var(--font-display);
+  font-size: 1.08rem;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.015em;
+  color: #0f172a;
+  margin: 0;
+}
+
+.feature-card-copy {
+  font-size: 0.89rem;
+  line-height: 1.58;
+  color: #475569;
+  margin: 0;
+}
+
+@media (max-width: 720px) {
+  .welcome-features-grid {
+    grid-template-columns: 1fr;
+    gap: 14px;
+  }
+
+  .welcome-feature-card {
+    padding: 20px;
+  }
+
+  .welcome-cta-centered {
+    width: 100%;
+    flex-direction: column;
+  }
+
+  .welcome-cta-centered .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* ================================================================
+   5. FULL LIQUID-GLASS DARK MODE (html[data-theme="dark"])
+   ================================================================ */
+html[data-theme="dark"] {
+  --ink: #f8fafc;
+  --ink-secondary: #e2e8f0;
+  --ink-muted: #cbd5e1;
+  --ink-subtle: #94a3b8;
+  --indigo: #60a5fa;
+  --glass-bg: rgba(15, 23, 42, 0.56);
+  --glass-bg-strong: rgba(15, 23, 42, 0.78);
+  color-scheme: dark;
+}
+
+html[data-theme="dark"] body {
+  background-color: #060913;
+  color: #f8fafc;
+}
+
+/* Dark liquid-glass surfaces */
+html[data-theme="dark"] .glass {
+  background: rgba(15, 23, 42, 0.56);
+  backdrop-filter: blur(22px) saturate(160%);
+  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 12px 36px -12px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="dark"] .glass-strong {
+  background: rgba(12, 18, 34, 0.84);
+  backdrop-filter: blur(24px) saturate(165%);
+  -webkit-backdrop-filter: blur(24px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  box-shadow: 0 20px 50px -16px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] .glass-card:hover {
+  background-color: rgba(20, 30, 52, 0.68);
+  border-color: rgba(255, 255, 255, 0.20);
+  box-shadow: 0 18px 42px -12px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="dark"] .navbar,
+html[data-theme="dark"] .navbar.glass,
+html[data-theme="dark"] .welcome-topbar {
+  background: rgba(10, 15, 30, 0.68);
+  border: 1px solid rgba(255, 255, 255, 0.11);
+  box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+}
+
+/* Dark-Inspired Logo Treatment (Obsidian squircle + luminous white Concept 2 emblem) */
+html[data-theme="dark"] .brand-mark,
+html[data-theme="dark"] .footer-logo,
+html[data-theme="dark"] .welcome-brand-mark,
+html[data-theme="dark"] .app-splash-logo-wrap {
+  background: rgba(255, 255, 255, 0.08) !important;
+  border: 1px solid rgba(255, 255, 255, 0.16) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 0 20px rgba(96, 165, 250, 0.18) !important;
+}
+
+html[data-theme="dark"] .brand-logo-img,
+html[data-theme="dark"] .app-splash-logo {
+  filter: brightness(0) invert(1) drop-shadow(0 0 6px rgba(147, 197, 253, 0.35));
+}
+
+/* High-contrast Dark Typography */
+html[data-theme="dark"] .brand,
+html[data-theme="dark"] .welcome-topbar-name,
+html[data-theme="dark"] .hero-title,
+html[data-theme="dark"] .section-title,
+html[data-theme="dark"] .progress-overview-title,
+html[data-theme="dark"] .course-title,
+html[data-theme="dark"] .course-title button,
+html[data-theme="dark"] .resource-title,
+html[data-theme="dark"] .feature-card-title,
+html[data-theme="dark"] .huddle-subtitle,
+html[data-theme="dark"] .footer-brand-name,
+html[data-theme="dark"] .dropdown-name,
+html[data-theme="dark"] .profile-meta-name,
+html[data-theme="dark"] .profile-info-value,
+html[data-theme="dark"] .profile-details-heading,
+html[data-theme="dark"] .picker-title,
+html[data-theme="dark"] .entry-form-title,
+html[data-theme="dark"] .exam-modal-title,
+html[data-theme="dark"] .exam-question-prompt,
+html[data-theme="dark"] .reading-platform-name,
+html[data-theme="dark"] .celebration-title,
+html[data-theme="dark"] .about-card-title,
+html[data-theme="dark"] .passport-empty-title,
+html[data-theme="dark"] .active-course-indicator-name {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .welcome-wordmark {
+  background: linear-gradient(180deg, #ffffff 0%, #cbd5e1 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+html[data-theme="dark"] .text-gradient {
+  color: #60a5fa !important;
+}
+
+html[data-theme="dark"] .course-summary,
+html[data-theme="dark"] .feature-card-copy,
+html[data-theme="dark"] .welcome-subtitle-centered,
+html[data-theme="dark"] .about-hero-copy,
+html[data-theme="dark"] .about-card-copy,
+html[data-theme="dark"] .resource-meta,
+html[data-theme="dark"] .footer-nav-link,
+html[data-theme="dark"] .section-desc,
+html[data-theme="dark"] .hero-subtitle,
+html[data-theme="dark"] .designation-year,
+html[data-theme="dark"] .complete-profile-sub,
+html[data-theme="dark"] .passport-empty-copy {
+  color: #cbd5e1 !important;
+}
+
+html[data-theme="dark"] .welcome-eyebrow,
+html[data-theme="dark"] .section-eyebrow,
+html[data-theme="dark"] .card-meta-row,
+html[data-theme="dark"] .card-meta-left,
+html[data-theme="dark"] .mini-progress-meta,
+html[data-theme="dark"] .footer-brand-sub,
+html[data-theme="dark"] .footer-copy,
+html[data-theme="dark"] .dropdown-email,
+html[data-theme="dark"] .profile-info-label,
+html[data-theme="dark"] .profile-info-muted,
+html[data-theme="dark"] .profile-edit-hint,
+html[data-theme="dark"] .designation-note,
+html[data-theme="dark"] .reading-provider-line,
+html[data-theme="dark"] .form-label {
+  color: #94a3b8 !important;
+}
+
+/* Dark Theme Toggle Button */
+html[data-theme="dark"] .theme-toggle-btn {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] .theme-toggle-btn:hover {
+  background: rgba(255, 255, 255, 0.15);
+}
+
+/* Dark Navbar Links, User Pill, Dropdown & Mobile Drawer */
+html[data-theme="dark"] .nav-link {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .nav-link:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.07);
+}
+
+html[data-theme="dark"] .nav-link.active {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.12);
+}
+
+html[data-theme="dark"] .nav-search-btn,
+html[data-theme="dark"] .user-pill-split,
+html[data-theme="dark"] .mobile-menu-btn {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.13);
+  color: #e2e8f0;
+  box-shadow: none;
+}
+
+html[data-theme="dark"] .user-pill-trigger {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .kbd {
+  background: rgba(255, 255, 255, 0.1);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .dropdown-item {
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .dropdown-item:hover {
+  background: rgba(255, 255, 255, 0.08);
+  color: #ffffff;
+}
+
+html[data-theme="dark"] .dropdown-progress {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .mobile-bottom-nav {
+  background: rgba(10, 15, 30, 0.86);
+  border-top: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .bottom-nav-item {
+  color: #94a3b8;
+}
+
+html[data-theme="dark"] .bottom-nav-item.active {
+  color: #f8fafc;
+}
+
+/* Dark Buttons — Luminous Alabaster Primary & Frosted Secondary */
+html[data-theme="dark"] .btn-primary,
+html[data-theme="dark"] .btn-cert,
+html[data-theme="dark"] .welcome-cta-primary {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #f8fafc !important;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.35) !important;
+}
+
+html[data-theme="dark"] .btn-primary:hover:not(:disabled),
+html[data-theme="dark"] .btn-cert:hover:not(:disabled),
+html[data-theme="dark"] .welcome-cta-primary:hover:not(:disabled) {
+  background: #ffffff !important;
+  border-color: #ffffff !important;
+}
+
+html[data-theme="dark"] .btn-glass,
+html[data-theme="dark"] .welcome-cta-secondary,
+html[data-theme="dark"] .footer-action-btn,
+html[data-theme="dark"] .btn-google,
+html[data-theme="dark"] .auth-close-btn {
+  background: rgba(255, 255, 255, 0.07) !important;
+  color: #f8fafc !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .btn-glass:hover:not(:disabled),
+html[data-theme="dark"] .welcome-cta-secondary:hover:not(:disabled),
+html[data-theme="dark"] .footer-action-btn:hover,
+html[data-theme="dark"] .btn-google:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.13) !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+
+html[data-theme="dark"] .footer-action-btn svg {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .btn-enrolled {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.34) !important;
+}
+
+html[data-theme="dark"] .footer-divider,
+html[data-theme="dark"] .profile-details-divider {
+  background: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme="dark"] .footer-nav-link:hover {
+  color: #ffffff;
+}
+
+/* Dark Feature Icon Box, Chips, Badges, Progress Tracks */
+html[data-theme="dark"] .feature-icon-box,
+html[data-theme="dark"] .passport-empty-icon {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .platform-chip,
+html[data-theme="dark"] .badge-indigo,
+html[data-theme="dark"] .badge-sky,
+html[data-theme="dark"] .badge-slate,
+html[data-theme="dark"] .huddle-subcount,
+html[data-theme="dark"] .designation-pill {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.10);
+}
+
+html[data-theme="dark"] .badge-free,
+html[data-theme="dark"] .card-meta-right.is-recommended {
+  background: rgba(16, 185, 129, 0.16);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.28);
+}
+
+html[data-theme="dark"] .card-meta-right.is-recommended {
+  background: none;
+  border: none;
+}
+
+html[data-theme="dark"] .progress-track {
+  background: rgba(255, 255, 255, 0.12) !important;
+}
+
+html[data-theme="dark"] .progress-fill {
+  background: #60a5fa !important;
+}
+
+html[data-theme="dark"] .progress-pct-pill {
+  background: rgba(96, 165, 250, 0.2);
+  color: #bfdbfe;
+  border: 1px solid rgba(96, 165, 250, 0.32);
+}
+
+/* Dark Search, Hero Eyebrow, Filter Pills & Inputs */
+html[data-theme="dark"] .hero-eyebrow,
+html[data-theme="dark"] .search-bar,
+html[data-theme="dark"] .filter-chip,
+html[data-theme="dark"] .toggle-pill,
+html[data-theme="dark"] .toggle-pill-group {
+  background: rgba(15, 23, 42, 0.65);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .search-input {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .search-input::placeholder {
+  color: #64748b;
+}
+
+html[data-theme="dark"] .filter-chip.active,
+html[data-theme="dark"] .toggle-pill.active {
+  background: #f8fafc !important;
+  color: #0f172a !important;
+  border-color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .form-input,
+html[data-theme="dark"] .form-select {
+  background: rgba(15, 23, 42, 0.72);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .form-input::placeholder {
+  color: #64748b;
+}
+
+html[data-theme="dark"] .form-input:focus,
+html[data-theme="dark"] .form-select:focus {
+  border-color: #60a5fa;
+  box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.2);
+}
+
+/* Dark Gemini Capsule (zero white glare) */
+html[data-theme="dark"] .gemini-pill {
+  background: rgba(15, 23, 42, 0.68);
+  border-color: rgba(255, 255, 255, 0.14);
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.4), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .gemini-label {
+  color: #cbd5e1;
+}
+
+html[data-theme="dark"] .gemini-wordmark {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .gemini-loading-emblem {
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+html[data-theme="dark"] .gemini-loader-title {
+  color: #cbd5e1;
+}
+
+/* Dark Reading Card Banners, Earned Banner, Readiness, Profile & Passport */
+html[data-theme="dark"] .reading-card-banner {
+  background-color: rgba(255, 255, 255, 0.04) !important;
+  background-image:
+    linear-gradient(to right, rgba(255, 255, 255, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(255, 255, 255, 0.04) 1px, transparent 1px);
+  border-bottom-color: rgba(255, 255, 255, 0.09);
+}
+
+html[data-theme="dark"] .reading-cost-badge {
+  background: rgba(255, 255, 255, 0.09);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .celebration-banner {
+  background: rgba(15, 23, 42, 0.72) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  border-left-color: #10b981 !important;
+}
+
+html[data-theme="dark"] .celebration-icon {
+  background: rgba(16, 185, 129, 0.16) !important;
+  color: #6ee7b7 !important;
+  border-color: rgba(16, 185, 129, 0.28) !important;
+}
+
+html[data-theme="dark"] .huddle-progress-box,
+html[data-theme="dark"] .profile-info-grid,
+html[data-theme="dark"] .passport-empty-state,
+html[data-theme="dark"] .passport-readiness-box,
+html[data-theme="dark"] .passport-cred-card,
+html[data-theme="dark"] .verify-detail-card,
+html[data-theme="dark"] .exam-nav-panel,
+html[data-theme="dark"] .exam-project-box,
+html[data-theme="dark"] .progress-mini-item,
+html[data-theme="dark"] .picker-row,
+html[data-theme="dark"] .option-tile {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border-color: rgba(255, 255, 255, 0.10) !important;
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .profile-info-row {
+  border-bottom-color: rgba(255, 255, 255, 0.08);
+}
+
+html[data-theme="dark"] .exam-option-card {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .exam-option-card:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .exam-option-card.selected {
+  background: rgba(96, 165, 250, 0.18);
+  border-color: #60a5fa;
+}
+
+html[data-theme="dark"] .exam-opt-letter {
+  background: rgba(255, 255, 255, 0.1);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .exam-sticky-head,
+html[data-theme="dark"] .exam-modal-footer {
+  background: rgba(12, 18, 34, 0.92);
+  border-color: rgba(255, 255, 255, 0.1);
+}
+
+html[data-theme="dark"] .exam-code-block {
+  background: #030712;
+  border-color: rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+}
+
+html[data-theme="dark"] .passport-avatar {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #f8fafc !important;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+}
+
+html[data-theme="dark"] .resource-card.completed {
+  background: rgba(16, 185, 129, 0.12);
+  border-color: rgba(16, 185, 129, 0.36);
+}
+
+html[data-theme="dark"] .toast {
+  background: rgba(15, 23, 42, 0.92);
+  color: #f8fafc;
+  border-color: rgba(255, 255, 255, 0.16);
+}
+
+html[data-theme="dark"] .app-splash {
+  background: #060913;
+}
+
+html[data-theme="dark"] .app-splash-brand {
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .spam-hint-box {
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.1);
+  color: #cbd5e1;
 }
