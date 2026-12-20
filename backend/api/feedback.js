@@ -2,7 +2,7 @@
 // Pure CommonJS using existing nodemailer + GMAIL_USER / GMAIL_PASS env vars. Zero new npm packages.
 const nodemailer = require('nodemailer');
 
-const ADMIN_EMAIL = 'thokkestha@gmail.com';
+const ADMIN_EMAIL = 'thokkesta@gmail.com';
 const EXPLICIT_ORIGINS = [
   'https://grad-guide-org.web.app',
   'https://grad-guide-org.firebaseapp.com',

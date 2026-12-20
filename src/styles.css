@@ -1132,6 +1132,10 @@ input[type="search"],
 }
 
 .course-card {
+  box-sizing: border-box;
+  overflow: hidden;
+  min-width: 0;
+  max-width: 100%;
   padding: 22px;
   display: flex;
   flex-direction: column;
@@ -1206,8 +1210,51 @@ input[type="search"],
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
   gap: 8px;
   padding-top: 6px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.course-footer-stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.course-footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.course-select-pill {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+.course-cta-btn {
+  flex: 1;
+  min-width: 0;
+  max-width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+}
+
+.course-footer-stacked .course-cta-btn,
+.course-footer-stacked .cooldown-pill {
+  width: 100%;
+  flex: none;
+  justify-content: center;
+}
+
+.course-footer .gemini-pill {
+  max-width: 100%;
 }
 
 /* ================================
@@ -3589,9 +3636,18 @@ input[type="search"],
 
   .course-footer .btn {
     min-height: 44px;
-    flex: 1;
     font-size: 0.82rem;
     padding: 0 12px;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .course-footer:not(.course-footer-stacked) .btn {
+    flex: 1;
+  }
+
+  .course-footer-stacked .course-select-pill {
+    min-height: 36px;
   }
 
   .mini-progress-wrap {

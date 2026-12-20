@@ -3,7 +3,7 @@
  *   1. View Options Course Picker (Bottom Sheet on mobile / Popover Modal on desktop)
  *   2. Report a Bug Modal
  *   3. Suggest a Course Modal
- *   4. Master Admin Console (Strictly visible ONLY to thokkestha@gmail.com)
+ *   4. Master Admin Console (Strictly visible ONLY to thokkesta@gmail.com)
  */
 
 function escapeHtml(str) {
@@ -241,7 +241,7 @@ export function renderMasterConsoleView({ loading, tab, bugs, suggestions, icons
               <div class="section-eyebrow">Master Admin Console</div>
               <h1 class="section-title">Bug Reports &amp; Course Suggestions</h1>
               <p class="section-desc" style="margin-top:6px;">
-                Private inbox visible strictly to <code>thokkestha@gmail.com</code>.
+                Private inbox visible strictly to <code>thokkesta@gmail.com</code>.
               </p>
             </div>
             <button type="button" class="btn btn-glass btn-sm" data-action="refresh-admin-inbox">

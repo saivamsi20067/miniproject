@@ -95,7 +95,7 @@ rules_version = '2';
 // Collection: bugReports
 // Document ID: {id} (auto-generated or client-assigned)
 // Access: Authenticated users may create with status == 'open'; only admin
-//         (thokkestha@gmail.com) may read, update, or delete (contains userEmail PII).
+//         (thokkesta@gmail.com) may read, update, or delete (contains userEmail PII).
 // Fields:
 //   - status: string (required; 'open' on create; enum on update)
 //   - issueArea: string (required, 1..100 chars)
@@ -112,7 +112,7 @@ rules_version = '2';
 // Collection: courseSuggestions
 // Document ID: {id} (auto-generated or client-assigned)
 // Access: Authenticated users may create with status in ['open', 'pending']; only admin
-//         (thokkestha@gmail.com) may read, update, or delete (contains userEmail PII).
+//         (thokkesta@gmail.com) may read, update, or delete (contains userEmail PII).
 // Fields:
 //   - status: string (required; 'open' or 'pending' on create; enum on update)
 //   - courseTitle: string (required, 1..200 chars)
@@ -127,7 +127,7 @@ rules_version = '2';
 //
 // Note on admin authority:
 //   Admin access on bugReports/courseSuggestions currently checks
-//   request.auth.token.email == 'thokkestha@gmail.com' to support existing
+//   request.auth.token.email == 'thokkesta@gmail.com' to support existing
 //   email/password + custom OTP login. For production hardening, enforce
 //   request.auth.token.email_verified == true and/or Firebase custom claims.
 //
@@ -168,7 +168,7 @@ service cloud.firestore {
     function isAdmin() {
       return isAuthenticated() &&
         'email' in request.auth.token &&
-        request.auth.token.email == 'thokkestha@gmail.com';
+        request.auth.token.email == 'thokkesta@gmail.com';
     }
 
     // Check if user owns the resource (for user-owned document paths)

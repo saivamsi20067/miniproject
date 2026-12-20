@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-2';
+} from './courseCatalog.js?v=20261220-3';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261220-2';
+} from './authService.js?v=20261220-3';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-2';
+} from './certificate.js?v=20261220-3';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,25 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-2';
+} from './certificateMaker.js?v=20261220-3';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-2';
+} from './examModal.js?v=20261220-3';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-2';
+} from './demoAccounts.js?v=20261220-3';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-2';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-2';
+} from './feedbackUI.js?v=20261220-3';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-3';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +125,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261220-2';
+} from './profilePhoto.js?v=20261220-3';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -299,7 +299,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-2" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-3" alt="Grad Guide" class="brand-logo-img" />`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
   suggest: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
@@ -802,7 +802,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-2" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-3" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -870,7 +870,7 @@ function buildProctoredPostCaption(payload, verificationUrl) {
   const total = Number(payload.total || 25);
   const pct = Number.isFinite(Number(payload.score)) ? Math.round((Number(payload.score) / total) * 100) : 100;
   const scoreLine = Number.isFinite(Number(payload.score))
-    ? `\nScore: ${payload.score}/${total} (${pct}%) · Difficulty: Medium–Tough (40m Proctored) · ${payload.tabStrikes || 0} Tab Violations`
+    ? `\nScore: ${payload.score}/${total} (${pct}%) · Proctored 40m Exam · ${payload.tabStrikes || 0} Tab Violations`
     : '';
   const projLine = payload.projectUrl ? `\nProject: ${payload.projectUrl}` : '';
   return `Proud to earn my Verified Credential in "${courseName}" on Grad Guide! 🎓${scoreLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify this signed credential:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #CareerGrowth`;
@@ -1243,7 +1243,7 @@ function renderCourseActionButton(course, fullWidth = false) {
     if (cd > Date.now()) {
       return `<button type="button" class="btn cooldown-pill btn-sm" style="${widthStyle}" data-cooldown-course="${escapeHtml(course.id)}" disabled>${icons.lock} Retry in ${formatCooldownHHMMSS(cd - Date.now())}</button>`;
     }
-    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified Assessment (25 Qs · 40 Min · Medium–Tough)</button>`;
+    return `<button type="button" class="btn btn-primary btn-sm course-cta-btn" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified Exam</button>`;
   }
   return '';
 }
@@ -1555,22 +1555,33 @@ function renderCourseCard(course, idx = 0) {
         <div class="progress-track">
           <div class="progress-fill" style="--p:${(progress.pct / 100).toFixed(4)};"></div>
         </div>
-        ${
-          progress.total > 0 && progress.pct === 100 && !getVerifiedCertForCourse(course.id)
-            ? `<div style="margin-top:6px;">${renderGeminiBadge({ text: 'Exams powered by Gemini', size: 'sm' })}</div>`
-            : ''
-        }
       </div>
 
-      <div class="course-footer">
-        <button type="button" class="btn ${enrolled ? 'btn-enrolled' : 'btn-glass'} btn-sm" data-toggle-enroll="${escapeHtml(course.id)}">
-          ${enrolled ? `${icons.check} Selected` : '+ Select Course'}
-        </button>
-        ${
-          renderCourseActionButton(course) ||
-          `<button type="button" class="btn btn-primary btn-sm" data-open-huddle="${escapeHtml(course.id)}">Open Huddle ${icons.arrowRight}</button>`
-        }
-      </div>
+      ${
+        progress.total > 0 && progress.pct === 100 && !getVerifiedCertForCourse(course.id)
+          ? `
+            <div class="course-footer course-footer-stacked">
+              <div class="course-footer-top">
+                <button type="button" class="btn ${enrolled ? 'btn-enrolled' : 'btn-glass'} btn-sm course-select-pill" data-toggle-enroll="${escapeHtml(course.id)}">
+                  ${enrolled ? `${icons.check} Selected` : '+ Select Course'}
+                </button>
+                ${renderGeminiBadge({ text: 'Exams powered by Gemini', size: 'sm' })}
+              </div>
+              ${renderCourseActionButton(course, true)}
+            </div>
+          `
+          : `
+            <div class="course-footer">
+              <button type="button" class="btn ${enrolled ? 'btn-enrolled' : 'btn-glass'} btn-sm course-select-pill" data-toggle-enroll="${escapeHtml(course.id)}">
+                ${enrolled ? `${icons.check} Selected` : '+ Select Course'}
+              </button>
+              ${
+                renderCourseActionButton(course) ||
+                `<button type="button" class="btn btn-primary btn-sm course-cta-btn" data-open-huddle="${escapeHtml(course.id)}">Open Huddle ${icons.arrowRight}</button>`
+              }
+            </div>
+          `
+      }
     </article>
   `;
 }
@@ -1703,7 +1714,7 @@ function renderOverallProgressCard() {
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
         <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">
-          Complete 100% of any course's personal study resources to unlock its Verified Assessment (25 Qs · 40 Min · Medium–Tough · ≥ 20/25 to earn a signed certificate).
+          Complete 100% of any course's personal study resources to unlock its Verified Exam (25 Qs · 40 Min · ≥ 20/25 to earn a signed certificate).
         </div>
         ${
           trackedCourses.length
@@ -2904,7 +2915,7 @@ function renderCertificateModal() {
         <div class="cert-modal-head">
           <div>
             <span class="badge badge-free" style="margin-bottom:6px;">
-              ${icons.shieldCheck} ${hasScore ? `Score: ${payload.score}/${total} (${pct}%) · Medium–Tough (40m) · ${payload.tabStrikes || 0} Violations` : 'Verified Signed Credential'}
+              ${icons.shieldCheck} ${hasScore ? `Score: ${payload.score}/${total} (${pct}%) · Proctored 40m Exam · ${payload.tabStrikes || 0} Violations` : 'Verified Signed Credential'}
             </span>
             <h2 style="font-family:var(--font-display);font-size:1.32rem;font-weight:700;letter-spacing:-0.02em;">
               ${escapeHtml(payload.courseTitle || payload.title || 'Official Completion Certificate')}
@@ -3179,8 +3190,8 @@ function renderVerificationPage() {
               <strong class="verify-detail-val" style="color:#047857;">${escapeHtml(payload.score ?? '—')}/${escapeHtml(payload.total || 25)} (${Math.round((Number(payload.score || 0) / Number(payload.total || 25)) * 100)}%)</strong>
             </div>
             <div class="verify-detail-card">
-              <span class="verify-detail-label">Difficulty</span>
-              <strong class="verify-detail-val">Medium–Tough (40m Proctored)</strong>
+              <span class="verify-detail-label">Exam Format</span>
+              <strong class="verify-detail-val">25 Qs · 40 Min Proctored</strong>
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Time · Violations</span>

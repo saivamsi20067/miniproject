@@ -5,7 +5,7 @@
  * (collapsible drawer on mobile).
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-2';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-3';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -47,10 +47,10 @@ export function renderExamModal({
             </div>
             <div class="gemini-loader-title">Powered by <strong class="gemini-wordmark">Gemini</strong></div>
             <h3 style="font-family:var(--font-display);font-size:1.12rem;margin:6px 0 10px;font-weight:600;color:var(--ink-secondary);">
-              Generating 25 unique medium-to-tough questions...
+              Generating 25 unique assessment questions...
             </h3>
             <p style="font-size:0.86rem;color:var(--ink-muted);max-width:420px;margin:0 auto;">
-              Building a fresh 15 Medium + 10 Tough assessment &amp; encrypting your 40-minute session token.
+              Building a fresh 25-question assessment &amp; encrypting your 40-minute session token.
             </p>
           </div>
         </div>
@@ -134,7 +134,6 @@ export function renderExamModal({
   const flaggedSet = new Set(modal.flagged || []);
   const isCurrentFlagged = q ? flaggedSet.has(q.id) : false;
   const isLast = modal.currentIdx >= total - 1;
-  const qDiff = (q?.difficulty || 'medium') === 'tough' ? 'tough' : 'medium';
   const sourceLabel =
     modal.questionSource === 'gemini'
       ? 'AI-Generated'
@@ -185,9 +184,6 @@ export function renderExamModal({
                   <div class="exam-anti-copy" id="exam-protected-area">
                     <div class="exam-q-meta-row">
                       <span class="exam-q-num">Question ${modal.currentIdx + 1} of ${total}</span>
-                      <span class="exam-diff-pill ${qDiff === 'tough' ? 'diff-tough' : 'diff-medium'}">
-                        ${qDiff === 'tough' ? 'Tough' : 'Medium'}
-                      </span>
                       ${isCurrentFlagged ? `<span class="exam-flag-indicator">⚑ Flagged</span>` : ''}
                     </div>
                     <div class="exam-question-prompt">${escapeHtml(q.prompt)}</div>

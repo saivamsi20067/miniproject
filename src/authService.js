@@ -36,7 +36,7 @@ import {
   serverTimestamp,
 } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
 
-export const ADMIN_EMAIL = 'thokkestha@gmail.com';
+export const ADMIN_EMAIL = 'thokkesta@gmail.com';
 export function isAdminEmail(email) {
   return String(email || '').trim().toLowerCase() === ADMIN_EMAIL;
 }

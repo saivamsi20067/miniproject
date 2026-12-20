@@ -362,7 +362,6 @@ function prepareEncryptedExamQuestions(rawQuestions) {
     const pub = {
       id: qId,
       prompt: q.prompt,
-      difficulty: q.difficulty || 'medium',
       options: shuffled.map((o) => o.text),
     };
     if (q.codeSnippet) {
@@ -538,7 +537,6 @@ module.exports = async function handler(req, res) {
         durationSec: DURATION_SEC,
         total: QUESTION_COUNT,
         passScore: PASS_SCORE,
-        difficulty: 'Medium–Tough',
         questionSource,
         questions: publicQuestions,
       });
@@ -702,7 +700,7 @@ module.exports = async function handler(req, res) {
         percentage,
         durationSec,
         tabStrikes,
-        difficulty: 'Medium–Tough (40m Proctored)',
+        examFormat: '25 Qs · 40 Min Proctored',
         questionSource: tokenPayload.questionSource || 'fallback',
         certificateRecord,
       });
@@ -728,7 +726,7 @@ module.exports = async function handler(req, res) {
           tampered: false,
           demo: true,
           percentage: Math.round((demoCert.score / demoCert.total) * 100),
-          difficulty: 'Medium–Tough (40m Proctored)',
+          examFormat: '25 Qs · 40 Min Proctored',
           certificate: demoCert,
         });
       }
@@ -787,7 +785,7 @@ module.exports = async function handler(req, res) {
         tampered: !sigOk,
         ...(sigOk ? {} : { reason: 'INCOMPLETE_OR_UNSIGNED' }),
         percentage,
-        difficulty: 'Medium–Tough (40m Proctored)',
+        examFormat: '25 Qs · 40 Min Proctored',
         certificate: cert,
       });
     }
