@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261219-16';
+} from './courseCatalog.js?v=20261220-1';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -77,12 +77,12 @@ import {
   deleteAdminFeedbackDoc,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261219-16';
+} from './authService.js?v=20261220-1';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261219-16';
+} from './certificate.js?v=20261220-1';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -96,31 +96,31 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261219-16';
+} from './certificateMaker.js?v=20261220-1';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261219-16';
+} from './examModal.js?v=20261220-1';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261219-16';
+} from './demoAccounts.js?v=20261220-1';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261219-16';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261219-16';
+} from './feedbackUI.js?v=20261220-1';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-1';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
   renderAvatarHtml,
   renderProfilePhotoModal,
-} from './profilePhoto.js?v=20261219-16';
+} from './profilePhoto.js?v=20261220-1';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -281,7 +281,9 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261219-11" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-1" alt="Grad Guide" class="brand-logo-img" />`,
+  bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
+  suggest: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
   close: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>`,
   menu: `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>`,
@@ -782,7 +784,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261219-16" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-1" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1459,8 +1461,8 @@ function renderNavbar() {
                       ${renderAvatarHtml({ photoUrl: user.photoDataUrl, name: user.name, className: 'drawer-avatar' })}
                       <span>Profile Photo</span>
                     </button>
-                    <button type="button" class="nav-link" data-action="open-bug-modal">🐞 Report a Bug</button>
-                    <button type="button" class="nav-link" data-action="open-suggest-modal">💡 Suggest a Course</button>
+                    <button type="button" class="nav-link" data-action="open-bug-modal">${icons.bug} Report a Bug</button>
+                    <button type="button" class="nav-link" data-action="open-suggest-modal">${icons.suggest} Suggest a Course</button>
                     <button type="button" class="nav-link" data-action="edit-designation">${icons.edit} Edit Designation</button>
                     <button type="button" class="nav-link danger" data-action="sign-out">Sign Out</button>
                   `
@@ -1537,7 +1539,7 @@ function renderCourseCard(course, idx = 0) {
         </div>
         ${
           progress.total > 0 && progress.pct === 100 && !getVerifiedCertForCourse(course.id)
-            ? `<div style="margin-top:6px;">${renderGeminiBadge({ text: 'Exam Powered by Gemini', size: 'sm' })}</div>`
+            ? `<div style="margin-top:6px;">${renderGeminiBadge({ text: 'Exams powered by Gemini', size: 'sm' })}</div>`
             : ''
         }
       </div>
@@ -1773,7 +1775,7 @@ function renderHomeView() {
           </div>
 
           <div class="gemini-trust-strip stagger-item" style="--i:4;">
-            ${renderGeminiBadge({ text: 'Exams Powered by Gemini', subtext: 'Live 25-Q AI Assessments · Zero leaked answer keys', variant: 'hero' })}
+            ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
           </div>
 
           <div class="stats-strip stagger-item" style="--i:5;">
@@ -2042,7 +2044,7 @@ function renderHuddleView() {
                   </div>
                   <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
                     <div class="exam-powered-row">
-                      ${renderGeminiBadge({ text: 'Proctored Exam Powered by Gemini', variant: 'banner' })}
+                      ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'banner' })}
                     </div>
                     ${renderCourseActionButton(activeCourse, true)}
                     ${
@@ -2155,21 +2157,21 @@ function renderHuddleView() {
 
 function renderAboutView() {
   return `
-    <div class="view-stage">
-      <section class="section" style="padding-top:34px;">
+    <div class="view-stage" id="about">
+      <section class="section about-section">
         <div class="container">
-          <div class="glass" style="padding:36px 32px;border-radius:var(--r-xl);margin-bottom:26px;">
+          <div class="about-hero-card glass">
             <div class="section-eyebrow">About Grad Guide</div>
-            <h1 class="section-title" style="max-width:740px;margin-bottom:14px;">
+            <h1 class="section-title about-hero-title">
               Built for college students and freshers who want <span class="text-gradient">clarity, not tab overload.</span>
             </h1>
-            <p style="font-size:1rem;color:var(--ink-muted);max-width:720px;margin-bottom:18px;">
+            <p class="about-hero-copy">
               Grad Guide bridges university degrees and real-world careers by matching your exact branch and academic year to structured courses—and huddling the highest-signal free and free-audit resources from trusted global academies into one calm workspace.
             </p>
             <div class="gemini-about-trust">
-              ${renderGeminiBadge({ text: 'Exams Powered by Gemini', subtext: 'Live 25-Q AI Assessments · Prevents leaked answer keys', variant: 'hero' })}
+              ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
             </div>
-            <div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:20px;">
+            <div class="about-cta-row">
               <button type="button" class="btn btn-primary" data-nav="catalog">Explore Courses ${icons.arrowRight}</button>
               ${
                 state.user
@@ -2179,35 +2181,37 @@ function renderAboutView() {
             </div>
           </div>
 
-          <div class="section-eyebrow">How It Works</div>
-          <h2 class="section-title" style="margin-bottom:8px;">From Day One to Job-Ready in 3 Steps</h2>
-          <div class="flow-grid">
-            <div class="flow-card glass glass-card reveal-observe" style="--i:0;">
-              <div class="flow-step-num">1</div>
-              <h3 class="course-title" style="margin-bottom:6px;">Set Designation</h3>
-              <p class="course-summary">Choose your branch (CSE, IT, AI &amp; DS, ECE, EEE, Mechanical, Civil, or Business) and current year or fresher status.</p>
-            </div>
-            <div class="flow-card glass glass-card reveal-observe" style="--i:1;">
-              <div class="flow-step-num">2</div>
-              <h3 class="course-title" style="margin-bottom:6px;">Pick Courses</h3>
-              <p class="course-summary">Enroll in branch-matched core courses and placement tracks saved right inside My Selected Courses.</p>
-            </div>
-            <div class="flow-card glass glass-card reveal-observe" style="--i:2;">
-              <div class="flow-step-num">3</div>
-              <h3 class="course-title" style="margin-bottom:6px;">Learn from Huddled Platforms</h3>
-              <p class="course-summary">Filter by YouTube, Coursera, NPTEL, freeCodeCamp, edX, Khan Academy, or Docs and track every completed resource.</p>
+          <div class="about-block">
+            <div class="section-eyebrow">How It Works</div>
+            <h2 class="section-title about-block-title">From Day One to Job-Ready in 3 Steps</h2>
+            <div class="flow-grid">
+              <div class="flow-card glass glass-card reveal-observe" style="--i:0;">
+                <div class="flow-step-num">1</div>
+                <h3 class="about-card-title">Set Designation</h3>
+                <p class="about-card-copy">Choose your branch (CSE, IT, AI &amp; DS, ECE, EEE, Mechanical, Civil, or Business) and current year or fresher status.</p>
+              </div>
+              <div class="flow-card glass glass-card reveal-observe" style="--i:1;">
+                <div class="flow-step-num">2</div>
+                <h3 class="about-card-title">Pick Courses</h3>
+                <p class="about-card-copy">Enroll in branch-matched core courses and placement tracks saved right inside My Selected Courses.</p>
+              </div>
+              <div class="flow-card glass glass-card reveal-observe" style="--i:2;">
+                <div class="flow-step-num">3</div>
+                <h3 class="about-card-title">Learn from Huddled Platforms</h3>
+                <p class="about-card-copy">Filter by YouTube, Coursera, NPTEL, freeCodeCamp, edX, Khan Academy, or Docs and track every completed resource.</p>
+              </div>
             </div>
           </div>
 
-          <div style="margin-top:40px;">
+          <div class="about-block">
             <div class="section-eyebrow">Supported Academies</div>
-            <h2 class="section-title">Trusted Open &amp; University Sources</h2>
+            <h2 class="section-title about-block-title">Trusted Open &amp; University Sources</h2>
             <div class="academy-grid">
               ${ACADEMY_PARTNERS.map(
                 (a, idx) => `
                 <div class="academy-card glass glass-card reveal-observe" style="--i:${idx};">
-                  <div style="font-family:var(--font-display);font-weight:700;font-size:1rem;color:var(--ink);margin-bottom:4px;">${escapeHtml(a.name)}</div>
-                  <div style="font-size:0.82rem;color:var(--ink-muted);">${escapeHtml(a.note)}</div>
+                  <div class="about-card-title">${escapeHtml(a.name)}</div>
+                  <div class="about-card-copy">${escapeHtml(a.note)}</div>
                 </div>
               `
               ).join('')}
@@ -2242,7 +2246,7 @@ function renderEntryLanding() {
             <button type="button" class="welcome-start-btn" data-entry-screen="login">
               GET STARTED
             </button>
-            ${renderGeminiBadge({ text: 'Exams Powered by Gemini', subtext: 'Live 25-Q AI Assessments', variant: 'hero' })}
+            ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
           </div>
         </section>
 
@@ -2760,25 +2764,36 @@ function renderFooter() {
     <footer class="footer">
       <div class="container">
         <div class="footer-inner glass">
-          <div style="display:flex;align-items:center;gap:10px;">
-            <span class="brand-mark" style="width:28px;height:28px;border-radius:9px;">${icons.cap}</span>
-            <strong style="font-family:var(--font-display);color:var(--ink);">Grad Guide</strong>
-            <span>· Multi-Platform Career Huddle</span>
+          <div class="footer-top">
+            <div class="footer-brand">
+              <span class="footer-logo" aria-hidden="true">${icons.cap}</span>
+              <div class="footer-brand-copy">
+                <div class="footer-brand-name">Grad Guide</div>
+                <div class="footer-brand-sub">Multi-Platform Career Huddle</div>
+              </div>
+            </div>
+            <nav class="footer-nav" aria-label="Footer navigation">
+              <button type="button" class="footer-nav-link" data-nav="catalog">Pathways &amp; Courses</button>
+              <button type="button" class="footer-nav-link" data-nav="huddle">Resource Huddle</button>
+              <button type="button" class="footer-nav-link" data-nav="about">About</button>
+            </nav>
           </div>
-          <div style="display:flex;gap:16px;flex-wrap:wrap;font-weight:600;align-items:center;">
-            <button type="button" class="link-btn" style="text-decoration:none;color:var(--ink-muted);" data-nav="catalog">Pathways &amp; Courses</button>
-            <button type="button" class="link-btn" style="text-decoration:none;color:var(--ink-muted);" data-nav="huddle">Resource Huddle</button>
-            <button type="button" class="link-btn" style="text-decoration:none;color:var(--ink-muted);" data-nav="about">About</button>
+
+          <div class="footer-divider" role="separator"></div>
+
+          <div class="footer-bottom">
             ${
               state.user
                 ? `
-                  <button type="button" class="btn btn-glass btn-sm" data-action="open-bug-modal">🐞 Report a Bug</button>
-                  <button type="button" class="btn btn-glass btn-sm" data-action="open-suggest-modal">💡 Suggest a Course</button>
+                  <div class="footer-actions">
+                    <button type="button" class="footer-action-btn" data-action="open-bug-modal">${icons.bug}<span>Report a Bug</span></button>
+                    <button type="button" class="footer-action-btn" data-action="open-suggest-modal">${icons.suggest}<span>Suggest a Course</span></button>
+                  </div>
                 `
                 : ''
             }
+            <div class="footer-copy">© 2026 Grad Guide</div>
           </div>
-          <div>© 2026 Grad Guide</div>
         </div>
       </div>
     </footer>
@@ -2893,7 +2908,7 @@ function renderCertificateModal() {
         <div class="cert-meta-strip">
           <div><strong>Credential ID:</strong> <code>${escapeHtml(payload.certId)}</code></div>
           <div><strong>Issued:</strong> ${escapeHtml(payload.date)}</div>
-          <div class="cert-engine-meta">${renderGeminiBadge({ text: 'Assessment Powered by Gemini', variant: 'strip' })}</div>
+          <div class="cert-engine-meta">${renderGeminiBadge({ text: 'Powered by Gemini', variant: 'strip' })}</div>
           ${
             payload.projectUrl
               ? `<a href="${escapeHtml(payload.projectUrl)}" target="_blank" rel="noopener noreferrer" class="entry-inline-link">${icons.github} Verified Project Repo ↗</a>`
@@ -3103,7 +3118,7 @@ function renderVerificationPage() {
               <div class="verify-status-title">Cryptographically Signed &amp; Verified</div>
               <div class="verify-status-sub">HMAC-SHA256 Server Signature Validated · ${escapeHtml(payload.courseTitle || payload.title)}</div>
             </div>
-            ${renderGeminiBadge({ text: 'Assessment Powered by Gemini', variant: 'strip', extraClass: 'verify-gemini-strip' })}
+            ${renderGeminiBadge({ text: 'Powered by Gemini', variant: 'strip', extraClass: 'verify-gemini-strip' })}
           </div>
 
           <div class="verify-details-grid">

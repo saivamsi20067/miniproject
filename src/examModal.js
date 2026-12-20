@@ -5,7 +5,7 @@
  * (collapsible drawer on mobile).
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261219-16';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-1';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -43,7 +43,7 @@ export function renderExamModal({
           </div>
           <div class="exam-loading-box">
             <div class="gemini-loading-emblem gemini-loading-emblem-lg" aria-hidden="true">
-              ${renderGeminiSparkleSvg({ size: 64, extraClass: 'gemini-pulse-hero' })}
+              ${renderGeminiSparkleSvg({ size: 64, extraClass: 'gemini-pulse-hero', standalone: true })}
             </div>
             <div class="gemini-loader-title">Powered by <strong class="gemini-wordmark">Gemini</strong></div>
             <h3 style="font-family:var(--font-display);font-size:1.12rem;margin:6px 0 10px;font-weight:600;color:var(--ink-secondary);">
@@ -71,7 +71,7 @@ export function renderExamModal({
             <h3 style="font-family:var(--font-display);font-size:1.2rem;margin:10px 0 6px;">Could Not Start Assessment</h3>
             <p style="font-size:0.9rem;color:var(--ink-muted);margin-bottom:14px;">${escapeHtml(modal.loadError)}</p>
             <div class="exam-engine-note" style="margin-bottom:16px;">
-              ${renderGeminiBadge({ text: 'Assessment Powered by Gemini', variant: 'strip' })}
+              ${renderGeminiBadge({ text: 'Powered by Gemini', variant: 'strip' })}
             </div>
             <button type="button" class="btn btn-primary" data-action="close-exam-result">Close</button>
           </div>
@@ -114,7 +114,7 @@ export function renderExamModal({
               ${icons.clock} Retry available in <strong id="exam-result-cooldown">${formatCooldownHHMMSS(unlockMs)}</strong>
             </div>
             <div class="exam-engine-note">
-              ${renderGeminiBadge({ text: 'Assessment Powered by Gemini', variant: 'strip' })}
+              ${renderGeminiBadge({ text: 'Powered by Gemini', variant: 'strip' })}
             </div>
             <div style="margin-top:18px;">
               <button type="button" class="btn btn-primary" data-action="close-exam-result">Return to Dashboard</button>
