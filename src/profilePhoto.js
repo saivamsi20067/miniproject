@@ -1,5 +1,5 @@
 /**
- * Grad Guide — Client-Side Profile Photo Uploader, Auto-Cropper & Avatar Helper
+ * Grad Guide — Client-Side Profile Photo Uploader, Auto-Cropper, Avatar & Edit Profile Modal
  * Validates JPG/PNG/WebP (≤ 5 MB), center-crops to 320×320px 1:1 square on offscreen canvas,
  * compresses to JPEG Data URL (< 120 KB) to prevent Firestore bloat & eliminate canvas CORS taint.
  */
@@ -39,6 +39,16 @@ export function renderAvatarHtml({ photoUrl = '', name = 'GG', className = 'user
     return `<span class="${escapeHtml(className)} has-photo"><img src="${safePhoto}" alt="${safeAlt}" class="avatar-img" /></span>`;
   }
   return `<span class="${escapeHtml(className)}">${escapeHtml(getInitials(name))}</span>`;
+}
+
+/** Compute realistic min/max date attributes (age 13..80) */
+export function getDobInputBounds() {
+  const today = new Date();
+  const maxD = new Date(today.getFullYear() - 13, today.getMonth(), today.getDate());
+  const minD = new Date(today.getFullYear() - 80, today.getMonth(), today.getDate());
+  const fmt = (d) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  return { min: fmt(minD), max: fmt(maxD) };
 }
 
 /** Validate, center-crop 1:1 to 320×320, and compress to Base64 JPEG Data URL (< 120 KB) */
@@ -110,19 +120,27 @@ export function renderProfilePhotoModal({
   busy = false,
   error = '',
   success = '',
+  editingProfile = false,
+  editName = '',
+  editDob = '',
+  editBusy = false,
+  editError = '',
+  dobDisplay = 'Not set',
   branchLabel = '',
   yearLabel = '',
   icons,
 }) {
   if (!open || !user) return '';
   const hasPhoto = isValidPhotoDataUrl(user.photoDataUrl);
+  const bounds = getDobInputBounds();
+
   return `
     <div class="modal-backdrop" data-backdrop="profile-photo">
-      <div class="modal-card glass-strong profile-photo-modal" role="dialog" aria-modal="true" aria-label="Profile &amp; Photo Settings">
+      <div class="modal-card glass-strong profile-photo-modal" role="dialog" aria-modal="true" aria-label="Account &amp; Profile Settings">
         <div class="picker-head">
           <div>
             <span class="badge badge-indigo" style="margin-bottom:4px;">Account &amp; Portrait</span>
-            <h2 class="picker-title">Profile Photo</h2>
+            <h2 class="picker-title">Profile Settings</h2>
           </div>
           <button type="button" class="auth-close-btn" style="position:static;" data-action="close-profile-modal" aria-label="Close">${icons.close}</button>
         </div>
@@ -140,7 +158,7 @@ export function renderProfilePhotoModal({
             <div class="profile-meta-note">
               Center-cropped to 320×320px JPEG (&lt;120 KB). Appears on your certificates, Skill Passport, and navbar.
             </div>
-            ${user.isDemo ? `<div class="demo-photo-note">Demo Mode: photo stays in memory only and resets on refresh.</div>` : ''}
+            ${user.isDemo ? `<div class="demo-photo-note">Demo Mode: profile &amp; photo stay in memory only and reset on refresh.</div>` : ''}
           </div>
         </div>
 
@@ -162,10 +180,183 @@ export function renderProfilePhotoModal({
           }
         </div>
 
+        <div class="profile-details-divider"></div>
+
+        ${
+          editingProfile
+            ? `
+              <form id="edit-profile-form" class="profile-edit-form" novalidate>
+                <div class="profile-details-head">
+                  <span class="profile-details-heading">Edit Profile</span>
+                </div>
+                ${editError ? `<div class="alert-banner alert-error" role="alert">${escapeHtml(editError)}</div>` : ''}
+                <div class="form-group" style="margin-bottom:12px;">
+                  <label class="form-label" for="edit-profile-name">Full Name</label>
+                  <input
+                    id="edit-profile-name"
+                    class="form-input"
+                    type="text"
+                    minlength="2"
+                    maxlength="60"
+                    placeholder="Your full name"
+                    value="${escapeHtml(editName)}"
+                    required
+                  />
+                  <div class="profile-edit-hint">
+                    Applies immediately to your profile, Skill Passport, and future certificates. Previously issued signed certificates keep their original issued name for verification integrity.
+                  </div>
+                </div>
+                <div class="form-group" style="margin-bottom:14px;">
+                  <label class="form-label" for="edit-profile-dob">Date of Birth</label>
+                  <input
+                    id="edit-profile-dob"
+                    class="form-input form-date-input"
+                    type="date"
+                    min="${bounds.min}"
+                    max="${bounds.max}"
+                    value="${escapeHtml(editDob)}"
+                    required
+                  />
+                </div>
+                <div class="profile-edit-actions">
+                  <button type="submit" id="edit-profile-save-btn" class="btn btn-primary btn-sm" ${editBusy ? 'disabled' : ''}>
+                    ${editBusy ? 'Saving...' : 'Save Changes'}
+                  </button>
+                  <button type="button" class="btn btn-glass btn-sm" data-action="cancel-edit-profile" ${editBusy ? 'disabled' : ''}>
+                    Cancel
+                  </button>
+                </div>
+              </form>
+            `
+            : `
+              <div class="profile-details-section">
+                <div class="profile-details-head">
+                  <span class="profile-details-heading">Account Details</span>
+                  <button type="button" class="btn btn-glass btn-sm" data-action="start-edit-profile">${icons.edit} Edit Profile</button>
+                </div>
+                <div class="profile-info-grid">
+                  <div class="profile-info-row">
+                    <span class="profile-info-label">Full Name</span>
+                    <span class="profile-info-value">${escapeHtml(user.name)}</span>
+                  </div>
+                  <div class="profile-info-row">
+                    <span class="profile-info-label">Date of Birth</span>
+                    <span class="profile-info-value">${escapeHtml(dobDisplay)}</span>
+                  </div>
+                  <div class="profile-info-row">
+                    <span class="profile-info-label">Email</span>
+                    <span class="profile-info-value profile-info-muted">${escapeHtml(user.email || '—')}</span>
+                  </div>
+                  <div class="profile-info-row">
+                    <span class="profile-info-label">Branch / Year</span>
+                    <span class="profile-info-value">${escapeHtml([branchLabel, yearLabel].filter(Boolean).join(' · ') || 'Not set')}</span>
+                  </div>
+                </div>
+              </div>
+            `
+        }
+
         <div class="profile-photo-footer-links">
           <button type="button" class="btn btn-glass btn-sm" data-action="edit-designation">${icons.edit} Edit Designation</button>
           <button type="button" class="btn btn-glass btn-sm" data-action="open-my-passport">${icons.shieldCheck} Skill Passport</button>
         </div>
+      </div>
+    </div>
+  `;
+}
+
+/** Sleek frosted-glass modal shown after Google Sign-In when DOB is missing */
+export function renderCompleteProfileModal({
+  open,
+  draftName = '',
+  draftDob = '',
+  draftBranch = 'cse',
+  draftYear = 'year1',
+  branches = [],
+  years = [],
+  busy = false,
+  error = '',
+  showBranchYear = true,
+}) {
+  if (!open) return '';
+  const bounds = getDobInputBounds();
+
+  return `
+    <div class="modal-backdrop" data-backdrop="complete-profile">
+      <div class="modal-card glass-strong complete-profile-modal" role="dialog" aria-modal="true" aria-label="Complete Your Profile">
+        <div class="picker-head" style="margin-bottom:4px;">
+          <div>
+            <span class="badge badge-indigo" style="margin-bottom:6px;">One quick step</span>
+            <h2 class="picker-title">Complete Your Profile</h2>
+          </div>
+        </div>
+        <p class="complete-profile-sub">
+          Confirm your full name and Date of Birth so your profile and future credentials are ready.
+        </p>
+
+        ${error ? `<div class="alert-banner alert-error" role="alert" style="margin-top:12px;">${escapeHtml(error)}</div>` : ''}
+
+        <form id="complete-profile-form" style="margin-top:16px;" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="cp-name">Full Name</label>
+            <input
+              id="cp-name"
+              class="form-input"
+              type="text"
+              minlength="2"
+              maxlength="60"
+              placeholder="Your full name"
+              value="${escapeHtml(draftName)}"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="cp-dob">Date of Birth</label>
+            <input
+              id="cp-dob"
+              class="form-input form-date-input"
+              type="date"
+              min="${bounds.min}"
+              max="${bounds.max}"
+              value="${escapeHtml(draftDob)}"
+              required
+            />
+          </div>
+
+          ${
+            showBranchYear
+              ? `
+                <div class="entry-grid-2">
+                  <div class="form-group">
+                    <label class="form-label" for="cp-branch">Branch</label>
+                    <select id="cp-branch" class="form-input form-select">
+                      ${branches
+                        .map(
+                          (b) => `<option value="${escapeHtml(b.id)}" ${draftBranch === b.id ? 'selected' : ''}>${escapeHtml(b.icon)} ${escapeHtml(b.label)}</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label" for="cp-year">Year of Study</label>
+                    <select id="cp-year" class="form-input form-select">
+                      ${years
+                        .map(
+                          (y) => `<option value="${escapeHtml(y.id)}" ${draftYear === y.id ? 'selected' : ''}>${escapeHtml(y.label)}</option>`
+                        )
+                        .join('')}
+                    </select>
+                  </div>
+                </div>
+              `
+              : ''
+          }
+
+          <button type="submit" id="cp-submit-btn" class="btn btn-primary" style="width:100%;height:46px;margin-top:6px;" ${busy ? 'disabled' : ''}>
+            ${busy ? 'Saving Profile...' : 'Continue to Dashboard'}
+          </button>
+        </form>
       </div>
     </div>
   `;

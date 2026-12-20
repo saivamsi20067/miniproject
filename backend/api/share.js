@@ -225,7 +225,7 @@ module.exports = async function handler(req, res) {
       return res.status(200).send(
         renderBotOgHtml({
           title: `Verified Credential: ${cert.studentName || cert.name} passed ${cert.courseTitle || cert.title} (${cert.score}/${total} · ${pct}%) — Grad Guide`,
-          description: `Score: ${cert.score}/${total} (${pct}%) · Proctored 60m Exam${sourcesSegment} · ID: ${cert.certId}`,
+          description: `Score: ${cert.score}/${total} (${pct}%) · Proctored 40m Exam${sourcesSegment} · ID: ${cert.certId}`,
           ogUrl: selfOgUrl,
         })
       );

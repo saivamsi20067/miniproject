@@ -5,7 +5,7 @@
  * (collapsible drawer on mobile).
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-1';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261220-2';
 
 function escapeHtml(str) {
   return String(str ?? '')
@@ -36,7 +36,7 @@ export function renderExamModal({
         <div class="modal-card glass-strong exam-modal" role="dialog" aria-modal="true" aria-label="Generating assessment">
           <div class="exam-modal-head">
             <div>
-              <span class="badge badge-indigo" style="margin-bottom:6px;">Proctored Assessment · 25 Qs · 60 Min</span>
+              <span class="badge badge-indigo" style="margin-bottom:6px;">Proctored Assessment · 25 Qs · 40 Min</span>
               <h2 class="exam-modal-title">${escapeHtml(modal.courseTitle)}</h2>
             </div>
             <button type="button" class="auth-close-btn" style="position:static;" data-action="close-exam" aria-label="Cancel">${icons.close}</button>
@@ -50,7 +50,7 @@ export function renderExamModal({
               Generating 25 unique medium-to-tough questions...
             </h3>
             <p style="font-size:0.86rem;color:var(--ink-muted);max-width:420px;margin:0 auto;">
-              Building a fresh 15 Medium + 10 Tough assessment &amp; encrypting your 60-minute session token.
+              Building a fresh 15 Medium + 10 Tough assessment &amp; encrypting your 40-minute session token.
             </p>
           </div>
         </div>
@@ -103,7 +103,7 @@ export function renderExamModal({
                 modal.result.reason === 'TAB_VIOLATION'
                   ? 'Tab-Switch Violation Detected'
                   : modal.result.reason === 'TIME_EXPIRED'
-                  ? 'Time Limit Expired (60:00)'
+                  ? 'Time Limit Expired (40:00)'
                   : `Score: ${score}/${total} (${pct}%) — Need ≥ ${passReq}/${total}`
               }
             </h3>

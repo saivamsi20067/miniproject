@@ -326,12 +326,12 @@ select:focus-visible {
   width: 38px;
   height: 38px;
   border-radius: 12px;
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(238, 242, 255, 0.92));
-  border: 1px solid rgba(79, 70, 229, 0.16);
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.94));
+  border: 1px solid rgba(15, 23, 42, 0.1);
   display: grid;
   place-items: center;
-  padding: 5px;
-  box-shadow: 0 6px 18px rgba(79, 70, 229, 0.14), inset 0 1px 0 rgba(255, 255, 255, 0.9);
+  padding: 3px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
   flex-shrink: 0;
 }
 
@@ -340,6 +340,7 @@ select:focus-visible {
   height: 100%;
   object-fit: contain;
   display: block;
+  image-rendering: -webkit-optimize-contrast;
 }
 
 .nav-links {
@@ -1975,12 +1976,12 @@ input[type="search"],
   height: 36px;
   flex-shrink: 0;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.85);
-  border: 1px solid rgba(15, 23, 42, 0.08);
+  background: rgba(255, 255, 255, 0.92);
+  border: 1px solid rgba(15, 23, 42, 0.1);
   display: grid;
   place-items: center;
-  padding: 5px;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+  padding: 3px;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
 }
 
 .footer-brand-copy {
@@ -4656,16 +4657,17 @@ input[type="search"],
    & Verified Sources Transcript Styles
    ================================ */
 .welcome-brand-mark {
-  background: linear-gradient(135deg, rgba(255, 255, 255, 0.96), rgba(238, 242, 255, 0.92)) !important;
-  border: 1px solid rgba(79, 70, 229, 0.18) !important;
-  padding: 8px !important;
-  box-shadow: 0 12px 30px rgba(79, 70, 229, 0.16), inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.98), rgba(241, 245, 249, 0.94)) !important;
+  border: 1px solid rgba(15, 23, 42, 0.12) !important;
+  padding: 3px !important;
+  box-shadow: 0 10px 26px rgba(15, 23, 42, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
 }
 
 .welcome-brand-mark .brand-logo-img {
   width: 100%;
   height: 100%;
   object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
 }
 
 .cert-controls-bar {
@@ -4831,9 +4833,10 @@ input[type="search"],
 }
 
 .app-splash-logo {
-  width: 68px;
-  height: 68px;
+  width: 72px;
+  height: 72px;
   object-fit: contain;
+  image-rendering: -webkit-optimize-contrast;
   animation: splashFloat 1.8s ease-in-out infinite alternate;
 }
 
@@ -5666,11 +5669,135 @@ input[type="search"],
   cursor: pointer;
 }
 
+/* Date of Birth inputs & Account / Edit Profile / Complete Profile modals */
+.form-date-input {
+  -webkit-appearance: none;
+  appearance: none;
+  outline: none;
+  color: var(--ink);
+  font-family: var(--font-body);
+  cursor: pointer;
+}
+
+.form-date-input:focus {
+  outline: none;
+  border-color: rgba(79, 70, 229, 0.52);
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.16);
+}
+
+.profile-details-divider {
+  width: 100%;
+  height: 1px;
+  background: rgba(15, 23, 42, 0.08);
+  margin: 18px 0 16px;
+}
+
+.profile-details-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.profile-details-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.profile-details-heading {
+  font-family: var(--font-display);
+  font-size: 0.96rem;
+  font-weight: 700;
+  color: var(--ink);
+  letter-spacing: -0.01em;
+}
+
+.profile-info-grid {
+  display: flex;
+  flex-direction: column;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.58);
+  border: 1px solid rgba(15, 23, 42, 0.07);
+  overflow: hidden;
+}
+
+.profile-info-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 10px 14px;
+  font-size: 0.86rem;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.06);
+}
+
+.profile-info-row:last-child {
+  border-bottom: none;
+}
+
+.profile-info-label {
+  color: #64748B;
+  font-weight: 600;
+  font-size: 0.8rem;
+  flex-shrink: 0;
+}
+
+.profile-info-value {
+  color: #0F172A;
+  font-weight: 600;
+  text-align: right;
+  word-break: break-word;
+}
+
+.profile-info-muted {
+  color: #475569;
+  font-weight: 500;
+}
+
+.profile-edit-form {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.profile-edit-hint {
+  margin-top: 6px;
+  font-size: 0.74rem;
+  line-height: 1.4;
+  color: #64748B;
+}
+
+.profile-edit-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.profile-edit-actions .btn {
+  min-height: 40px;
+}
+
+.complete-profile-modal {
+  max-width: 480px;
+  width: 100%;
+  border-radius: 22px;
+  padding: 26px 24px;
+}
+
+.complete-profile-sub {
+  font-size: 0.88rem;
+  line-height: 1.5;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
 @media (max-width: 640px) {
-  .profile-photo-modal {
+  .profile-photo-modal,
+  .complete-profile-modal {
     max-width: 100%;
     border-radius: 22px 22px 0 0;
-    padding: 16px 14px calc(20px + env(safe-area-inset-bottom));
+    padding: 18px 16px calc(22px + env(safe-area-inset-bottom));
   }
 
   .profile-photo-body {
@@ -5685,5 +5812,26 @@ input[type="search"],
 
   .profile-photo-actions > * {
     width: 100%;
+  }
+
+  .profile-edit-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .profile-edit-actions .btn {
+    width: 100%;
+    min-height: 44px;
+  }
+
+  .profile-info-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+  }
+
+  .profile-info-value {
+    text-align: left;
   }
 }

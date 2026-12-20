@@ -16,8 +16,8 @@ export const LINKEDIN_ORG_ID = ''; // Set your LinkedIn Company Page numeric ID 
 export const FRONTEND_ORIGIN = 'https://grad-guide-org.web.app';
 export const VERCEL_API_ORIGIN = 'https://miniproject-chi-eight.vercel.app';
 
-const LOGO_DARK_PATH = '/assets/grad-guide-logo.png';
-const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png';
+const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261220-2';
+const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261220-2';
 
 const THEMES = {
   alabaster: {
@@ -100,19 +100,110 @@ async function loadImageDecoded(src) {
   return promise;
 }
 
-/** Offscreen canvas compositing: convert logo image into crisp solid white or monochrome silhouette */
-function tintLogoOffscreen(img, fillColor, size = 256) {
+const croppedLogoCache = new WeakMap();
+
+/**
+ * Scan loaded logo image on a small offscreen canvas to trim all transparent/white
+ * outer margin, cache the tight-cropped offscreen canvas, and return it.
+ */
+export function getTightCroppedLogo(img) {
   if (!img) return null;
+  if (croppedLogoCache.has(img)) return croppedLogoCache.get(img);
+
+  const srcW = img.naturalWidth || img.width || 0;
+  const srcH = img.naturalHeight || img.height || 0;
+  if (!srcW || !srcH) return img;
+
+  try {
+    const scanMax = 256;
+    const scanScale = Math.min(1, scanMax / Math.max(srcW, srcH));
+    const sw = Math.max(1, Math.round(srcW * scanScale));
+    const sh = Math.max(1, Math.round(srcH * scanScale));
+
+    const scan = document.createElement('canvas');
+    scan.width = sw;
+    scan.height = sh;
+    const sctx = scan.getContext('2d');
+    sctx.drawImage(img, 0, 0, sw, sh);
+    const { data } = sctx.getImageData(0, 0, sw, sh);
+
+    let minX = sw;
+    let minY = sh;
+    let maxX = -1;
+    let maxY = -1;
+
+    for (let y = 0; y < sh; y += 1) {
+      for (let x = 0; x < sw; x += 1) {
+        const idx = (y * sw + x) * 4;
+        const r = data[idx];
+        const g = data[idx + 1];
+        const b = data[idx + 2];
+        const a = data[idx + 3];
+        const isVisible = a > 12 && !(r > 246 && g > 246 && b > 246);
+        if (isVisible) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+
+    if (maxX < minX || maxY < minY) {
+      croppedLogoCache.set(img, img);
+      return img;
+    }
+
+    const inv = 1 / scanScale;
+    const rx = Math.max(0, Math.floor(minX * inv));
+    const ry = Math.max(0, Math.floor(minY * inv));
+    const rw = Math.min(srcW - rx, Math.ceil((maxX - minX + 1) * inv));
+    const rh = Math.min(srcH - ry, Math.ceil((maxY - minY + 1) * inv));
+
+    const side = Math.max(rw, rh);
+    const pad = Math.round(side * 0.02);
+    const out = document.createElement('canvas');
+    out.width = side + pad * 2;
+    out.height = side + pad * 2;
+    const octx = out.getContext('2d');
+    octx.imageSmoothingEnabled = true;
+    octx.imageSmoothingQuality = 'high';
+    const ox = pad + Math.round((side - rw) / 2);
+    const oy = pad + Math.round((side - rh) / 2);
+    octx.drawImage(img, rx, ry, rw, rh, ox, oy, rw, rh);
+
+    croppedLogoCache.set(img, out);
+    return out;
+  } catch {
+    return img;
+  }
+}
+
+/** Offscreen canvas compositing: convert tight-cropped logo image into crisp solid white or monochrome silhouette */
+function tintLogoOffscreen(img, fillColor, size = 256) {
+  const src = getTightCroppedLogo(img);
+  if (!src) return null;
   const off = document.createElement('canvas');
   off.width = size;
   off.height = size;
   const octx = off.getContext('2d');
-  octx.drawImage(img, 0, 0, size, size);
+  octx.imageSmoothingEnabled = true;
+  octx.imageSmoothingQuality = 'high';
+  octx.drawImage(src, 0, 0, size, size);
   octx.globalCompositeOperation = 'source-in';
   octx.fillStyle = fillColor;
   octx.fillRect(0, 0, size, size);
   octx.globalCompositeOperation = 'source-over';
   return off;
+}
+
+function drawLogoCrisp(ctx, source, x, y, w, h) {
+  if (!source) return;
+  ctx.save();
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(source, x, y, w, h);
+  ctx.restore();
 }
 
 async function preloadFontsAndLogos() {
@@ -502,10 +593,10 @@ export async function renderCertificateLandscape(
 
   // Security right-side monochrome logo watermark (3.5% opacity)
   if (darkLogo) {
-    const wmSource = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 512) : darkLogo;
+    const wmSource = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 512) : getTightCroppedLogo(darkLogo);
     ctx.save();
     ctx.globalAlpha = t.watermarkOpacity;
-    ctx.drawImage(wmSource, W - 920, 260, 900, 900);
+    drawLogoCrisp(ctx, wmSource, W - 920, 260, 900, 900);
     ctx.restore();
   }
 
@@ -513,9 +604,11 @@ export async function renderCertificateLandscape(
   const contentW = W - padX * 2;
 
   // Top Brand Header (68×68 emblem + wordmark + subtitle + status pill)
-  const headerLogo = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 256) : (gradLogo || darkLogo);
+  const headerLogo = t.isDark
+    ? tintLogoOffscreen(darkLogo, '#FFFFFF', 256)
+    : getTightCroppedLogo(gradLogo || darkLogo);
   if (headerLogo) {
-    ctx.drawImage(headerLogo, padX, 108, 68, 68);
+    drawLogoCrisp(ctx, headerLogo, padX, 108, 68, 68);
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
@@ -565,7 +658,7 @@ export async function renderCertificateLandscape(
   ctx.fillStyle = t.inkSub;
   ctx.font = '400 28px "Outfit", -apple-system, sans-serif';
   ctx.fillText(
-    'has demonstrated verified proficiency and passed the 60-minute proctored examination in',
+    'has demonstrated verified proficiency and passed the 40-minute proctored examination in',
     textX,
     500
   );
@@ -735,19 +828,21 @@ export async function renderLinkedInSquareCard(
   drawArchitecturalFrame(ctx, S, S, t, 32);
 
   if (darkLogo) {
-    const wmSource = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 512) : darkLogo;
+    const wmSource = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 512) : getTightCroppedLogo(darkLogo);
     ctx.save();
     ctx.globalAlpha = t.watermarkOpacity;
-    ctx.drawImage(wmSource, 860, 420, 820, 820);
+    drawLogoCrisp(ctx, wmSource, 860, 420, 820, 820);
     ctx.restore();
   }
 
   const padX = 104;
   const contentW = S - padX * 2;
 
-  const headerLogo = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 256) : (gradLogo || darkLogo);
+  const headerLogo = t.isDark
+    ? tintLogoOffscreen(darkLogo, '#FFFFFF', 256)
+    : getTightCroppedLogo(gradLogo || darkLogo);
   if (headerLogo) {
-    ctx.drawImage(headerLogo, padX, 102, 72, 72);
+    drawLogoCrisp(ctx, headerLogo, padX, 102, 72, 72);
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
@@ -829,7 +924,7 @@ export async function renderLinkedInSquareCard(
   ctx.textAlign = 'right';
   ctx.fillStyle = t.inkSub;
   ctx.font = '600 22px "JetBrains Mono", ui-monospace, monospace';
-  ctx.fillText('60m Proctored', S - padX - 36, boxY + 90);
+  ctx.fillText('40m Proctored', S - padX - 36, boxY + 90);
   ctx.fillStyle = t.inkMuted;
   ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
   ctx.fillText(`${payload.tabStrikes ?? 0} Violations · Medium–Tough`, S - padX - 36, boxY + 126);
@@ -905,19 +1000,21 @@ export async function renderMasterLicenseCertificate(
   drawArchitecturalFrame(ctx, W, H, t, 36);
 
   if (darkLogo) {
-    const wmSource = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 512) : darkLogo;
+    const wmSource = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 512) : getTightCroppedLogo(darkLogo);
     ctx.save();
     ctx.globalAlpha = t.watermarkOpacity;
-    ctx.drawImage(wmSource, W - 860, 260, 860, 860);
+    drawLogoCrisp(ctx, wmSource, W - 860, 260, 860, 860);
     ctx.restore();
   }
 
   const padX = 128;
   const contentW = W - padX * 2;
 
-  const headerLogo = t.isDark ? tintLogoOffscreen(darkLogo, '#FFFFFF', 256) : (gradLogo || darkLogo);
+  const headerLogo = t.isDark
+    ? tintLogoOffscreen(darkLogo, '#FFFFFF', 256)
+    : getTightCroppedLogo(gradLogo || darkLogo);
   if (headerLogo) {
-    ctx.drawImage(headerLogo, padX, 102, 68, 68);
+    drawLogoCrisp(ctx, headerLogo, padX, 102, 68, 68);
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
@@ -1227,7 +1324,7 @@ export function buildVerifiedCoursePostCaption(payload, verificationUrl) {
     : [];
   const srcLine = sources.length ? `\nSources Completed: ${[...new Set(sources)].slice(0, 5).join(', ')}` : '';
   const projLine = payload.projectUrl ? `\nVerified Project: ${payload.projectUrl}` : '';
-  return `Earned my Verified Engineering Credential in "${courseName}" on Grad Guide! 🎓\nScore: ${payload.score}/${total} (${pct}%) · Medium–Tough (60m Proctored) · ${payload.tabStrikes ?? 0} Violations${srcLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify cryptographically:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #Engineering`;
+  return `Earned my Verified Engineering Credential in "${courseName}" on Grad Guide! 🎓\nScore: ${payload.score}/${total} (${pct}%) · Medium–Tough (40m Proctored) · ${payload.tabStrikes ?? 0} Violations${srcLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify cryptographically:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #Engineering`;
 }
 
 export function buildMasterPassportPostCaption(passport, passportUrl) {

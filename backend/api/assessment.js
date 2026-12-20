@@ -1,4 +1,4 @@
-// backend/api/assessment.js — Live Gemini 25-Question / 60-Minute Proctored Exam, AES-256-GCM Anti-Cheat & Verification API
+// backend/api/assessment.js — Live Gemini 25-Question / 40-Minute Proctored Exam, AES-256-GCM Anti-Cheat & Verification API
 // Pure CommonJS using ONLY Node built-ins (crypto + global fetch). Zero Firebase SDKs or new npm packages.
 const crypto = require('crypto');
 const { getCourseQuestions } = require('../lib/questionBank.js');
@@ -6,7 +6,7 @@ const { getSignedDemoCertificate } = require('../lib/demoRecords.js');
 
 const PROJECT_ID = 'grad-guide-org';
 const QUESTION_COUNT = 25;
-const DURATION_SEC = 3600; // 60 minutes (1 hour)
+const DURATION_SEC = 2400; // 40 minutes
 const EXAM_GRACE_MS = 15000; // 15 seconds network grace for auto-submit at 00:00
 const PASS_SCORE = 20; // >= 20/25 (80%)
 const GEMINI_TIMEOUT_MS = 40000;
@@ -599,7 +599,7 @@ module.exports = async function handler(req, res) {
           score: 0,
           total,
           percentage: 0,
-          message: 'Exam submission arrived past the 60-minute deadline + 15s grace window. Retry after 24 hours.',
+          message: 'Exam submission arrived past the 40-minute deadline + 15s grace window. Retry after 24 hours.',
         });
       }
 
@@ -702,7 +702,7 @@ module.exports = async function handler(req, res) {
         percentage,
         durationSec,
         tabStrikes,
-        difficulty: 'Medium–Tough (60m Proctored)',
+        difficulty: 'Medium–Tough (40m Proctored)',
         questionSource: tokenPayload.questionSource || 'fallback',
         certificateRecord,
       });
@@ -728,7 +728,7 @@ module.exports = async function handler(req, res) {
           tampered: false,
           demo: true,
           percentage: Math.round((demoCert.score / demoCert.total) * 100),
-          difficulty: 'Medium–Tough (60m Proctored)',
+          difficulty: 'Medium–Tough (40m Proctored)',
           certificate: demoCert,
         });
       }
@@ -787,7 +787,7 @@ module.exports = async function handler(req, res) {
         tampered: !sigOk,
         ...(sigOk ? {} : { reason: 'INCOMPLETE_OR_UNSIGNED' }),
         percentage,
-        difficulty: 'Medium–Tough (60m Proctored)',
+        difficulty: 'Medium–Tough (40m Proctored)',
         certificate: cert,
       });
     }

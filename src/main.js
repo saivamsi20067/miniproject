@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-1';
+} from './courseCatalog.js?v=20261220-2';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -77,12 +77,15 @@ import {
   deleteAdminFeedbackDoc,
   evaluatePassword,
   validateEmail,
-} from './authService.js?v=20261220-1';
+  validateDob,
+  formatDobDisplay,
+  updateAuthDisplayName,
+} from './authService.js?v=20261220-2';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-1';
+} from './certificate.js?v=20261220-2';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -96,31 +99,33 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-1';
+} from './certificateMaker.js?v=20261220-2';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-1';
+} from './examModal.js?v=20261220-2';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-1';
+} from './demoAccounts.js?v=20261220-2';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-1';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-1';
+} from './feedbackUI.js?v=20261220-2';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-2';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
   renderAvatarHtml,
+  getDobInputBounds,
   renderProfilePhotoModal,
-} from './profilePhoto.js?v=20261220-1';
+  renderCompleteProfileModal,
+} from './profilePhoto.js?v=20261220-2';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -202,6 +207,18 @@ const state = {
   profilePhotoBusy: false,
   profilePhotoError: '',
   profilePhotoSuccess: '',
+  editingProfile: false,
+  editProfileName: '',
+  editProfileDob: '',
+  editProfileBusy: false,
+  editProfileError: '',
+  completeProfileOpen: false,
+  cpName: '',
+  cpDob: '',
+  cpBranch: 'cse',
+  cpYear: 'year1',
+  cpBusy: false,
+  cpError: '',
   videoModal: null, // { courseId, videoId }
   coursePickerOpen: false,
   pickerOtherOpen: false,
@@ -239,6 +256,7 @@ const state = {
   authFormDraft: {
     name: '',
     email: '',
+    dob: '',
     designation: 'student',
     branch: 'cse',
     year: 'year1',
@@ -281,7 +299,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-1" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-2" alt="Grad Guide" class="brand-logo-img" />`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
   suggest: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/></svg>`,
   search: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>`,
@@ -784,7 +802,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-1" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-2" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -852,7 +870,7 @@ function buildProctoredPostCaption(payload, verificationUrl) {
   const total = Number(payload.total || 25);
   const pct = Number.isFinite(Number(payload.score)) ? Math.round((Number(payload.score) / total) * 100) : 100;
   const scoreLine = Number.isFinite(Number(payload.score))
-    ? `\nScore: ${payload.score}/${total} (${pct}%) · Difficulty: Medium–Tough (60m Proctored) · ${payload.tabStrikes || 0} Tab Violations`
+    ? `\nScore: ${payload.score}/${total} (${pct}%) · Difficulty: Medium–Tough (40m Proctored) · ${payload.tabStrikes || 0} Tab Violations`
     : '';
   const projLine = payload.projectUrl ? `\nProject: ${payload.projectUrl}` : '';
   return `Proud to earn my Verified Credential in "${courseName}" on Grad Guide! 🎓${scoreLine}${projLine}\nCredential ID: ${payload.certId}\n\nVerify this signed credential:\n${verificationUrl}\n\n#GradGuide #VerifiedCredential #ProofOfSkill #CareerGrowth`;
@@ -1165,7 +1183,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
         reason === 'TAB_VIOLATION'
           ? 'Exam terminated due to switching tabs/windows twice. A 24-hour retry cooldown is now active.'
           : reason === 'TIME_EXPIRED'
-          ? 'Exam submission arrived past the 60-minute deadline + 15s grace window. A 24-hour retry cooldown is now active.'
+          ? 'Exam submission arrived past the 40-minute deadline + 15s grace window. A 24-hour retry cooldown is now active.'
           : res.message || `You scored ${score}/${total} (${pct}%). Passing requires ≥ 20/25 (80%). Retry in 24 hours.`,
       unlockAt,
     };
@@ -1188,7 +1206,7 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
         message:
           reason === 'TAB_VIOLATION'
             ? 'Exam terminated due to tab switching violation. A 24-hour retry cooldown is now active.'
-            : 'Exam time limit expired (60:00). A 24-hour retry cooldown is now active.',
+            : 'Exam time limit expired (40:00). A 24-hour retry cooldown is now active.',
         unlockAt,
       };
     } else {
@@ -1225,7 +1243,7 @@ function renderCourseActionButton(course, fullWidth = false) {
     if (cd > Date.now()) {
       return `<button type="button" class="btn cooldown-pill btn-sm" style="${widthStyle}" data-cooldown-course="${escapeHtml(course.id)}" disabled>${icons.lock} Retry in ${formatCooldownHHMMSS(cd - Date.now())}</button>`;
     }
-    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified Assessment (25 Qs · 60 Min · Medium–Tough)</button>`;
+    return `<button type="button" class="btn btn-primary btn-sm" style="${widthStyle}" data-start-exam="${escapeHtml(course.id)}">${icons.shieldCheck} Take Verified Assessment (25 Qs · 40 Min · Medium–Tough)</button>`;
   }
   return '';
 }
@@ -1685,7 +1703,7 @@ function renderOverallProgressCard() {
           <div class="progress-fill" id="overall-progress-bar" style="--p:${(ov.pct / 100).toFixed(4)};"></div>
         </div>
         <div style="font-size:0.78rem;color:var(--ink-muted);margin-top:8px;">
-          Complete 100% of any course's personal study resources to unlock its Verified Assessment (25 Qs · 60 Min · Medium–Tough · ≥ 20/25 to earn a signed certificate).
+          Complete 100% of any course's personal study resources to unlock its Verified Assessment (25 Qs · 40 Min · Medium–Tough · ≥ 20/25 to earn a signed certificate).
         </div>
         ${
           trackedCourses.length
@@ -2039,7 +2057,7 @@ function renderHuddleView() {
                     </div>
                     <div class="unlock-step ${elig.passedExam ? 'done' : ''}">
                       <span>${elig.passedExam ? '✓' : '2'}</span>
-                      <span>Step 2: Pass 60-min Proctored Exam (≥ 20/25)</span>
+                      <span>Step 2: Pass 40-min Proctored Exam (≥ 20/25)</span>
                     </div>
                   </div>
                   <div style="margin-top:10px;display:flex;flex-direction:column;gap:8px;">
@@ -2430,13 +2448,28 @@ function renderSignUpCard() {
           </div>
         </div>
 
-        <div class="form-group">
-          <label class="form-label" for="signup-designation">Designation</label>
-          <select id="signup-designation" class="form-input form-select">
-            ${DESIGNATION_TYPES.map(
-              (d) => `<option value="${escapeHtml(d.id)}" ${state.authFormDraft.designation === d.id ? 'selected' : ''}>${escapeHtml(d.label)}</option>`
-            ).join('')}
-          </select>
+        <div class="entry-grid-2">
+          <div class="form-group">
+            <label class="form-label" for="signup-dob">Date of Birth</label>
+            <input
+              id="signup-dob"
+              class="form-input form-date-input"
+              type="date"
+              min="${getDobInputBounds().min}"
+              max="${getDobInputBounds().max}"
+              value="${escapeHtml(state.authFormDraft.dob || '')}"
+              required
+            />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="signup-designation">Designation</label>
+            <select id="signup-designation" class="form-input form-select">
+              ${DESIGNATION_TYPES.map(
+                (d) => `<option value="${escapeHtml(d.id)}" ${state.authFormDraft.designation === d.id ? 'selected' : ''}>${escapeHtml(d.label)}</option>`
+              ).join('')}
+            </select>
+          </div>
         </div>
 
         <div class="entry-grid-2">
@@ -2871,7 +2904,7 @@ function renderCertificateModal() {
         <div class="cert-modal-head">
           <div>
             <span class="badge badge-free" style="margin-bottom:6px;">
-              ${icons.shieldCheck} ${hasScore ? `Score: ${payload.score}/${total} (${pct}%) · Medium–Tough (60m) · ${payload.tabStrikes || 0} Violations` : 'Verified Signed Credential'}
+              ${icons.shieldCheck} ${hasScore ? `Score: ${payload.score}/${total} (${pct}%) · Medium–Tough (40m) · ${payload.tabStrikes || 0} Violations` : 'Verified Signed Credential'}
             </span>
             <h2 style="font-family:var(--font-display);font-size:1.32rem;font-weight:700;letter-spacing:-0.02em;">
               ${escapeHtml(payload.courseTitle || payload.title || 'Official Completion Certificate')}
@@ -3147,7 +3180,7 @@ function renderVerificationPage() {
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Difficulty</span>
-              <strong class="verify-detail-val">Medium–Tough (60m Proctored)</strong>
+              <strong class="verify-detail-val">Medium–Tough (40m Proctored)</strong>
             </div>
             <div class="verify-detail-card">
               <span class="verify-detail-label">Time · Violations</span>
@@ -3272,11 +3305,11 @@ function renderPassportPage() {
 
         <section class="verify-hero glass-strong">
           <div class="passport-hero-top">
-            ${renderAvatarHtml({ photoUrl: passport.photoDataUrl || (passport.uid === state.user?.uid ? state.user?.photoDataUrl : ''), name: passport.name, className: 'passport-avatar' })}
+            ${renderAvatarHtml({ photoUrl: passport.photoDataUrl || (passport.uid === state.user?.uid ? state.user?.photoDataUrl : ''), name: passport.studentName || passport.name, className: 'passport-avatar' })}
             <div style="flex:1;min-width:220px;">
               <span class="badge badge-free" style="margin-bottom:6px;">${icons.shieldCheck} Verified Skill Passport</span>
               <h1 style="font-family:var(--font-display);font-size:clamp(1.5rem,3vw,2.1rem);letter-spacing:-0.025em;">
-                ${escapeHtml(passport.name)}
+                ${escapeHtml(passport.studentName || passport.name)}
               </h1>
               <p style="font-size:0.92rem;color:var(--ink-muted);">
                 ${escapeHtml([passport.designation, passport.branch, passport.year].filter(Boolean).join(' · '))}
@@ -3498,9 +3531,27 @@ function render() {
         busy: state.profilePhotoBusy,
         error: state.profilePhotoError,
         success: state.profilePhotoSuccess,
+        editingProfile: state.editingProfile,
+        editName: state.editProfileName,
+        editDob: state.editProfileDob,
+        editBusy: state.editProfileBusy,
+        editError: state.editProfileError,
+        dobDisplay: formatDobDisplay(state.user?.dob),
         branchLabel: getBranchLabel(state.user?.branch),
         yearLabel: getYearInfo(state.user?.year)?.label || state.user?.year || '',
         icons,
+      })}
+      ${renderCompleteProfileModal({
+        open: state.completeProfileOpen && !state.user?.isDemo,
+        draftName: state.cpName,
+        draftDob: state.cpDob,
+        draftBranch: state.cpBranch,
+        draftYear: state.cpYear,
+        branches: BRANCHES,
+        years: YEARS,
+        busy: state.cpBusy,
+        error: state.cpError,
+        showBranchYear: true,
       })}
       ${renderCourseOptionsPickerModal({
         open: state.coursePickerOpen,
@@ -3679,6 +3730,8 @@ function bindEvents() {
           state.profileModalOpen = true;
           state.profilePhotoError = '';
           state.profilePhotoSuccess = '';
+          state.editingProfile = false;
+          state.editProfileError = '';
           state.userMenuOpen = false;
           state.mobileMenuOpen = false;
           render();
@@ -3686,8 +3739,26 @@ function bindEvents() {
         case 'close-profile-modal':
           closeModalSmooth('[data-backdrop="profile-photo"]', () => {
             state.profileModalOpen = false;
+            state.editingProfile = false;
+            state.editProfileError = '';
             render();
           });
+          break;
+        case 'start-edit-profile':
+          if (!state.user) break;
+          state.editingProfile = true;
+          state.editProfileName = state.user.name || '';
+          state.editProfileDob = state.user.dob || '';
+          state.editProfileError = '';
+          state.profilePhotoError = '';
+          state.profilePhotoSuccess = '';
+          render();
+          setTimeout(() => document.getElementById('edit-profile-name')?.focus(), 40);
+          break;
+        case 'cancel-edit-profile':
+          state.editingProfile = false;
+          state.editProfileError = '';
+          render();
           break;
         case 'remove-profile-photo':
           if (!state.user) break;
@@ -4040,7 +4111,17 @@ function bindEvents() {
               loadUserCredentialsAndCooldowns(user.uid);
               state.catalogScope = 'recommended';
               state.view = 'home';
-              showToast(`Welcome, ${user.name}!`);
+              if (!user.isDemo && !user.dob) {
+                state.completeProfileOpen = true;
+                state.cpName = user.name || '';
+                state.cpDob = '';
+                state.cpBranch = user.branch || 'cse';
+                state.cpYear = user.year || 'year1';
+                state.cpError = '';
+              } else {
+                state.completeProfileOpen = false;
+                showToast(`Welcome, ${user.name}!`);
+              }
             } catch (err) {
               state.authError = err?.message || 'Google sign-in failed. Please try again.';
             } finally {
@@ -4492,6 +4573,7 @@ function bindEvents() {
   // Sign Up form (designation, branch, year + password rules ONLY here)
   const signupName = document.getElementById('signup-name');
   const signupEmail = document.getElementById('signup-email');
+  const signupDob = document.getElementById('signup-dob');
   const signupDesignation = document.getElementById('signup-designation');
   const signupBranch = document.getElementById('signup-branch');
   const signupYear = document.getElementById('signup-year');
@@ -4500,6 +4582,7 @@ function bindEvents() {
 
   if (signupName) signupName.addEventListener('input', (e) => { state.authFormDraft.name = e.target.value; });
   if (signupEmail) signupEmail.addEventListener('input', (e) => { state.authFormDraft.email = e.target.value; });
+  if (signupDob) signupDob.addEventListener('change', (e) => { state.authFormDraft.dob = e.target.value; });
   if (signupDesignation) {
     signupDesignation.addEventListener('change', (e) => {
       state.authFormDraft.designation = e.target.value;
@@ -4541,13 +4624,14 @@ function bindEvents() {
 
       const name = (document.getElementById('signup-name')?.value || '').trim();
       const email = (document.getElementById('signup-email')?.value || '').trim();
+      const dob = (document.getElementById('signup-dob')?.value || '').trim();
       const designation = document.getElementById('signup-designation')?.value || state.authFormDraft.designation;
       const branch = document.getElementById('signup-branch')?.value || state.authFormDraft.branch;
       const year = document.getElementById('signup-year')?.value || state.authFormDraft.year;
       const password = document.getElementById('signup-password')?.value || '';
       const confirmPassword = document.getElementById('signup-confirm')?.value || '';
 
-      Object.assign(state.authFormDraft, { name, email, designation, branch, year, password, confirmPassword });
+      Object.assign(state.authFormDraft, { name, email, dob, designation, branch, year, password, confirmPassword });
 
       state.authLoading = true;
       state.authError = '';
@@ -4564,6 +4648,10 @@ function bindEvents() {
         }
         if (!validateEmail(email)) {
           throw new Error('Please enter a valid email address.');
+        }
+        const dobCheck = validateDob(dob);
+        if (!dobCheck.valid) {
+          throw new Error(dobCheck.error);
         }
         const pwCheck = evaluatePassword(password);
         if (!pwCheck.allPassed) {
@@ -4627,6 +4715,7 @@ function bindEvents() {
           name: state.authFormDraft.name,
           email: state.authFormDraft.email,
           password: state.authFormDraft.password,
+          dob: state.authFormDraft.dob,
           designation: state.authFormDraft.designation,
           branch: state.authFormDraft.branch,
           year: state.authFormDraft.year,
@@ -4649,6 +4738,147 @@ function bindEvents() {
         state.authError = err?.message || 'Unable to verify code. Please try again.';
       } finally {
         state.authLoading = false;
+        render();
+      }
+    });
+  }
+
+  // Edit Profile form submit (Full Name + Date of Birth — protects immutable signed certs)
+  const editProfileForm = document.getElementById('edit-profile-form');
+  if (editProfileForm) {
+    const nameInput = document.getElementById('edit-profile-name');
+    const dobInput = document.getElementById('edit-profile-dob');
+    if (nameInput) nameInput.addEventListener('input', (e) => { state.editProfileName = e.target.value; });
+    if (dobInput) dobInput.addEventListener('change', (e) => { state.editProfileDob = e.target.value; });
+
+    editProfileForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.editProfileBusy || !state.user) return;
+
+      const newName = (document.getElementById('edit-profile-name')?.value || '').trim();
+      const newDob = (document.getElementById('edit-profile-dob')?.value || '').trim();
+      state.editProfileName = newName;
+      state.editProfileDob = newDob;
+      state.editProfileError = '';
+
+      if (newName.length < 2 || newName.length > 60) {
+        state.editProfileError = 'Full Name must be between 2 and 60 characters.';
+        render();
+        return;
+      }
+      const dobCheck = validateDob(newDob);
+      if (!dobCheck.valid) {
+        state.editProfileError = dobCheck.error;
+        render();
+        return;
+      }
+
+      state.editProfileBusy = true;
+      const saveBtn = document.getElementById('edit-profile-save-btn');
+      if (saveBtn) {
+        saveBtn.disabled = true;
+        saveBtn.textContent = 'Saving...';
+      }
+
+      try {
+        state.user = { ...state.user, name: newName, dob: dobCheck.dob };
+        if (!state.user.isDemo) {
+          await saveUserProfilePatch(state.user.uid, { name: newName, dob: dobCheck.dob });
+          try {
+            await updateAuthDisplayName(newName);
+          } catch {}
+          await syncUserPassportToFirestore();
+        }
+        state.editingProfile = false;
+        state.editProfileError = '';
+        state.profilePhotoSuccess = state.user.isDemo
+          ? 'Profile updated in demo mode (resets on refresh).'
+          : 'Profile updated';
+        showToast('Profile updated');
+      } catch (err) {
+        state.editProfileError = err?.message || 'Unable to update profile right now.';
+      } finally {
+        state.editProfileBusy = false;
+        render();
+      }
+    });
+  }
+
+  // Google Complete Your Profile form submit (required when DOB is missing)
+  const completeProfileForm = document.getElementById('complete-profile-form');
+  if (completeProfileForm) {
+    const cpNameEl = document.getElementById('cp-name');
+    const cpDobEl = document.getElementById('cp-dob');
+    const cpBranchEl = document.getElementById('cp-branch');
+    const cpYearEl = document.getElementById('cp-year');
+    if (cpNameEl) cpNameEl.addEventListener('input', (e) => { state.cpName = e.target.value; });
+    if (cpDobEl) cpDobEl.addEventListener('change', (e) => { state.cpDob = e.target.value; });
+    if (cpBranchEl) cpBranchEl.addEventListener('change', (e) => { state.cpBranch = e.target.value; });
+    if (cpYearEl) cpYearEl.addEventListener('change', (e) => { state.cpYear = e.target.value; });
+
+    completeProfileForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      if (state.cpBusy || !state.user) return;
+
+      const cleanName = (document.getElementById('cp-name')?.value || '').trim();
+      const cleanDob = (document.getElementById('cp-dob')?.value || '').trim();
+      const cleanBranch = document.getElementById('cp-branch')?.value || state.user.branch || 'cse';
+      const cleanYear = document.getElementById('cp-year')?.value || state.user.year || 'year1';
+
+      state.cpName = cleanName;
+      state.cpDob = cleanDob;
+      state.cpBranch = cleanBranch;
+      state.cpYear = cleanYear;
+      state.cpError = '';
+
+      if (cleanName.length < 2 || cleanName.length > 60) {
+        state.cpError = 'Full Name must be between 2 and 60 characters.';
+        render();
+        return;
+      }
+      const dobCheck = validateDob(cleanDob);
+      if (!dobCheck.valid) {
+        state.cpError = dobCheck.error;
+        render();
+        return;
+      }
+
+      state.cpBusy = true;
+      const btn = document.getElementById('cp-submit-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Saving Profile...';
+      }
+
+      try {
+        const designation = cleanYear === 'fresher' ? 'fresher' : 'student';
+        state.user = {
+          ...state.user,
+          name: cleanName,
+          dob: dobCheck.dob,
+          branch: cleanBranch,
+          year: cleanYear,
+          designation,
+        };
+        if (!state.user.isDemo) {
+          await saveUserProfilePatch(state.user.uid, {
+            name: cleanName,
+            dob: dobCheck.dob,
+            branch: cleanBranch,
+            year: cleanYear,
+            designation,
+          });
+          try {
+            await updateAuthDisplayName(cleanName);
+          } catch {}
+          await syncUserPassportToFirestore();
+        }
+        state.completeProfileOpen = false;
+        showToast(`Welcome, ${cleanName}!`);
+      } catch (err) {
+        state.cpError = err?.message || 'Unable to save profile. Please try again.';
+      } finally {
+        state.cpBusy = false;
         render();
       }
     });
@@ -5227,6 +5457,16 @@ subscribeAuthState((profile) => {
   if (profile) {
     try { localStorage.setItem('gg_was_logged_in', '1'); } catch {}
     state.user = profile;
+    if (!profile.isDemo && !profile.dob) {
+      state.completeProfileOpen = true;
+      state.cpName = profile.name || '';
+      state.cpDob = '';
+      state.cpBranch = profile.branch || 'cse';
+      state.cpYear = profile.year || 'year1';
+      state.cpError = '';
+    } else {
+      state.completeProfileOpen = false;
+    }
     startProfileSubscription(profile.uid);
     loadUserCredentialsAndCooldowns(profile.uid);
     if (isAdminEmail(profile.email)) {

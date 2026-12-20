@@ -12,6 +12,7 @@ rules_version = '2';
 // Fields:
 //   - uid: string (optional, immutable once set; must equal request.auth.uid, 1..128 chars)
 //   - name: string (required, 1..100 chars) - User full display name
+//   - dob: string (optional, empty string or YYYY-MM-DD format, 0 or 10 chars) - User date of birth (private PII; format-only check)
 //   - email: string (required, valid email format, 5..254 chars) - Private PII
 //   - designation: string (optional, 1..60 chars) - e.g. 'student', 'fresher', or label
 //   - branch: string (optional, 1..80 chars) - e.g. 'cse', 'it', 'aids', 'ece', 'eee', 'mech', 'civil', 'biz'
@@ -72,6 +73,7 @@ rules_version = '2';
 //   - uid: string (required, immutable; must equal document ID {uid} and request.auth.uid, 1..128 chars)
 //   - certificates: list (required, max 100 items, boundary elements string 1..128 or map max 20 keys)
 //   - name: string (optional, 1..120 chars)
+//   - studentName: string (optional, 1..120 chars) - Student display name (alongside legacy 'name')
 //   - photoDataUrl: string (optional, 0..150000 chars) - Base64 compressed JPEG/PNG/WebP data URL (or empty string to clear)
 //   - branch: string (optional, 1..100 chars)
 //   - year: string (optional, 1..80 chars)
@@ -322,6 +324,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
           'uid',
           'name',
+          'dob',
           'email',
           'designation',
           'branch',
@@ -337,6 +340,7 @@ service cloud.firestore {
         hasRequiredFields(['name', 'email']) &&
         (!('uid' in data) || (data.uid is string && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128)) &&
         isValidString(data.name, 1, 100) &&
+        (!('dob' in data) || (data.dob is string && (data.dob.size() == 0 || (data.dob.size() == 10 && data.dob.matches("^\\d{4}-\\d{2}-\\d{2}$"))))) &&
         isValidEmail(data.email) &&
         isValidOptionalString(data, 'designation', 1, 60) &&
         isValidOptionalString(data, 'branch', 1, 80) &&
@@ -437,6 +441,7 @@ service cloud.firestore {
       return hasOnlyAllowedFields([
           'uid',
           'name',
+          'studentName',
           'photoDataUrl',
           'branch',
           'year',
@@ -454,6 +459,7 @@ service cloud.firestore {
         data.uid.size() >= 1 &&
         data.uid.size() <= 128 &&
         isValidOptionalString(data, 'name', 1, 120) &&
+        isValidOptionalString(data, 'studentName', 1, 120) &&
         (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 150000)) &&
         isValidOptionalString(data, 'branch', 1, 100) &&
         isValidOptionalString(data, 'year', 1, 80) &&

@@ -116,6 +116,51 @@ export function validateEmail(email = '') {
   return EMAIL_REGEX.test(email.trim());
 }
 
+/** Validate DOB string (YYYY-MM-DD): valid calendar date, not future, age 13..80 inclusive */
+export function validateDob(dobStr = '') {
+  const clean = String(dobStr || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) {
+    return { valid: false, error: 'Please select a valid Date of Birth.' };
+  }
+  const [y, m, d] = clean.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (dt.getFullYear() !== y || dt.getMonth() !== m - 1 || dt.getDate() !== d) {
+    return { valid: false, error: 'Please enter a real calendar date.' };
+  }
+  const today = new Date();
+  const todayMid = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+  if (dt > todayMid) {
+    return { valid: false, error: 'Date of Birth cannot be in the future.' };
+  }
+  let age = today.getFullYear() - y;
+  const monthDiff = today.getMonth() - (m - 1);
+  if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < d)) {
+    age -= 1;
+  }
+  if (age < 13 || age > 80) {
+    return { valid: false, error: 'Please enter a valid student Date of Birth (age 13–80).' };
+  }
+  return { valid: true, dob: clean, age };
+}
+
+/** Format YYYY-MM-DD cleanly (e.g., Sep 14, 2008) */
+export function formatDobDisplay(dobStr = '') {
+  const clean = String(dobStr || '').trim();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(clean)) return 'Not set';
+  const [y, m, d] = clean.split('-').map(Number);
+  const dt = new Date(y, m - 1, d);
+  if (Number.isNaN(dt.getTime())) return 'Not set';
+  return dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+}
+
+export async function updateAuthDisplayName(newName) {
+  if (!auth?.currentUser) return false;
+  const clean = String(newName || '').trim();
+  if (!clean) return false;
+  await updateProfile(auth.currentUser, { displayName: clean });
+  return true;
+}
+
 function mapFirebaseAuthError(err) {
   const code = err?.code || '';
   switch (code) {
@@ -170,6 +215,7 @@ export function normalizeUserProfile(uid, data = {}, fallbackUser = null) {
     uid,
     name: data.name || fallbackUser?.displayName || 'Grad Guide Learner',
     email: data.email || fallbackUser?.email || '',
+    dob: typeof data.dob === 'string' ? data.dob : '',
     designation: data.designation || 'student',
     branch: data.branch || 'cse',
     year: data.year || 'year1',
@@ -341,7 +387,7 @@ export async function signInAccount({ email, password }) {
   }
 }
 
-export async function completeSignUpWithFirebase({ name, email, password, designation, branch, year }) {
+export async function completeSignUpWithFirebase({ name, email, password, dob, designation, branch, year }) {
   assertFirebaseReady();
   const cleanName = (name || '').trim();
   const normalizedEmail = (email || '').trim().toLowerCase();
@@ -358,6 +404,7 @@ export async function completeSignUpWithFirebase({ name, email, password, design
       uid,
       name: cleanName,
       email: normalizedEmail,
+      dob: String(dob || '').trim(),
       designation: designation || 'student',
       branch: branch || 'cse',
       year: year || 'year1',
@@ -399,6 +446,7 @@ export async function saveUserProfilePatch(uid, patch) {
   const cleanPatch = { updatedAt: serverTimestamp() };
 
   if (patch.name !== undefined) cleanPatch.name = patch.name;
+  if (patch.dob !== undefined) cleanPatch.dob = String(patch.dob || '').trim();
   if (patch.designation !== undefined) cleanPatch.designation = patch.designation;
   if (patch.branch !== undefined) cleanPatch.branch = patch.branch;
   if (patch.year !== undefined) cleanPatch.year = patch.year;
@@ -612,9 +660,11 @@ export async function upsertUserPassport(uid, payload) {
   try {
     const ref = doc(db, 'passports', uid);
     const certs = Array.isArray(payload.certificates) ? payload.certificates.slice(0, 100) : (Array.isArray(payload.credentials) ? payload.credentials.slice(0, 100) : []);
+    const cleanName = String(payload.studentName || payload.name || 'Student').slice(0, 120);
     const docData = {
         uid,
-        name: String(payload.name || 'Student').slice(0, 120),
+        name: cleanName,
+        studentName: cleanName,
         branch: String(payload.branch || '').slice(0, 100),
         year: String(payload.year || '').slice(0, 80),
         designation: String(payload.designation || 'College Student').slice(0, 80),
