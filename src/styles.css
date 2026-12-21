@@ -9626,3 +9626,149 @@ html[data-theme="dark"] .pw-rule.passed .dot {
 .exam-studio-modal code {
   font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
+
+/* ============================================================
+   v20261221-6 — Dark Mode Exam Question Palette (1–25),
+   Legend Indicators, Flag Button & Selected Option Semantics
+   (Light Mode left completely untouched)
+   ============================================================ */
+
+/* 1. Unanswered */
+html[data-theme="dark"] .exam-q-dot,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot {
+  position: relative;
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+  color: #94a3b8 !important;
+  font-weight: 500;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .exam-q-dot:hover,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot:hover {
+  background: rgba(255, 255, 255, 0.09) !important;
+  color: #e2e8f0 !important;
+}
+
+/* 2. Answered (Emerald Green — NOT Blue) */
+html[data-theme="dark"] .exam-q-dot.answered,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot.answered {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border: 1.5px solid #10b981 !important;
+  color: #6ee7b7 !important;
+  font-weight: 600 !important;
+}
+
+/* 3. Flagged (Warm Amber / Yellow — NOT Red) */
+html[data-theme="dark"] .exam-q-dot.flagged,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot.flagged {
+  background: rgba(245, 158, 11, 0.20) !important;
+  border: 1.5px solid #f59e0b !important;
+  color: #fcd34d !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="dark"] .exam-q-dot.flagged::after {
+  background: #f59e0b !important;
+  border-color: #0f172a !important;
+}
+
+/* 4. Flagged + Answered (Warm Amber fill/border + Emerald corner dot) */
+html[data-theme="dark"] .exam-q-dot.flagged.answered,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot.flagged.answered {
+  background: rgba(245, 158, 11, 0.20) !important;
+  border: 1.5px solid #f59e0b !important;
+  color: #fcd34d !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="dark"] .exam-q-dot.flagged.answered::after {
+  content: '' !important;
+  position: absolute !important;
+  top: -3px !important;
+  right: -3px !important;
+  width: 9px !important;
+  height: 9px !important;
+  border-radius: 50% !important;
+  background: #10b981 !important;
+  border: 1.5px solid #0f172a !important;
+}
+
+/* 5. Current (Active Question — High-Contrast Luminous Alabaster) */
+html[data-theme="dark"] .exam-q-dot.current,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot.current {
+  background: #f8fafc !important;
+  border: 1.5px solid #f8fafc !important;
+  color: #0f172a !important;
+  font-weight: 700 !important;
+  box-shadow: none !important;
+}
+
+html[data-theme="dark"] .exam-q-dot.current.answered,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot.current.answered {
+  background: #f8fafc !important;
+  border: 1.5px solid #f8fafc !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px #10b981 !important;
+}
+
+html[data-theme="dark"] .exam-q-dot.current.flagged,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot.current.flagged,
+html[data-theme="dark"] .exam-q-dot.current.flagged.answered,
+html[data-theme="dark"] .exam-q-grid .exam-q-dot.current.flagged.answered {
+  background: #f8fafc !important;
+  border: 1.5px solid #f8fafc !important;
+  color: #0f172a !important;
+  box-shadow: 0 0 0 2px #0f172a, 0 0 0 4px #f59e0b !important;
+}
+
+/* 6. Matching Legend Squares (Dark Mode) */
+html[data-theme="dark"] .leg-ans {
+  background: rgba(16, 185, 129, 0.18) !important;
+  border: 1.5px solid #10b981 !important;
+}
+
+html[data-theme="dark"] .leg-cur {
+  background: #f8fafc !important;
+  border: 1.5px solid #f8fafc !important;
+}
+
+html[data-theme="dark"] .leg-flag {
+  background: rgba(245, 158, 11, 0.20) !important;
+  border: 1.5px solid #f59e0b !important;
+}
+
+html[data-theme="dark"] .leg-un {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+/* 7. Flag for Review Button & Indicator (Warm Yellow/Amber — NOT Red) */
+html[data-theme="dark"] .btn-flagged {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1px solid #f59e0b !important;
+  color: #fcd34d !important;
+}
+
+html[data-theme="dark"] .exam-flag-indicator {
+  background: rgba(245, 158, 11, 0.18) !important;
+  border: 1px solid rgba(245, 158, 11, 0.45) !important;
+  color: #fcd34d !important;
+}
+
+/* 8. Selected Answer Option Card (Crisp Emerald Highlight + High-Contrast Text) */
+html[data-theme="dark"] .exam-option-card.selected {
+  background: rgba(16, 185, 129, 0.16) !important;
+  border: 1.5px solid #10b981 !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .exam-option-card.selected .exam-opt-letter {
+  background: #10b981 !important;
+  color: #06281e !important;
+  font-weight: 700 !important;
+}
+
+html[data-theme="dark"] .exam-option-card.selected .exam-opt-text {
+  color: #f8fafc !important;
+}

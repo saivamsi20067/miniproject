@@ -3,7 +3,7 @@
  * Loads /assets/gemini-logo.png with automatic smooth-tipped 4-color SVG fallback.
  */
 
-const GEMINI_LOGO_URL = '/assets/gemini-logo.png?v=20261221-5';
+const GEMINI_LOGO_URL = '/assets/gemini-logo.png?v=20261221-6';
 let gradCounter = 0;
 
 function escapeHtml(str) {
