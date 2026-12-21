@@ -8577,3 +8577,191 @@ html[data-theme="dark"] .ref-card-action {
     padding: 4px 10px;
   }
 }
+
+/* ============================================================
+   v20261221-2 — Mobile Navbar Overflow, Designation Row, and
+   Desktop Hero Search Concentric Symmetry
+   ============================================================ */
+
+/* Fix 5: Desktop Hero Search Bar Concentric Symmetry */
+.hero-search-wrap .search-bar {
+  display: flex;
+  align-items: center;
+  height: 56px;
+  padding: 6px 6px 6px 20px;
+  border-radius: 9999px;
+  gap: 10px;
+  box-sizing: border-box;
+}
+
+.hero-search-wrap .search-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  line-height: 0;
+}
+
+.hero-search-wrap .search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  margin: 0;
+  line-height: 1.2;
+}
+
+.hero-search-wrap .kbd {
+  height: 26px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 8px;
+  margin: 0;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+.hero-search-wrap .search-submit-btn {
+  border-radius: 9999px;
+  height: 44px;
+  padding: 0 22px;
+  margin: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  flex-shrink: 0;
+  line-height: 1;
+}
+
+/* Fix 3 & 4: Mobile Navbar Overflow + Designation Row (≤ 640px) */
+@media (max-width: 640px) {
+  .navbar-wrap {
+    padding-left: 0 !important;
+    padding-right: 0 !important;
+  }
+
+  .navbar {
+    width: calc(100% - 20px);
+    max-width: 100%;
+    margin: 0 auto;
+    box-sizing: border-box;
+    padding: 6px 8px 6px 10px;
+    gap: 6px;
+    overflow: hidden;
+    align-items: center;
+  }
+
+  .navbar .brand {
+    font-size: 0.95rem;
+    white-space: nowrap;
+    gap: 7px;
+    min-width: 0;
+    flex-shrink: 1;
+  }
+
+  .navbar .brand > span:last-child {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .navbar .brand-mark {
+    width: 30px;
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .navbar .nav-actions {
+    gap: 6px;
+    flex-shrink: 0;
+    align-items: center;
+  }
+
+  .navbar .theme-toggle-btn,
+  .navbar .nav-search-btn,
+  .navbar .user-avatar-btn,
+  .navbar .mobile-menu-btn {
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    border-radius: 50% !important;
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex-shrink: 0 !important;
+  }
+
+  .navbar .user-pill-split {
+    padding: 0 !important;
+    gap: 0 !important;
+    background: transparent !important;
+    border: none !important;
+    box-shadow: none !important;
+  }
+
+  .navbar .user-pill-trigger {
+    display: none !important;
+  }
+
+  .navbar .user-avatar-btn .user-avatar {
+    width: 34px !important;
+    height: 34px !important;
+    font-size: 0.78rem !important;
+  }
+
+  .navbar .nav-search-btn .search-label,
+  .navbar .nav-search-btn .kbd {
+    display: none !important;
+  }
+
+  /* Fix 4: Mobile Designation Row — keep Branch + Year side-by-side */
+  .designation-bar {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+  }
+
+  .designation-meta {
+    display: flex;
+    align-items: center;
+    flex-wrap: nowrap;
+    gap: 8px;
+    width: 100%;
+    min-width: 0;
+  }
+
+  .designation-pill {
+    font-size: 0.78rem;
+    padding: 4px 10px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+    flex: 0 1 auto;
+  }
+
+  .designation-dot {
+    flex-shrink: 0;
+    margin: 0;
+  }
+
+  .designation-year {
+    font-size: 0.8rem;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .designation-sep,
+  .designation-note {
+    display: none !important;
+  }
+
+  .designation-bar > .btn {
+    width: 100%;
+    justify-content: center;
+  }
+}

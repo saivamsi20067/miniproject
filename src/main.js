@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261221-1';
+} from './courseCatalog.js?v=20261221-2';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261221-1';
+} from './authService.js?v=20261221-2';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261221-1';
+} from './certificate.js?v=20261221-2';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261221-1';
+} from './certificateMaker.js?v=20261221-2';
 import {
   renderExamModal as renderExamModalView,
+  renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261221-1';
+} from './examModal.js?v=20261221-2';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261221-1';
+} from './demoAccounts.js?v=20261221-2';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261221-1';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-1';
+} from './feedbackUI.js?v=20261221-2';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-2';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +126,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261221-1';
+} from './profilePhoto.js?v=20261221-2';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -306,7 +307,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-1" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-2" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -867,7 +868,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-1" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-2" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1499,7 +1500,7 @@ function renderNavbar() {
                                 <div style="margin-top:10px;display:flex;flex-direction:column;gap:6px;">
                                   ${
                                     verifiedCount > 0
-                                      ? `<button type="button" class="btn btn-primary btn-sm" style="width:100%;" data-action="open-track-certificate">${icons.award} View Official Certificate</button>`
+                                      ? `<button type="button" class="btn btn-primary btn-sm" style="width:100%;" data-action="open-master-license">${icons.award} View Official Certificate</button>`
                                       : ''
                                   }
                                   <button type="button" class="btn btn-glass btn-sm" style="width:100%;" data-action="open-my-passport">
@@ -1758,7 +1759,7 @@ function renderOverallProgressCard() {
               </div>
             </div>
             <div class="celebration-actions">
-              <button type="button" class="btn btn-cert btn-sm" data-action="open-track-certificate">
+              <button type="button" class="btn btn-cert btn-sm" data-action="open-master-license">
                 ${icons.award} View Official Certificate
               </button>
               <button type="button" class="btn btn-glass btn-sm" data-action="open-my-passport">
@@ -1780,7 +1781,7 @@ function renderOverallProgressCard() {
             <span class="progress-pct-pill" id="overall-progress-label">${ov.done}/${ov.total} · ${ov.pct}%</span>
             ${
               verifiedCerts.length > 0
-                ? `<button type="button" class="btn btn-cert btn-sm" data-action="open-track-certificate">${icons.award} View Certificate</button>`
+                ? `<button type="button" class="btn btn-cert btn-sm" data-action="open-master-license">${icons.award} View Certificate</button>`
                 : ''
             }
           </div>
@@ -3206,46 +3207,6 @@ function renderCertificateModal() {
           <button type="button" class="auth-close-btn" style="position:static;" data-action="close-certificate" aria-label="Close certificate modal">${icons.close}</button>
         </div>
 
-        ${
-          allCerts.length > 0
-            ? `
-              <div class="cert-gallery-wrap" role="tablist" aria-label="Completed credentials switcher">
-                <div class="cert-gallery-label">Completed Credentials (${allCerts.length})</div>
-                <div class="cert-gallery-strip">
-                  ${allCerts
-                    .map((c) => {
-                      const active = !isMasterTab && c.courseId === payload.courseId;
-                      const cTotal = Number(c.total || 25);
-                      return `
-                        <button
-                          type="button"
-                          role="tab"
-                          aria-selected="${active}"
-                          class="cert-gallery-card ${active ? 'active' : ''}"
-                          data-cert-switch-course="${escapeHtml(c.courseId)}"
-                        >
-                          <span class="cert-gal-title">${escapeHtml(c.courseTitle || c.title || c.courseId)}</span>
-                          <span class="cert-gal-score">${escapeHtml(c.score ?? 0)}/${escapeHtml(cTotal)}</span>
-                        </button>
-                      `;
-                    })
-                    .join('')}
-                  <button
-                    type="button"
-                    role="tab"
-                    aria-selected="${isMasterTab}"
-                    class="cert-gallery-card cert-gal-master ${isMasterTab ? 'active' : ''}"
-                    data-cert-switch-master="1"
-                  >
-                    <span class="cert-gal-title">${icons.award} Master Skill License</span>
-                    <span class="cert-gal-score">All (${allCerts.length})</span>
-                  </button>
-                </div>
-              </div>
-            `
-            : ''
-        }
-
         <div class="cert-controls-bar">
           <div class="toggle-pill-group" role="group" aria-label="Certificate theme">
             <button type="button" class="toggle-pill ${!isObs ? 'active' : ''}" data-cert-theme="alabaster">Alabaster Frost</button>
@@ -3858,6 +3819,109 @@ function runStatCountUp(routeKey) {
     };
     requestAnimationFrame(tick);
   });
+}
+
+function bindExamDynamicInputs() {
+  const examProjInput = document.getElementById('exam-project-url');
+  if (examProjInput) {
+    examProjInput.addEventListener('input', (e) => {
+      if (state.examModal) state.examModal.projectUrl = e.target.value;
+    });
+  }
+  const protectedArea = document.getElementById('exam-protected-area');
+  if (protectedArea) {
+    ['copy', 'cut', 'contextmenu'].forEach((evt) => {
+      protectedArea.addEventListener(evt, (e) => {
+        e.preventDefault();
+        showToast('Copying is disabled during a proctored exam.');
+      });
+    });
+  }
+}
+
+function updateExamContentInPlace() {
+  if (!state.examModal) return;
+  const bodyEl = document.getElementById('exam-studio-body');
+  if (!bodyEl) {
+    render();
+    return;
+  }
+  bodyEl.innerHTML = renderExamStudioInner({ modal: state.examModal, icons, escapeHtml });
+  bindExamDynamicInputs();
+}
+
+function updateExamSelectionInPlace(qid, pickedIdx) {
+  if (!state.examModal) return;
+  const total = (state.examModal.questions || []).length || 25;
+  const answeredCount = Object.keys(state.examModal.answers || {}).length;
+  document.querySelectorAll('.exam-option-card[data-exam-pick]').forEach((btn) => {
+    if (btn.getAttribute('data-exam-qid') === qid) {
+      btn.classList.toggle('selected', Number(btn.getAttribute('data-exam-pick')) === pickedIdx);
+    }
+  });
+  const badge = document.getElementById('exam-answered-badge');
+  if (badge) badge.textContent = `${answeredCount} / ${total} Answered`;
+  const sideBtn = document.getElementById('exam-sidebar-submit-btn');
+  if (sideBtn && !state.examModal.submitting) {
+    sideBtn.textContent = `Submit (${answeredCount}/${total})`;
+  }
+  const dot = document.querySelector(`[data-exam-jump="${state.examModal.currentIdx}"]`);
+  if (dot) dot.classList.add('answered');
+}
+
+function redrawCertCanvasInPlace() {
+  const isObs = state.certTheme === 'obsidian';
+  const isSq = state.certFormat === 'square';
+  document.querySelectorAll('[data-cert-theme]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-cert-theme') === state.certTheme);
+  });
+  document.querySelectorAll('[data-cert-format]').forEach((btn) => {
+    btn.classList.toggle('active', btn.getAttribute('data-cert-format') === state.certFormat);
+  });
+  const frame = document.querySelector('.cert-canvas-frame');
+  if (frame) {
+    frame.classList.toggle('is-obsidian', isObs);
+    if (!state.masterLicenseModal && state.certModalTab !== 'master') {
+      frame.classList.toggle('is-square', isSq);
+    }
+  }
+  if (state.certificateModal && state.certModalTab !== 'master') {
+    const cCanvas = document.getElementById('certificate-canvas');
+    if (cCanvas) {
+      const targetW = isSq ? 1600 : 2400;
+      if (cCanvas.width !== targetW) cCanvas.width = targetW;
+      const fn = isSq ? renderLinkedInSquareCard : renderCertificateLandscape;
+      fn(cCanvas, state.certificateModal.payload, state.certificateModal.verificationUrl, state.certTheme, {
+        showPhoto: state.showCertPhoto,
+        fallbackPhotoUrl: state.user?.photoDataUrl || '',
+      }).catch(() => {});
+    }
+    return;
+  }
+  const mCanvas = document.getElementById('master-license-canvas');
+  if (mCanvas) {
+    const pp = state.masterLicenseModal?.passport || buildPassportPayload();
+    const ppUrl = state.masterLicenseModal?.passportUrl || `https://grad-guide-org.web.app/?passport=${encodeURIComponent(state.user?.uid || '')}`;
+    renderMasterLicenseCertificate(mCanvas, pp, ppUrl, state.certTheme, {
+      showPhoto: state.showCertPhoto,
+      fallbackPhotoUrl: state.user?.photoDataUrl || '',
+    }).catch(() => {});
+  }
+}
+
+function togglePasswordInputInPlace(inputId, btnEl, isConfirm = false) {
+  const nextShow = isConfirm ? !state.showConfirmPassword : !state.showPassword;
+  if (isConfirm) state.showConfirmPassword = nextShow;
+  else state.showPassword = nextShow;
+  const input = document.getElementById(inputId);
+  if (input) {
+    input.type = nextShow ? 'text' : 'password';
+    if (typeof input.focus === 'function') input.focus();
+  }
+  if (btnEl) {
+    btnEl.innerHTML = nextShow ? icons.eyeOff : icons.eye;
+    btnEl.setAttribute('aria-label', nextShow ? (isConfirm ? 'Hide confirm password' : 'Hide password') : (isConfirm ? 'Show confirm password' : 'Show password'));
+  }
 }
 
 function render() {
@@ -4477,13 +4541,13 @@ function handleDataAction(action, el, e) {
         case 'exam-prev':
           if (state.examModal && state.examModal.currentIdx > 0) {
             state.examModal.currentIdx -= 1;
-            render();
+            updateExamContentInPlace();
           }
           break;
         case 'exam-next':
           if (state.examModal && state.examModal.currentIdx < state.examModal.questions.length - 1) {
             state.examModal.currentIdx += 1;
-            render();
+            updateExamContentInPlace();
           }
           break;
         case 'exam-flag': {
@@ -4495,13 +4559,21 @@ function handleDataAction(action, el, e) {
           if (pos >= 0) list.splice(pos, 1);
           else list.push(q.id);
           state.examModal.flagged = list;
-          render();
+          updateExamContentInPlace();
           break;
         }
         case 'exam-toggle-palette':
           if (state.examModal) {
             state.examModal.paletteOpen = !state.examModal.paletteOpen;
-            render();
+            const panel = document.querySelector('.exam-palette-panel');
+            const toggleBtn = document.querySelector('[data-action="exam-toggle-palette"]');
+            if (panel) {
+              panel.classList.toggle('is-open', state.examModal.paletteOpen);
+              const total = (state.examModal.questions || []).length || 25;
+              if (toggleBtn) toggleBtn.textContent = `${state.examModal.paletteOpen ? 'Hide' : 'Questions'} (1–${total})`;
+            } else {
+              updateExamContentInPlace();
+            }
           }
           break;
         case 'exam-submit':
@@ -4579,13 +4651,13 @@ function handleDataAction(action, el, e) {
           })();
           break;
         }
-        case 'toggle-pw-eye':
-          state.showPassword = !state.showPassword;
-          render();
+        case 'toggle-pw-eye': {
+          const inputId = document.getElementById('login-password') ? 'login-password' : 'signup-password';
+          togglePasswordInputInPlace(inputId, el, false);
           break;
+        }
         case 'toggle-confirm-eye':
-          state.showConfirmPassword = !state.showConfirmPassword;
-          render();
+          togglePasswordInputInPlace('signup-confirm', el, true);
           break;
         case 'toggle-mobile-menu':
           state.mobileMenuOpen = !state.mobileMenuOpen;
@@ -4798,12 +4870,12 @@ function bindEvents() {
     });
   }
 
-  // Certificate Modal "Show Photo" toggle
+  // Certificate Modal "Show Photo" toggle (redraw canvas in-place, zero modal blink)
   const showPhotoToggle = document.getElementById('cert-show-photo-toggle');
   if (showPhotoToggle) {
     showPhotoToggle.addEventListener('change', (e) => {
       state.showCertPhoto = Boolean(e.target.checked);
-      render();
+      redrawCertCanvasInPlace();
     });
   }
 
@@ -4839,22 +4911,7 @@ function bindEvents() {
     });
   }
 
-  const examProjInput = document.getElementById('exam-project-url');
-  if (examProjInput) {
-    examProjInput.addEventListener('input', (e) => {
-      if (state.examModal) state.examModal.projectUrl = e.target.value;
-    });
-  }
-
-  const protectedArea = document.getElementById('exam-protected-area');
-  if (protectedArea) {
-    ['copy', 'cut', 'contextmenu'].forEach((evt) => {
-      protectedArea.addEventListener(evt, (e) => {
-        e.preventDefault();
-        showToast('Copying is disabled during a proctored exam.');
-      });
-    });
-  }
+  bindExamDynamicInputs();
 
   // LinkedIn share buttons (native target="_blank" link + clipboard copy)
   document.querySelectorAll('[data-linkedin-share]').forEach((el) => {
@@ -5676,14 +5733,14 @@ document.addEventListener('click', (e) => {
     const certThemeBtn = target.closest('[data-cert-theme]');
     if (certThemeBtn) {
       state.certTheme = certThemeBtn.getAttribute('data-cert-theme') || 'alabaster';
-      render();
+      redrawCertCanvasInPlace();
       return;
     }
 
     const certFormatBtn = target.closest('[data-cert-format]');
     if (certFormatBtn) {
       state.certFormat = certFormatBtn.getAttribute('data-cert-format') || 'landscape';
-      render();
+      redrawCertCanvasInPlace();
       return;
     }
 
@@ -5693,7 +5750,7 @@ document.addEventListener('click', (e) => {
       const qid = examPickBtn.getAttribute('data-exam-qid');
       const idx = Number(examPickBtn.getAttribute('data-exam-pick'));
       state.examModal.answers[qid] = idx;
-      render();
+      updateExamSelectionInPlace(qid, idx);
       return;
     }
 
@@ -5702,7 +5759,7 @@ document.addEventListener('click', (e) => {
       if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
       state.examModal.currentIdx = Number(examJumpBtn.getAttribute('data-exam-jump'));
       state.examModal.paletteOpen = false;
-      render();
+      updateExamContentInPlace();
       return;
     }
 
@@ -5741,19 +5798,19 @@ window.addEventListener('keydown', (e) => {
     if (q && k in optMap) {
       e.preventDefault();
       state.examModal.answers = { ...state.examModal.answers, [q.id]: optMap[k] };
-      render();
+      updateExamSelectionInPlace(q.id, optMap[k]);
       return;
     }
     if (e.key === 'ArrowLeft' && state.examModal.currentIdx > 0) {
       e.preventDefault();
       state.examModal.currentIdx -= 1;
-      render();
+      updateExamContentInPlace();
       return;
     }
     if (e.key === 'ArrowRight' && state.examModal.currentIdx < (state.examModal.questions?.length || 1) - 1) {
       e.preventDefault();
       state.examModal.currentIdx += 1;
-      render();
+      updateExamContentInPlace();
       return;
     }
   }
