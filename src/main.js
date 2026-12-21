@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261221-2';
+} from './courseCatalog.js?v=20261221-3';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -49,6 +49,7 @@ const ACADEMY_PARTNERS = PLATFORMS.filter((p) => p.id !== 'All').map((p) => ({
 import {
   isFirebaseConfigured,
   isAdminEmail,
+  API_BASE_URL,
   subscribeAuthState,
   subscribeUserProfile,
   sendEmailOtp,
@@ -80,12 +81,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261221-2';
+} from './authService.js?v=20261221-3';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261221-2';
+} from './certificate.js?v=20261221-3';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,26 +100,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261221-2';
+} from './certificateMaker.js?v=20261221-3';
 import {
   renderExamModal as renderExamModalView,
   renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261221-2';
+} from './examModal.js?v=20261221-3';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261221-2';
+} from './demoAccounts.js?v=20261221-3';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261221-2';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-2';
+} from './feedbackUI.js?v=20261221-3';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-3';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -126,7 +127,17 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261221-2';
+} from './profilePhoto.js?v=20261221-3';
+import {
+  verifyProjectRepoApi,
+  renderRepoVerifyCard,
+} from './repoVerifier.js?v=20261221-3';
+import { openPhotoCropperModal } from './photoCropper.js?v=20261221-3';
+import {
+  TERMS_VERSION,
+  renderTermsCheckbox,
+  renderTermsModal,
+} from './termsModal.js?v=20261221-3';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -222,6 +233,13 @@ const state = {
   cpYear: 'year1',
   cpBusy: false,
   cpError: '',
+  cpTermsAccepted: false,
+  signupTermsAccepted: false,
+  termsModalOpen: false,
+  repoVerifyBusy: {},
+  repoVerifyError: {},
+  repoVerifySuccess: {},
+  repoDraftUrls: {},
   videoModal: null, // { courseId, videoId }
   coursePickerOpen: false,
   pickerOtherOpen: false,
@@ -307,7 +325,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-2" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-3" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -747,20 +765,27 @@ function getRoleReadiness() {
 function buildPassportPayload() {
   const profile = getCertificateProfile();
   const { activeRole, readinessPct } = getRoleReadiness();
-  const certs = getAllVerifiedCerts().map((c) => ({
-    certId: c.certId,
-    courseId: c.courseId,
-    courseTitle: c.courseTitle || c.title,
-    score: Number(c.score || 0),
-    total: Number(c.total || 25),
-    durationSec: Number(c.durationSec || 0),
-    tabStrikes: Number(c.tabStrikes || 0),
-    projectUrl: String(c.projectUrl || ''),
-    projectVerified: Boolean(c.projectVerified || c.projectUrl),
-    completedSources: Array.isArray(c.completedSources) ? c.completedSources.slice(0, 12) : [],
-    date: String(c.date || ''),
-    issuedAt: String(c.issuedAt || ''),
-  }));
+  const verifiedRepos = state.user?.verifiedRepos && typeof state.user.verifiedRepos === 'object'
+    ? state.user.verifiedRepos
+    : {};
+  const certs = getAllVerifiedCerts().map((c) => {
+    const fallbackRepo = verifiedRepos[c.courseId]?.verified ? verifiedRepos[c.courseId].repoUrl : '';
+    const finalRepoUrl = String(c.projectUrl || fallbackRepo || '');
+    return {
+      certId: c.certId,
+      courseId: c.courseId,
+      courseTitle: c.courseTitle || c.title,
+      score: Number(c.score || 0),
+      total: Number(c.total || 25),
+      durationSec: Number(c.durationSec || 0),
+      tabStrikes: Number(c.tabStrikes || 0),
+      projectUrl: finalRepoUrl,
+      projectVerified: Boolean(c.projectVerified || finalRepoUrl),
+      completedSources: Array.isArray(c.completedSources) ? c.completedSources.slice(0, 12) : [],
+      date: String(c.date || ''),
+      issuedAt: String(c.issuedAt || ''),
+    };
+  });
   return {
     uid: state.user?.uid || '',
     name: profile.name,
@@ -769,6 +794,7 @@ function buildPassportPayload() {
     designation: profile.designationLabel,
     targetRole: activeRole?.role || '',
     photoDataUrl: isValidPhotoDataUrl(state.user?.photoDataUrl) ? state.user.photoDataUrl : '',
+    verifiedRepos,
     readinessPct,
     credentials: certs,
     certificates: certs,
@@ -868,7 +894,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-2" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-3" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -2360,13 +2386,14 @@ function renderHuddleView() {
                             <div class="ref-card-top">
                               <span class="ref-card-icon" aria-hidden="true">${refIcon}</span>
                               <div class="ref-card-chips">
-                                <span class="platform-chip">${escapeHtml(ref.source || 'Open Resource')}</span>
-                                ${ref.type ? `<span class="meta-cost-tag pricing-free">${escapeHtml(ref.type)}</span>` : ''}
+                                <span class="gg-pill gg-pill-free">Free</span>
+                                ${ref.type ? `<span class="gg-pill gg-pill-type">${escapeHtml(ref.type)}</span>` : ''}
+                                <span class="gg-pill gg-pill-source">${escapeHtml(ref.source || 'Open Resource')}</span>
                               </div>
                             </div>
                             <div class="ref-card-title">${escapeHtml(ref.title)}</div>
                             ${ref.description ? `<p class="ref-card-desc">${escapeHtml(ref.description)}</p>` : ''}
-                            <div class="ref-card-action">Open Reference ${icons.external}</div>
+                            <div class="ref-card-action">Open Material ${icons.external}</div>
                           </a>
                         `;
                       })
@@ -2374,6 +2401,21 @@ function renderHuddleView() {
                   </div>
                 </section>
               `
+              : ''
+          }
+
+          ${
+            state.user
+              ? renderRepoVerifyCard({
+                  courseId: activeCourse.id,
+                  uid: state.user.uid,
+                  verifiedRepo: state.user?.verifiedRepos?.[activeCourse.id] || null,
+                  draftUrl: state.repoDraftUrls?.[activeCourse.id] || '',
+                  busy: Boolean(state.repoVerifyBusy?.[activeCourse.id]),
+                  error: state.repoVerifyError?.[activeCourse.id] || '',
+                  success: state.repoVerifySuccess?.[activeCourse.id] || '',
+                  icons,
+                })
               : ''
           }
         </div>
@@ -2586,6 +2628,8 @@ function renderLoginCard() {
           </div>
         </div>
 
+        ${renderTermsCheckbox({ id: 'signup-terms-check', checked: state.signupTermsAccepted })}
+
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
           ${escapeHtml(submitLabel)}
         </button>
@@ -2637,6 +2681,8 @@ function renderOtpCard() {
             <span>Didn't receive the code? Check your <strong>Spam or Junk</strong> folder (and mark it as &ldquo;Not Spam&rdquo; for instant delivery next time).</span>
           </div>
         </div>
+
+        ${renderTermsCheckbox({ id: 'signup-terms-check', checked: state.signupTermsAccepted })}
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
           ${escapeHtml(submitLabel)}
@@ -2792,6 +2838,8 @@ function renderSignUpCard() {
             .join('')}
         </div>
 
+        ${renderTermsCheckbox({ id: 'signup-terms-check', checked: state.signupTermsAccepted })}
+
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
           ${escapeHtml(submitLabel)}
         </button>
@@ -2837,6 +2885,8 @@ function renderForgotCard() {
           </div>
         </div>
 
+        ${renderTermsCheckbox({ id: 'signup-terms-check', checked: state.signupTermsAccepted })}
+
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
           ${escapeHtml(submitLabel)}
         </button>
@@ -2856,6 +2906,7 @@ function renderEntryShell() {
     <main class="entry-shell" data-screen="${escapeHtml(state.entryScreen)}">
       ${content}
     </main>
+    ${renderTermsModal({ open: state.termsModalOpen, icons })}
   `;
 }
 
@@ -3106,7 +3157,7 @@ function renderFooter() {
                 `
                 : ''
             }
-            <div class="footer-copy">© 2026 Grad Guide</div>
+            <div class="footer-copy">© 2026 Grad Guide · <button type="button" class="terms-footer-link" data-action="open-terms-modal">Terms &amp; Conditions</button></div>
           </div>
         </div>
       </div>
@@ -4018,6 +4069,7 @@ function render() {
         busy: state.cpBusy,
         error: state.cpError,
         showBranchYear: true,
+        termsCheckboxHtml: renderTermsCheckbox({ id: 'cp-terms-check', checked: state.cpTermsAccepted }),
       })}
       ${renderCourseOptionsPickerModal({
         open: state.coursePickerOpen,
@@ -4051,6 +4103,7 @@ function render() {
       ${renderMasterLicenseModal()}
       ${renderVideoModal()}
       ${renderSearchModal()}
+      ${renderTermsModal({ open: state.termsModalOpen, icons })}
     `;
   }
 
@@ -4209,6 +4262,18 @@ function safeBindEvents() {
 function handleDataAction(action, el, e) {
   if (action === 'open-my-passport') e.preventDefault();
   switch (action) {
+        case 'open-terms-modal':
+          e.preventDefault();
+          e.stopPropagation();
+          state.termsModalOpen = true;
+          render();
+          break;
+        case 'close-terms-modal':
+          closeModalSmooth('[data-backdrop="terms"]', () => {
+            state.termsModalOpen = false;
+            render();
+          });
+          break;
         case 'toggle-theme':
           toggleTheme();
           break;
@@ -4837,22 +4902,23 @@ function bindEvents() {
     });
   }
 
-  // Profile Photo Upload & Client-Side Auto-Cropper
+  // Profile Photo Upload & Interactive Crop/Zoom Studio
   const photoInput = document.getElementById('profile-photo-input');
   if (photoInput) {
     photoInput.addEventListener('change', async (e) => {
       const file = e.target.files?.[0];
       e.target.value = '';
       if (!file || !state.user) return;
-      state.profilePhotoBusy = true;
       state.profilePhotoError = '';
       state.profilePhotoSuccess = '';
-      render();
       try {
-        const dataUrl = await processProfilePhotoFile(file);
-        state.user = { ...state.user, photoDataUrl: dataUrl };
+        const croppedDataUrl = await openPhotoCropperModal(file);
+        if (!croppedDataUrl) return; // User cancelled cropper
+        state.profilePhotoBusy = true;
+        render();
+        state.user = { ...state.user, photoDataUrl: croppedDataUrl };
         if (!state.user.isDemo) {
-          await saveUserProfilePatch(state.user.uid, { photoDataUrl: dataUrl });
+          await saveUserProfilePatch(state.user.uid, { photoDataUrl: croppedDataUrl });
           await syncUserPassportToFirestore();
           state.profilePhotoSuccess = 'Profile photo saved and synced!';
           showToast('Profile photo updated!');
@@ -5026,6 +5092,13 @@ function bindEvents() {
       updatePasswordChecklistDOM(e.target.value);
     });
   }
+  const signupTermsCheck = document.getElementById('signup-terms-check');
+  if (signupTermsCheck) {
+    signupTermsCheck.addEventListener('change', (e) => {
+      state.signupTermsAccepted = Boolean(e.target.checked);
+    });
+  }
+
   if (signupConfirm) signupConfirm.addEventListener('input', (e) => { state.authFormDraft.confirmPassword = e.target.value; });
 
   const signupForm = document.getElementById('signup-form');
@@ -5071,6 +5144,11 @@ function bindEvents() {
         }
         if (password !== confirmPassword) {
           throw new Error('Passwords do not match.');
+        }
+        const termsAccepted = Boolean(document.getElementById('signup-terms-check')?.checked ?? state.signupTermsAccepted);
+        state.signupTermsAccepted = termsAccepted;
+        if (!termsAccepted) {
+          throw new Error('Please read and agree to the Grad Guide Terms & Conditions before creating your account.');
         }
 
         const res = await sendEmailOtp({ email, name });
@@ -5131,6 +5209,9 @@ function bindEvents() {
           designation: state.authFormDraft.designation,
           branch: state.authFormDraft.branch,
           year: state.authFormDraft.year,
+          termsAccepted: true,
+          termsVersion: TERMS_VERSION,
+          termsAcceptedAt: new Date().toISOString(),
         });
 
         state.user = user;
@@ -5223,10 +5304,12 @@ function bindEvents() {
     const cpDobEl = document.getElementById('cp-dob');
     const cpBranchEl = document.getElementById('cp-branch');
     const cpYearEl = document.getElementById('cp-year');
+    const cpTermsEl = document.getElementById('cp-terms-check');
     if (cpNameEl) cpNameEl.addEventListener('input', (e) => { state.cpName = e.target.value; });
     if (cpDobEl) cpDobEl.addEventListener('change', (e) => { state.cpDob = e.target.value; });
     if (cpBranchEl) cpBranchEl.addEventListener('change', (e) => { state.cpBranch = e.target.value; });
     if (cpYearEl) cpYearEl.addEventListener('change', (e) => { state.cpYear = e.target.value; });
+    if (cpTermsEl) cpTermsEl.addEventListener('change', (e) => { state.cpTermsAccepted = Boolean(e.target.checked); });
 
     completeProfileForm.addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -5251,6 +5334,13 @@ function bindEvents() {
       const dobCheck = validateDob(cleanDob);
       if (!dobCheck.valid) {
         state.cpError = dobCheck.error;
+        render();
+        return;
+      }
+      const cpTermsAccepted = Boolean(document.getElementById('cp-terms-check')?.checked ?? state.cpTermsAccepted);
+      state.cpTermsAccepted = cpTermsAccepted;
+      if (!cpTermsAccepted) {
+        state.cpError = 'Please read and agree to the Grad Guide Terms & Conditions to continue.';
         render();
         return;
       }
@@ -5279,6 +5369,9 @@ function bindEvents() {
             branch: cleanBranch,
             year: cleanYear,
             designation,
+            termsAccepted: true,
+            termsVersion: TERMS_VERSION,
+            termsAcceptedAt: new Date().toISOString(),
           });
           try {
             await updateAuthDisplayName(cleanName);
@@ -5522,6 +5615,11 @@ function bindEvents() {
           state.suggestModalOpen = false;
           render();
         });
+      } else if (type === 'terms') {
+        closeModalSmooth('[data-backdrop="terms"]', () => {
+          state.termsModalOpen = false;
+          render();
+        });
       } else if (type === 'profile-photo') {
         closeModalSmooth('[data-backdrop="profile-photo"]', () => {
           state.profileModalOpen = false;
@@ -5730,6 +5828,17 @@ document.addEventListener('click', (e) => {
       return;
     }
 
+    const copyRepoTokenBtn = target.closest('[data-copy-repo-token]');
+    if (copyRepoTokenBtn) {
+      e.preventDefault();
+      const token = copyRepoTokenBtn.getAttribute('data-copy-repo-token') || '';
+      if (token && navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(token).catch(() => {});
+      }
+      showToast('Verification token copied to clipboard!');
+      return;
+    }
+
     const certThemeBtn = target.closest('[data-cert-theme]');
     if (certThemeBtn) {
       state.certTheme = certThemeBtn.getAttribute('data-cert-theme') || 'alabaster';
@@ -5773,6 +5882,71 @@ document.addEventListener('click', (e) => {
     }
   } catch (err) {
     console.error('Delegated click error:', err);
+  }
+});
+
+// Delegated input & submit handlers for GitHub Repository Ownership Verifier (in-place updates, zero page refresh)
+document.addEventListener('input', (e) => {
+  const input = e.target?.closest?.('[data-repo-url-input]');
+  if (!input) return;
+  const cid = input.getAttribute('data-repo-url-input');
+  if (cid) state.repoDraftUrls[cid] = input.value;
+});
+
+document.addEventListener('submit', async (e) => {
+  const form = e.target?.closest?.('[data-repo-verify-form]');
+  if (!form) return;
+  e.preventDefault();
+  if (!state.user) return;
+  const courseId = form.getAttribute('data-repo-verify-form');
+  if (!courseId || state.repoVerifyBusy[courseId]) return;
+
+  const inputEl = form.querySelector(`[data-repo-url-input="${courseId}"]`);
+  const repoUrl = String(inputEl?.value || state.repoDraftUrls[courseId] || '').trim();
+  state.repoDraftUrls[courseId] = repoUrl;
+  state.repoVerifyBusy[courseId] = true;
+  state.repoVerifyError[courseId] = '';
+  state.repoVerifySuccess[courseId] = '';
+
+  const rerenderRepoCardInPlace = () => {
+    const existing = document.querySelector(`[data-repo-card="${courseId}"]`);
+    if (!existing) return;
+    existing.outerHTML = renderRepoVerifyCard({
+      courseId,
+      uid: state.user.uid,
+      verifiedRepo: state.user?.verifiedRepos?.[courseId] || null,
+      draftUrl: state.repoDraftUrls[courseId] || '',
+      busy: Boolean(state.repoVerifyBusy[courseId]),
+      error: state.repoVerifyError[courseId] || '',
+      success: state.repoVerifySuccess[courseId] || '',
+      icons,
+    });
+  };
+  rerenderRepoCardInPlace();
+
+  try {
+    const result = await verifyProjectRepoApi({
+      apiBaseUrl: API_BASE_URL,
+      repoUrl,
+      uid: state.user.uid,
+      courseId,
+    });
+    const nextVerifiedRepos = {
+      ...(state.user.verifiedRepos || {}),
+      [courseId]: result,
+    };
+    state.user = { ...state.user, verifiedRepos: nextVerifiedRepos };
+    if (!state.user.isDemo) {
+      await saveUserProfilePatch(state.user.uid, { verifiedRepos: nextVerifiedRepos });
+      await syncUserPassportToFirestore();
+    }
+    state.repoVerifySuccess[courseId] = `Verified owner of ${result.owner}/${result.repoName}${state.user.isDemo ? ' (Demo Mode — in-memory)' : ' & saved to your profile!'}`;
+    showToast(`Repository verified: ${result.owner}/${result.repoName}`);
+  } catch (err) {
+    state.repoVerifyError[courseId] = err?.message || 'Verification failed. Check your repository URL and token.';
+  } finally {
+    state.repoVerifyBusy[courseId] = false;
+    rerenderRepoCardInPlace();
   }
 });
 

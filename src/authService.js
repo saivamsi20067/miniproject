@@ -222,6 +222,10 @@ export function normalizeUserProfile(uid, data = {}, fallbackUser = null) {
     year: data.year || 'year1',
     targetRole: data.targetRole || '',
     photoDataUrl: data.photoDataUrl || '',
+    termsAccepted: Boolean(data.termsAccepted),
+    termsVersion: typeof data.termsVersion === 'string' ? data.termsVersion : '',
+    termsAcceptedAt: typeof data.termsAcceptedAt === 'string' ? data.termsAcceptedAt : '',
+    verifiedRepos: data.verifiedRepos && typeof data.verifiedRepos === 'object' && !Array.isArray(data.verifiedRepos) ? { ...data.verifiedRepos } : {},
     onboardingComplete: true,
     selectedCourses,
     selectedCourseIds: selectedCourses,
@@ -388,7 +392,18 @@ export async function signInAccount({ email, password }) {
   }
 }
 
-export async function completeSignUpWithFirebase({ name, email, password, dob, designation, branch, year }) {
+export async function completeSignUpWithFirebase({
+  name,
+  email,
+  password,
+  dob,
+  designation,
+  branch,
+  year,
+  termsAccepted = true,
+  termsVersion = '2026-12',
+  termsAcceptedAt = new Date().toISOString(),
+}) {
   assertFirebaseReady();
   const cleanName = (name || '').trim();
   const normalizedEmail = (email || '').trim().toLowerCase();
@@ -411,6 +426,9 @@ export async function completeSignUpWithFirebase({ name, email, password, dob, d
       year: year || 'year1',
       selectedCourses: [],
       completedResources: {},
+      termsAccepted: Boolean(termsAccepted),
+      termsVersion: String(termsVersion || '2026-12'),
+      termsAcceptedAt: String(termsAcceptedAt || new Date().toISOString()),
       onboardingComplete: true,
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),

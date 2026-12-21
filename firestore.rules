@@ -21,6 +21,10 @@ rules_version = '2';
 //   - selectedCourses: list of strings (optional, max 100 items, boundary elements 1..100 chars)
 //   - completedResources: map (optional, max 500 entries) - Resource completion tracking map
 //   - onboardingComplete: bool (optional)
+//   - termsAccepted: bool (optional) - Whether user accepted Terms & Conditions
+//   - termsVersion: string (optional, 0..32 chars) - Accepted Terms version identifier (e.g. '2026-12')
+//   - termsAcceptedAt: string (optional, 0..48 chars) - Acceptance ISO timestamp string (format unvalidated)
+//   - verifiedRepos: map (optional, max 30 entries) - courseId -> verified GitHub repo metadata map
 //   - photoDataUrl: string (optional, 0..150000 chars) - Base64 compressed JPEG/PNG/WebP data URL (or empty string to clear)
 //   - createdAt: timestamp or ISO 8601 date string (optional, immutable once set)
 //   - updatedAt: timestamp or ISO 8601 date string (optional)
@@ -81,6 +85,7 @@ rules_version = '2';
 //   - targetRole: string (optional, 1..100 chars)
 //   - readinessPct: number (optional, 0..100)
 //   - credentials: list (optional, max 100 items, boundary elements string 1..128 or map max 20 keys)
+//   - verifiedRepos: map (optional, max 30 entries) - courseId -> verified GitHub repo metadata map
 //   - updatedAt: timestamp or ISO 8601 date string (optional)
 //
 // Collection: examCooldowns
@@ -140,9 +145,9 @@ rules_version = '2';
 //
 // Note on dynamic maps & lists:
 //   CEL has no loops; list validators check size bounds plus first/last
-//   element type & length. `completedResources` validates type & max entry
-//   count (<= 500); individual map value schemas rely on client hygiene and
-//   Firestore's 1 MiB document size limit.
+//   element type & length. `completedResources` (<= 500) and `verifiedRepos`
+//   (<= 30) validate type & max entry count; individual map value schemas rely
+//   on client hygiene and Firestore's 1 MiB document size limit.
 //
 // Note on cryptographic verification & cooldowns:
 //   Client-written certificate signatures and examCooldowns documents rely on
@@ -333,6 +338,10 @@ service cloud.firestore {
           'selectedCourses',
           'completedResources',
           'onboardingComplete',
+          'termsAccepted',
+          'termsVersion',
+          'termsAcceptedAt',
+          'verifiedRepos',
           'photoDataUrl',
           'createdAt',
           'updatedAt'
@@ -349,6 +358,10 @@ service cloud.firestore {
         (!('selectedCourses' in data) || isValidStringList(data.selectedCourses, 0, 100, 100)) &&
         (!('completedResources' in data) || (data.completedResources is map && data.completedResources.size() <= 500)) &&
         (!('onboardingComplete' in data) || data.onboardingComplete is bool) &&
+        (!('termsAccepted' in data) || data.termsAccepted is bool) &&
+        isValidOptionalString(data, 'termsVersion', 0, 32) &&
+        isValidOptionalString(data, 'termsAcceptedAt', 0, 48) &&
+        (!('verifiedRepos' in data) || (data.verifiedRepos is map && data.verifiedRepos.size() <= 30)) &&
         (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 150000)) &&
         isValidOptionalDateValue(data, 'createdAt') &&
         isValidOptionalDateValue(data, 'updatedAt');
@@ -450,6 +463,7 @@ service cloud.firestore {
           'readinessPct',
           'credentials',
           'certificates',
+          'verifiedRepos',
           'updatedAt'
         ]) &&
         hasRequiredFields(['uid', 'certificates']) &&
@@ -468,6 +482,7 @@ service cloud.firestore {
         (!('readinessPct' in data) || (data.readinessPct is number && data.readinessPct >= 0 && data.readinessPct <= 100)) &&
         (!('credentials' in data) || isValidCredentialsList(data.credentials)) &&
         isValidCredentialsList(data.certificates) &&
+        (!('verifiedRepos' in data) || (data.verifiedRepos is map && data.verifiedRepos.size() <= 30)) &&
         isValidOptionalDateValue(data, 'updatedAt');
     }
 

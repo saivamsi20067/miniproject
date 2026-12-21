@@ -8765,3 +8765,494 @@ html[data-theme="dark"] .ref-card-action {
     justify-content: center;
   }
 }
+
+/* ============================================================
+   v20261221-3 — Play Button Symmetry, Breathable Pills, Free Ref
+   Materials Polish, Repo Verifier, Photo Cropper, Terms Modal,
+   and Minimal Welcome Title Color Motion
+   ============================================================ */
+
+/* Fix 3a: Dead-center circular Play Button + optical triangle */
+.video-play-overlay {
+  position: absolute !important;
+  inset: 0 !important;
+  margin: auto !important;
+  top: auto !important;
+  left: auto !important;
+  transform: none !important;
+  width: 56px !important;
+  height: 56px !important;
+  border-radius: 9999px !important;
+  background: rgba(15, 23, 42, 0.78) !important;
+  color: #ffffff !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
+  box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.32), 0 8px 20px rgba(0, 0, 0, 0.28) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease !important;
+}
+
+.video-play-overlay svg {
+  width: 20px !important;
+  height: 20px !important;
+  transform: translateX(2px);
+  display: block;
+}
+
+.video-thumb-btn:hover .video-play-overlay {
+  transform: scale(1.06) !important;
+  background: rgba(15, 23, 42, 0.90) !important;
+}
+
+/* Fix 3b: Refined breathable pills everywhere (never cramped rectangles) */
+.gg-pill,
+.meta-cost-tag,
+.reading-cost-badge,
+.video-style-badge {
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 4px 10px !important;
+  border-radius: 9999px !important;
+  font-size: 0.72rem !important;
+  font-weight: 600 !important;
+  line-height: 1.2 !important;
+  letter-spacing: 0.01em !important;
+  white-space: nowrap !important;
+}
+
+.gg-pill-free {
+  background: rgba(16, 185, 129, 0.12);
+  color: #047857;
+  border: 1px solid rgba(16, 185, 129, 0.26);
+}
+
+.gg-pill-type {
+  background: rgba(79, 70, 229, 0.10);
+  color: #3730a3;
+  border: 1px solid rgba(79, 70, 229, 0.22);
+}
+
+.gg-pill-source {
+  background: rgba(15, 23, 42, 0.05);
+  color: #334155;
+  border: 1px solid rgba(15, 23, 42, 0.10);
+}
+
+html[data-theme="dark"] .gg-pill-free {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border-color: rgba(16, 185, 129, 0.34);
+}
+
+html[data-theme="dark"] .gg-pill-type {
+  background: rgba(99, 102, 241, 0.20);
+  color: #c7d2fe;
+  border-color: rgba(129, 140, 248, 0.36);
+}
+
+html[data-theme="dark"] .gg-pill-source {
+  background: rgba(255, 255, 255, 0.08);
+  color: #cbd5e1;
+  border-color: rgba(255, 255, 255, 0.14);
+}
+
+/* Polished Free Reference Materials Card Layout */
+.ref-material-card {
+  padding: 20px !important;
+  gap: 0 !important;
+}
+
+.ref-card-top {
+  gap: 10px;
+  align-items: center;
+}
+
+.ref-card-chips {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.ref-card-title {
+  font-size: 1rem !important;
+  font-weight: 700 !important;
+  margin: 10px 0 6px !important;
+  line-height: 1.35 !important;
+}
+
+.ref-card-desc {
+  font-size: 0.85rem !important;
+  line-height: 1.5 !important;
+  margin: 0 0 14px !important;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.ref-card-action {
+  margin-top: auto !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  width: fit-content;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.09);
+  color: #0f172a !important;
+  font-size: 0.78rem !important;
+  font-weight: 600 !important;
+}
+
+html[data-theme="dark"] .ref-card-action {
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #e2e8f0 !important;
+}
+
+/* Fix 1: GitHub Repository Ownership Verifier Card */
+.repo-verify-card {
+  margin-top: 24px;
+  padding: 22px;
+  border-radius: var(--r-xl);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.repo-verify-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.repo-verified-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 9999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #047857;
+  background: rgba(16, 185, 129, 0.12);
+  border: 1px solid rgba(16, 185, 129, 0.30);
+  text-decoration: none;
+  max-width: 100%;
+}
+
+.repo-verified-chip svg {
+  width: 14px;
+  height: 14px;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .repo-verified-chip {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.36);
+}
+
+.repo-verify-note {
+  margin: 0;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+  line-height: 1.5;
+}
+
+.repo-token-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.repo-token-code {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-size: 0.82rem;
+  font-weight: 600;
+  padding: 7px 12px;
+  border-radius: 10px;
+  background: rgba(15, 23, 42, 0.06);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  color: var(--ink);
+  user-select: all;
+}
+
+html[data-theme="dark"] .repo-token-code {
+  background: rgba(255, 255, 255, 0.07);
+  border-color: rgba(255, 255, 255, 0.14);
+  color: #f8fafc;
+}
+
+.repo-verify-form {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.repo-url-input {
+  flex: 1;
+  min-width: 220px;
+}
+
+.repo-verify-submit {
+  flex-shrink: 0;
+  height: 42px;
+}
+
+.repo-verify-langs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* Fix 2: Interactive Profile Photo Crop & Resize Studio */
+.cropper-backdrop {
+  z-index: 220;
+}
+
+.cropper-modal {
+  max-width: 390px;
+  width: 100%;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.cropper-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cropper-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.cropper-sub {
+  margin: 4px 0 0;
+  font-size: 0.82rem;
+  color: var(--ink-muted);
+}
+
+.cropper-stage-wrap {
+  display: flex;
+  justify-content: center;
+}
+
+.cropper-canvas {
+  width: 260px;
+  height: 260px;
+  border-radius: 16px;
+  touch-action: none;
+  cursor: grab;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 12px 30px -10px rgba(15, 23, 42, 0.28);
+}
+
+.cropper-canvas:active {
+  cursor: grabbing;
+}
+
+.cropper-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cropper-zoom-label {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--ink-muted);
+}
+
+.cropper-zoom-slider {
+  width: 100%;
+  accent-color: #0f172a;
+}
+
+html[data-theme="dark"] .cropper-zoom-slider {
+  accent-color: #93c5fd;
+}
+
+.cropper-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.cropper-actions-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Fix 4: Compulsory Terms & Conditions Modal & Checkbox */
+.terms-check-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+  font-size: 0.82rem;
+  line-height: 1.45;
+  color: var(--ink-muted);
+  margin: 4px 0 14px;
+  cursor: pointer;
+}
+
+.terms-checkbox {
+  width: 16px;
+  height: 16px;
+  margin-top: 2px;
+  flex-shrink: 0;
+  accent-color: #0f172a;
+  cursor: pointer;
+}
+
+html[data-theme="dark"] .terms-checkbox {
+  accent-color: #93c5fd;
+}
+
+.terms-link-btn,
+.terms-footer-link {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 600;
+  color: var(--indigo);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+
+html[data-theme="dark"] .terms-link-btn,
+html[data-theme="dark"] .terms-footer-link {
+  color: #93c5fd;
+}
+
+.terms-backdrop {
+  z-index: 230;
+}
+
+.terms-modal {
+  max-width: 640px;
+  width: 100%;
+  max-height: 85dvh;
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px;
+}
+
+.terms-modal-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="dark"] .terms-modal-head {
+  border-bottom-color: rgba(255, 255, 255, 0.12);
+}
+
+.terms-modal-title {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.terms-modal-body {
+  overflow-y: auto;
+  padding: 14px 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.terms-sec-title {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.terms-sec-copy {
+  margin: 0;
+  font-size: 0.85rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+}
+
+.terms-modal-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid rgba(15, 23, 42, 0.08);
+}
+
+html[data-theme="dark"] .terms-modal-foot {
+  border-top-color: rgba(255, 255, 255, 0.12);
+}
+
+/* Fix 5: Minimal 10s Ambient Color Motion Strictly on Welcome 'Grad Guide' Wordmark */
+.win11-calm-title {
+  background: linear-gradient(110deg, #0f172a 0%, #1e3a8a 35%, #2563eb 65%, #0f172a 100%) !important;
+  background-size: 220% 100% !important;
+  background-position: 0% 50%;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  animation: ggTitleAmbientDrift 10s ease-in-out infinite alternate;
+}
+
+.win11-calm-once .win11-calm-title {
+  animation: win11CalmReveal 1.8s cubic-bezier(0.16, 1, 0.3, 1) both, ggTitleAmbientDrift 10s ease-in-out 1.8s infinite alternate;
+}
+
+.win11-calm-title.is-dark,
+html[data-theme="dark"] .win11-calm-title {
+  background: linear-gradient(110deg, #f8fafc 0%, #bfdbfe 38%, #93c5fd 68%, #f8fafc 100%) !important;
+  background-size: 220% 100% !important;
+  background-position: 0% 50%;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+}
+
+@keyframes ggTitleAmbientDrift {
+  0% { background-position: 0% 50%; }
+  100% { background-position: 100% 50%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .win11-calm-title,
+  .win11-calm-once .win11-calm-title {
+    animation: none !important;
+    background-position: 0% 50% !important;
+  }
+}

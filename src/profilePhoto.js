@@ -275,6 +275,7 @@ export function renderCompleteProfileModal({
   busy = false,
   error = '',
   showBranchYear = true,
+  termsCheckboxHtml = '',
 }) {
   if (!open) return '';
   const bounds = getDobInputBounds();
@@ -350,6 +351,8 @@ export function renderCompleteProfileModal({
               `
               : ''
           }
+
+          ${termsCheckboxHtml}
 
           <button type="submit" id="cp-submit-btn" class="btn btn-primary" style="width:100%;height:46px;margin-top:6px;" ${busy ? 'disabled' : ''}>
             ${busy ? 'Saving Profile...' : 'Continue to Dashboard'}
