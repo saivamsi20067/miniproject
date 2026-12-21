@@ -4,7 +4,7 @@
  * Includes LaTeX math sanitizer, wrapped dark code editor, A–D keyboard hints, and 1–25 navigator.
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261221-6';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261221-7';
 
 export function sanitizeMathText(input) {
   if (input === null || input === undefined) return '';
@@ -35,15 +35,23 @@ export function sanitizeMathText(input) {
 }
 
 export function getTimerUrgencyClass(remSec) {
-  if (remSec <= 300) return 'timer-danger'; // < 5:00 pulsing red
-  if (remSec <= 600) return 'timer-warn';   // < 10:00 amber
+  if (remSec <= 60) return 'timer-danger'; // <= 1:00 crisp red + gentle pulse
+  if (remSec <= 300) return 'timer-warn';  // <= 5:00 amber warning
   return '';
+}
+
+function defaultFormatMMSS(sec) {
+  const s = Math.max(0, Math.floor(Number(sec) || 0));
+  const m = Math.floor(s / 60);
+  const r = s % 60;
+  return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
 }
 
 export function renderExamStudioInner({
   modal,
   icons,
   escapeHtml,
+  formatDurationMMSS = defaultFormatMMSS,
 }) {
   const questions = modal.questions || [];
   const total = questions.length || 25;
@@ -53,6 +61,10 @@ export function renderExamStudioInner({
   const isCurrentFlagged = q ? flaggedSet.has(q.id) : false;
   const isLast = modal.currentIdx >= total - 1;
   const progressRatio = total > 0 ? ((modal.currentIdx + 1) / total).toFixed(4) : '0';
+  const remSec = modal.expiresAt
+    ? Math.max(0, Math.ceil((Number(modal.expiresAt) - Date.now()) / 1000))
+    : 2700;
+  const footerTimerClass = getTimerUrgencyClass(remSec);
 
   return `
           <div class="exam-main-pane exam-studio-main">
@@ -187,7 +199,7 @@ export function renderExamStudioInner({
               ${modal.submitting ? 'Grading...' : `Submit (${answeredCount}/${total})`}
             </button>
             <div class="exam-palette-note">
-              Passing: ≥ 20/25 (80%) · Auto-submits at 00:00
+              Passing: ≥ 20/25 (80%) · Auto-submits in <span id="exam-footer-timer" class="${footerTimerClass}">${formatDurationMMSS(remSec)}</span>
             </div>
           </aside>
   `;
@@ -345,7 +357,7 @@ export function renderExamModal({
         }
 
         <div class="exam-layout-grid exam-studio-grid" id="exam-studio-body">
-          ${renderExamStudioInner({ modal, icons, escapeHtml })}
+          ${renderExamStudioInner({ modal, icons, escapeHtml, formatDurationMMSS })}
         </div>
       </div>
     </div>
