@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261221-4';
+} from './courseCatalog.js?v=20261221-5';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -85,12 +85,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261221-4';
+} from './authService.js?v=20261221-5';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261221-4';
+} from './certificate.js?v=20261221-5';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -104,26 +104,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261221-4';
+} from './certificateMaker.js?v=20261221-5';
 import {
   renderExamModal as renderExamModalView,
   renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261221-4';
+} from './examModal.js?v=20261221-5';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261221-4';
+} from './demoAccounts.js?v=20261221-5';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261221-4';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-4';
+} from './feedbackUI.js?v=20261221-5';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-5';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -131,17 +131,17 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261221-4';
+} from './profilePhoto.js?v=20261221-5';
 import {
   verifyProjectRepoApi,
   renderRepoVerifyCard,
-} from './repoVerifier.js?v=20261221-4';
-import { openPhotoCropperModal } from './photoCropper.js?v=20261221-4';
+} from './repoVerifier.js?v=20261221-5';
+import { openPhotoCropperModal } from './photoCropper.js?v=20261221-5';
 import {
   TERMS_VERSION,
   renderTermsCheckbox,
   renderTermsModal,
-} from './termsModal.js?v=20261221-4';
+} from './termsModal.js?v=20261221-5';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -329,7 +329,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-4" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-5" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -899,7 +899,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-4" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-5" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1037,6 +1037,7 @@ function openCertificateModal(options = {}) {
 
 let examTimerInterval = null;
 let lastStrikeTimestamp = 0;
+let isExamSubmitting = false;
 
 function onExamVisibilityOrBlur() {
   if (!state.examModal || state.examModal.loading || state.examModal.loadError || state.examModal.result || state.examModal.submitting) return;
@@ -1056,9 +1057,45 @@ function onExamVisibilityOrBlur() {
   }
 }
 
+function updateExamTimerTick() {
+  const modal = state.examModal;
+  if (!modal || modal.loading || modal.loadError || modal.result) return;
+  const endMs = Number(modal.expiresAt || 0);
+  if (!endMs) return;
+  const remainingSec = Math.max(0, Math.ceil((endMs - Date.now()) / 1000));
+  const el = document.getElementById('exam-timer');
+  if (el) {
+    el.textContent = formatDurationMMSS(remainingSec);
+    const uClass = getTimerUrgencyClass(remainingSec);
+    el.classList.toggle('timer-warn', uClass === 'timer-warn');
+    el.classList.toggle('timer-danger', uClass === 'timer-danger');
+  }
+  if (remainingSec <= 0 && !isExamSubmitting && !modal.submitting) {
+    isExamSubmitting = true;
+    modal.autoSubmitting = true;
+    if (examTimerInterval) {
+      clearInterval(examTimerInterval);
+      examTimerInterval = null;
+    }
+    const studio = document.querySelector('.exam-studio-modal');
+    if (studio) {
+      studio.querySelectorAll('button, input, textarea, select').forEach((node) => {
+        if (!node.hasAttribute('data-action') || node.getAttribute('data-action') !== 'close-exam') {
+          node.disabled = true;
+        }
+      });
+    }
+    showToast('Time expired — auto-submitting your exam...');
+    finalizeProctoredExam({ forceReason: 'AUTO_SUBMIT' });
+  }
+}
+
 function handleVisibilityChange() {
   if (document.hidden) {
     onExamVisibilityOrBlur();
+  } else {
+    // Recalculate wall-clock countdown immediately when phone wakes from sleep
+    updateExamTimerTick();
   }
 }
 
@@ -1069,25 +1106,11 @@ function handleWindowBlur() {
 function attachExamAntiCheatListeners() {
   detachExamAntiCheatListeners();
   lastStrikeTimestamp = 0;
+  isExamSubmitting = false;
   document.addEventListener('visibilitychange', handleVisibilityChange);
   window.addEventListener('blur', handleWindowBlur);
-  if (examTimerInterval) clearInterval(examTimerInterval);
-  examTimerInterval = setInterval(() => {
-    if (!state.examModal || state.examModal.loading || state.examModal.loadError || state.examModal.result || state.examModal.submitting) return;
-    const remSec = Math.max(0, Math.ceil((state.examModal.expiresAt - Date.now()) / 1000));
-    const el = document.getElementById('exam-timer');
-    if (el) {
-      el.textContent = formatDurationMMSS(remSec);
-      const uClass = getTimerUrgencyClass(remSec);
-      el.classList.toggle('is-warning', uClass === 'is-warning');
-      el.classList.toggle('is-critical', uClass === 'is-critical');
-    }
-    if (remSec <= 0) {
-      // Auto-submit all selected answers inside the 15s grace window instead of discarding work!
-      showToast('Time is up! Auto-submitting your selected answers…');
-      finalizeProctoredExam({ forceReason: 'AUTO_SUBMIT' });
-    }
-  }, 1000);
+  updateExamTimerTick();
+  examTimerInterval = setInterval(updateExamTimerTick, 1000);
 }
 
 function detachExamAntiCheatListeners() {
@@ -1196,14 +1219,23 @@ async function openCourseExamModal(courseId) {
     if (!state.examModal || state.examModal.courseId !== courseId || !state.examModal.loading) {
       return; // User closed modal while loading
     }
+    const rawDur = Number(
+      data.durationSec ||
+      (data.expiresAt && data.startedAt ? Math.round((Number(data.expiresAt) - Number(data.startedAt)) / 1000) : 0)
+    );
+    const validSec = rawDur >= 60 ? rawDur : 2700;
+    const endTimeMs = Date.now() + validSec * 1000;
+    isExamSubmitting = false;
+
     state.examModal = {
       courseId,
       courseTitle: course.title,
       loading: false,
       loadError: '',
       examToken: data.examToken,
-      startedAt: data.startedAt,
-      expiresAt: data.expiresAt,
+      startedAt: Date.now(),
+      expiresAt: endTimeMs,
+      autoSubmitting: false,
       questionSource: data.questionSource || 'fallback',
       questions: data.questions || [],
       currentIdx: 0,
@@ -1232,9 +1264,14 @@ async function finalizeProctoredExam({ forceReason = null } = {}) {
   const modal = state.examModal;
   if (!modal || modal.submitting || modal.result) return;
 
+  isExamSubmitting = true;
   modal.submitting = true;
   modal.error = '';
   const isAutoSubmit = forceReason === 'AUTO_SUBMIT';
+  if (examTimerInterval) {
+    clearInterval(examTimerInterval);
+    examTimerInterval = null;
+  }
   if (forceReason === 'TAB_VIOLATION' || forceReason === 'TIME_EXPIRED' || isAutoSubmit) {
     detachExamAntiCheatListeners();
   }
@@ -2304,7 +2341,7 @@ function renderHuddleView() {
                                     <article class="resource-card video-resource-card glass glass-card ${done ? 'completed' : ''} ${isPaid ? 'is-paid-card' : ''}" data-resource-card="${escapeHtml(res.id)}">
                                       <button type="button" class="video-thumb-btn" data-watch-video="${escapeHtml(res.videoId)}" data-watch-course="${escapeHtml(activeCourse.id)}" aria-label="Watch ${escapeHtml(res.title)} here">
                                         <img src="${escapeHtml(thumbUrl)}" alt="${escapeHtml(res.title)}" class="video-thumb-img" loading="lazy" />
-                                        <span class="video-play-overlay" aria-hidden="true">${icons.play}</span>
+                                        <div class="gg-thumb-play-layer"><span class="gg-thumb-play-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><polygon points="8,5 19,12 8,19" /></svg></span></div>
                                         ${res.tag ? `<span class="video-style-badge">${escapeHtml(res.tag)}</span>` : ''}
                                       </button>
                                       <div class="video-card-body">

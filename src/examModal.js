@@ -4,7 +4,7 @@
  * Includes LaTeX math sanitizer, wrapped dark code editor, A–D keyboard hints, and 1–25 navigator.
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261221-4';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261221-5';
 
 export function sanitizeMathText(input) {
   if (input === null || input === undefined) return '';
@@ -331,7 +331,9 @@ export function renderExamModal({
         </div>
 
         ${
-          modal.warningBanner
+          modal.autoSubmitting
+            ? `<div class="exam-warning-banner" role="alert"><span>Time expired — auto-submitting your exam...</span></div>`
+            : modal.warningBanner
             ? `<div class="exam-warning-banner" role="alert">${icons.shieldAlert} <span>${escapeHtml(modal.warningBanner)}</span></div>`
             : ''
         }

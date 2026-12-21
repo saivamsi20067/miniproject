@@ -3092,31 +3092,6 @@ input[type="search"],
   transform: scale(1.04);
 }
 
-.video-play-overlay {
-  position: absolute;
-  inset: 0;
-  display: grid;
-  place-items: center;
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.08), rgba(15, 23, 42, 0.34));
-  color: #fff;
-  transition: background-color 220ms ease;
-}
-
-.video-play-overlay svg {
-  width: 52px;
-  height: 52px;
-  padding: 15px 13px 15px 17px;
-  border-radius: 50%;
-  background: rgba(239, 68, 68, 0.94);
-  box-shadow: 0 12px 28px rgba(15, 23, 42, 0.35), 0 0 0 6px rgba(255, 255, 255, 0.25);
-  transition: transform 240ms var(--ease), background-color 220ms ease;
-}
-
-.video-thumb-btn:hover .video-play-overlay svg {
-  transform: scale(1.08);
-  background: #dc2626;
-}
-
 .video-style-badge {
   position: absolute;
   left: 10px;
@@ -3707,13 +3682,6 @@ input[type="search"],
     border-radius: 10px;
     width: 118px;
     aspect-ratio: 16 / 9;
-  }
-
-  .video-play-overlay svg {
-    width: 34px;
-    height: 34px;
-    padding: 9px 8px 9px 11px;
-    box-shadow: 0 6px 14px rgba(15, 23, 42, 0.32), 0 0 0 3px rgba(255, 255, 255, 0.25);
   }
 
   .video-style-badge {
@@ -8772,40 +8740,7 @@ html[data-theme="dark"] .ref-card-action {
    and Minimal Welcome Title Color Motion
    ============================================================ */
 
-/* Fix 3a: Dead-center circular Play Button + optical triangle */
-.video-play-overlay {
-  position: absolute !important;
-  inset: 0 !important;
-  margin: auto !important;
-  top: auto !important;
-  left: auto !important;
-  transform: none !important;
-  width: 56px !important;
-  height: 56px !important;
-  border-radius: 9999px !important;
-  background: rgba(15, 23, 42, 0.78) !important;
-  color: #ffffff !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.85) !important;
-  box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.32), 0 8px 20px rgba(0, 0, 0, 0.28) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 0 !important;
-  pointer-events: none;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease !important;
-}
-
-.video-play-overlay svg {
-  width: 20px !important;
-  height: 20px !important;
-  transform: translateX(2px);
-  display: block;
-}
-
-.video-thumb-btn:hover .video-play-overlay {
-  transform: scale(1.06) !important;
-  background: rgba(15, 23, 42, 0.90) !important;
-}
+/* Fix 3a: Replaced by .gg-thumb-play-layer / .gg-thumb-play-btn below */
 
 /* Fix 3b: Refined breathable pills everywhere (never cramped rectangles) */
 .gg-pill,
@@ -9263,44 +9198,6 @@ html[data-theme="dark"] .win11-calm-title {
    Proctored Exam Mode & Palette Close Polish
    ============================================================ */
 
-/* Part 1 #1: Single Dead-Center 54×54px Red Circular Play Button */
-.video-play-overlay {
-  position: absolute !important;
-  top: 50% !important;
-  left: 50% !important;
-  right: auto !important;
-  bottom: auto !important;
-  inset: auto !important;
-  margin: 0 !important;
-  transform: translate(-50%, -50%) !important;
-  width: 54px !important;
-  height: 54px !important;
-  border-radius: 9999px !important;
-  background: #ef4444 !important;
-  border: none !important;
-  color: #ffffff !important;
-  box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.35), 0 8px 20px rgba(0, 0, 0, 0.32) !important;
-  display: inline-flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 0 !important;
-  pointer-events: none;
-  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease !important;
-}
-
-.video-play-overlay svg {
-  width: 20px !important;
-  height: 20px !important;
-  fill: #ffffff !important;
-  transform: translateX(2px) !important;
-  display: block;
-}
-
-.video-thumb-btn:hover .video-play-overlay {
-  transform: translate(-50%, -50%) scale(1.06) !important;
-  background: #dc2626 !important;
-}
-
 /* Part 1 #2: Dark Mode Search Modal Liquid-Glass Result Rows */
 html[data-theme="dark"] .palette-row,
 html[data-theme="dark"] .search-result-row {
@@ -9561,4 +9458,171 @@ html[data-theme="dark"] .exam-palette-close-btn {
   .exam-palette-close-btn {
     display: inline-flex;
   }
+}
+
+/* ============================================================
+   v20261221-5 — Brand-New Flexbox Play Button, Dark PW Rules,
+   Cert Ribbon Icon, Mobile Selected Pill & Brand-Font Exam UI
+   ============================================================ */
+
+/* Fix 1: Clean Flexbox Play Button Centering Layer (zero top/bottom hacks) */
+.video-thumb-btn {
+  position: relative !important;
+  overflow: hidden !important;
+  display: block !important;
+}
+
+.gg-thumb-play-layer {
+  position: absolute !important;
+  inset: 0 !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.gg-thumb-play-btn {
+  width: 52px;
+  height: 52px;
+  border-radius: 9999px;
+  background: rgba(239, 68, 68, 0.94);
+  box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.38), 0 8px 20px rgba(0, 0, 0, 0.35);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease;
+}
+
+.video-thumb-btn:hover .gg-thumb-play-btn {
+  transform: scale(1.06);
+  background: #dc2626;
+}
+
+.gg-thumb-play-btn svg {
+  width: 20px;
+  height: 20px;
+  fill: #ffffff;
+  margin-left: 3px;
+  display: block;
+}
+
+@media (max-width: 640px) {
+  .gg-thumb-play-btn {
+    width: 34px;
+    height: 34px;
+    box-shadow: 0 0 0 4px rgba(15, 23, 42, 0.40);
+  }
+
+  .gg-thumb-play-btn svg {
+    width: 13px;
+    height: 13px;
+    margin-left: 2px;
+  }
+
+  .video-style-badge {
+    font-size: 0.62rem !important;
+    padding: 2px 6px !important;
+    top: 6px !important;
+    left: 6px !important;
+    bottom: auto !important;
+    z-index: 2;
+  }
+}
+
+/* Fix 2: Dark Mode Password Requirements Card Glitch */
+html[data-theme="dark"] .pw-checklist {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 12px !important;
+}
+
+html[data-theme="dark"] .pw-rule {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .pw-rule .dot {
+  border-color: rgba(148, 163, 184, 0.45) !important;
+  background: transparent;
+}
+
+html[data-theme="dark"] .pw-rule.passed {
+  color: #34d399 !important;
+}
+
+html[data-theme="dark"] .pw-rule.passed .dot {
+  background: #10b981 !important;
+  border-color: #10b981 !important;
+  color: #06281e !important;
+}
+
+/* Fix 3: Proportional Non-Shrinking Ribbon Icon on View Certificate Buttons */
+.btn-cert,
+.course-cert-btn,
+[data-action="open-master-license"],
+[data-open-course-cert] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.btn-cert svg,
+.course-cert-btn svg,
+[data-action="open-master-license"] svg,
+[data-open-course-cert] svg {
+  width: 18px !important;
+  height: 18px !important;
+  min-width: 18px !important;
+  min-height: 18px !important;
+  flex-shrink: 0 !important;
+}
+
+/* Fix 4: Non-Clipping '✓ Selected' Pill Next to Gemini Pill on Mobile */
+.course-footer-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.course-footer-top .course-select-pill {
+  flex: 0 0 auto !important;
+  flex-shrink: 0 !important;
+  white-space: nowrap !important;
+  width: auto !important;
+  min-width: fit-content !important;
+  padding: 8px 12px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+}
+
+@media (max-width: 640px) {
+  .course-footer-top .gemini-badge {
+    font-size: 0.76rem !important;
+    padding: 6px 10px !important;
+    white-space: nowrap !important;
+  }
+}
+
+/* Fix 6: Clean Brand Font + Tabular Nums Across Exam UI (Monospace strictly inside <pre><code>) */
+.exam-q-num,
+.exam-ans-count,
+.exam-strike-pill,
+.exam-timer,
+.exam-q-dot,
+.exam-flagged-count,
+.exam-palette-title,
+.exam-palette-note,
+.exam-kbd-hint strong {
+  font-family: var(--font-display, 'Plus Jakarta Sans', 'Inter', sans-serif) !important;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.exam-studio-modal pre,
+.exam-studio-modal code {
+  font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace !important;
 }
