@@ -8158,7 +8158,8 @@ html[data-theme="dark"] .exam-q-dot.current {
   visibility: hidden;
 }
 
-.bg-mesh {
+.bg-mesh,
+.ambient-bg {
   pointer-events: none !important;
 }
 
@@ -8178,178 +8179,100 @@ html[data-theme="dark"] .section-eyebrow {
   color: #94a3b8;
 }
 
-/* Windows 11 startup-style luminous Welcome reveal (plays once per Welcome load) */
-.win11-hero-wrap {
+/* Slow, calm, minimalist Windows 11 reveal (plays once per page load) */
+.win11-calm-title-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 6px 22px;
+  padding: 4px 12px;
   margin: 0 auto 14px;
-  isolation: isolate;
+  -webkit-mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, #000 32%, #000 100%);
+  mask-image: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, #000 32%, #000 100%);
 }
 
-.win11-bloom {
-  position: absolute;
-  inset: -44px -80px;
-  z-index: -1;
-  pointer-events: none;
-  border-radius: 9999px;
-  background: radial-gradient(
-    ellipse 58% 54% at 50% 50%,
-    rgba(56, 189, 248, 0.30) 0%,
-    rgba(99, 102, 241, 0.22) 38%,
-    rgba(196, 181, 253, 0.12) 62%,
-    transparent 76%
-  );
-  opacity: 0;
-  transform: scale(0.72);
-  animation: ggWin11Bloom 1250ms cubic-bezier(0.16, 1, 0.3, 1) 40ms forwards;
-}
-
-.win11-bloom.is-dark {
-  background: radial-gradient(
-    ellipse 58% 54% at 50% 50%,
-    rgba(56, 189, 248, 0.26) 0%,
-    rgba(99, 102, 241, 0.26) 36%,
-    rgba(167, 139, 250, 0.14) 60%,
-    transparent 76%
-  );
-}
-
-.win11-title-text {
-  position: relative;
-  display: inline-block;
+.win11-calm-title {
   margin: 0 !important;
   color: #0f172a;
   background: linear-gradient(125deg, #0f172a 0%, #1d4ed8 46%, #4f46e5 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
-  overflow: hidden;
-  will-change: transform, opacity, filter;
-  animation: ggWin11FocusReveal 950ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.win11-title-text.is-dark,
-html[data-theme="dark"] .win11-title-text {
+.win11-calm-title.is-dark,
+html[data-theme="dark"] .win11-calm-title {
   background: linear-gradient(125deg, #f8fafc 0%, #93c5fd 52%, #c4b5fd 100%);
   -webkit-background-clip: text;
   background-clip: text;
   -webkit-text-fill-color: transparent;
 }
 
-/* Single diagonal startup light-flash sheen sweep */
-.win11-title-text::after {
-  content: '';
-  position: absolute;
-  inset: -12% -60%;
-  pointer-events: none;
-  background: linear-gradient(
-    112deg,
-    transparent 34%,
-    rgba(255, 255, 255, 0.85) 50%,
-    transparent 66%
-  );
-  transform: translate3d(-115%, 0, 0) skewX(-18deg);
-  mix-blend-mode: overlay;
-  animation: ggWin11Sheen 950ms cubic-bezier(0.22, 1, 0.36, 1) 420ms 1 forwards;
+@keyframes win11CalmReveal {
+  0% {
+    opacity: 0;
+    transform: translateY(16px) scale(0.95);
+    filter: blur(10px);
+  }
+  55% {
+    opacity: 0.92;
+    filter: blur(2px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+    filter: blur(0);
+  }
 }
 
-.win11-follow {
+@keyframes win11CalmFollowFade {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.win11-calm-once .win11-calm-title,
+.win11-calm-once .win11-calm-logo {
+  animation: win11CalmReveal 1.8s cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.win11-calm-once .win11-calm-follow {
   opacity: 0;
-  transform: translate3d(0, 14px, 0);
-  will-change: transform, opacity;
-  animation: ggWin11Follow 620ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: win11CalmFollowFade 0.9s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
-.win11-delay-1 { animation-delay: 280ms; }
-.win11-delay-2 { animation-delay: 360ms; }
-.win11-delay-3 { animation-delay: 440ms; }
-.win11-delay-4 { animation-delay: 520ms; }
+.win11-calm-once .win11-calm-d1 { animation-delay: 0.65s; }
+.win11-calm-once .win11-calm-d2 { animation-delay: 0.78s; }
+.win11-calm-once .win11-calm-d3 { animation-delay: 0.90s; }
+.win11-calm-once .win11-calm-d4 { animation-delay: 1.00s; }
+.win11-calm-once .win11-calm-d5 { animation-delay: 1.10s; }
 
-@keyframes ggWin11FocusReveal {
-  0% {
-    opacity: 0;
-    transform: translate3d(0, 16px, 0) scale(0.92);
-    filter: blur(12px) brightness(1.35);
-  }
-  58% {
-    opacity: 1;
-    filter: blur(0px) brightness(1.08);
-  }
-  100% {
-    opacity: 1;
-    transform: translate3d(0, 0, 0) scale(1);
-    filter: blur(0px) brightness(1);
-  }
-}
-
-@keyframes ggWin11Bloom {
-  0% {
-    opacity: 0;
-    transform: scale(0.68);
-  }
-  45% {
-    opacity: 1;
-    transform: scale(1.05);
-  }
-  100% {
-    opacity: 0.72;
-    transform: scale(1);
-  }
-}
-
-@keyframes ggWin11Sheen {
-  0% {
-    transform: translate3d(-115%, 0, 0) skewX(-18deg);
-    opacity: 0;
-  }
-  20% { opacity: 1; }
-  85% { opacity: 0.9; }
-  100% {
-    transform: translate3d(125%, 0, 0) skewX(-18deg);
-    opacity: 0;
-  }
-}
-
-@keyframes ggWin11Follow {
-  from {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0);
-  }
-  to {
-    opacity: 1;
-    transform: translate3d(0, 0, 0);
-  }
-}
-
-/* Suppress replay during in-page updates or reduced motion */
-#app.no-route-anim .win11-bloom,
-#app.no-route-anim .win11-title-text,
-#app.no-route-anim .win11-title-text::after,
-#app.no-route-anim .win11-follow {
+/* Never block clicks while animating or replay after settling */
+.win11-calm-settled .win11-calm-title,
+.win11-calm-settled .win11-calm-logo,
+.win11-calm-settled .win11-calm-follow,
+#app.no-route-anim .win11-calm-title,
+#app.no-route-anim .win11-calm-logo,
+#app.no-route-anim .win11-calm-follow {
   animation: none !important;
   opacity: 1 !important;
   transform: none !important;
   filter: none !important;
 }
 
-#app.no-route-anim .win11-title-text::after {
-  display: none;
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .win11-bloom,
-  .win11-title-text,
-  .win11-follow {
+  .win11-calm-once .win11-calm-title,
+  .win11-calm-once .win11-calm-logo,
+  .win11-calm-once .win11-calm-follow {
     animation: none !important;
     opacity: 1 !important;
     transform: none !important;
     filter: none !important;
-  }
-  .win11-title-text::after {
-    display: none !important;
   }
 }
 
@@ -8650,11 +8573,7 @@ html[data-theme="dark"] .ref-card-action {
     width: 100%;
   }
 
-  .win11-hero-wrap {
+  .win11-calm-title-wrap {
     padding: 4px 10px;
-  }
-
-  .win11-bloom {
-    inset: -26px -34px;
   }
 }

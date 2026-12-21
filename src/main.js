@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261220-9';
+} from './courseCatalog.js?v=20261221-1';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -80,12 +80,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261220-9';
+} from './authService.js?v=20261221-1';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261220-9';
+} from './certificate.js?v=20261221-1';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -99,25 +99,25 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261220-9';
+} from './certificateMaker.js?v=20261221-1';
 import {
   renderExamModal as renderExamModalView,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261220-9';
+} from './examModal.js?v=20261221-1';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261220-9';
+} from './demoAccounts.js?v=20261221-1';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261220-9';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261220-9';
+} from './feedbackUI.js?v=20261221-1';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-1';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -125,7 +125,7 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261220-9';
+} from './profilePhoto.js?v=20261221-1';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -293,6 +293,7 @@ const state = {
 let toastTimer = null;
 let revealObserver = null;
 let lastRenderedRoute = null;
+let welcomeRevealPlayed = false;
 const animatedStatRoutes = new Set();
 
 function escapeHtml(str) {
@@ -305,7 +306,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261220-9" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-1" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -866,7 +867,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261220-9" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-1" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -2450,11 +2451,15 @@ function renderAboutView() {
 
 function renderEntryLanding() {
   const isDark = state.theme === 'dark';
+  const playReveal = !welcomeRevealPlayed;
+  if (playReveal) {
+    setTimeout(() => { welcomeRevealPlayed = true; }, 2200);
+  }
   return `
-    <div class="welcome-stage">
+    <div class="welcome-stage ${playReveal ? 'win11-calm-once' : 'win11-calm-settled'}">
       <header class="welcome-topbar glass">
         <div class="welcome-topbar-brand">
-          <span class="brand-mark">${icons.cap}</span>
+          <span class="brand-mark win11-calm-logo">${icons.cap}</span>
           <span class="welcome-topbar-name">Grad Guide</span>
         </div>
         <div class="welcome-topbar-actions">
@@ -2466,25 +2471,24 @@ function renderEntryLanding() {
       </header>
 
       <section class="welcome-hero-centered">
-        <div class="welcome-eyebrow win11-follow win11-delay-1">ENGINEERING ROADMAPS &amp; VERIFIED CREDENTIALS</div>
-        <div class="win11-hero-wrap">
-          <div class="win11-bloom ${isDark ? 'is-dark' : ''}" aria-hidden="true"></div>
-          <h1 class="welcome-wordmark win11-title-text ${isDark ? 'is-dark' : ''}">Grad Guide</h1>
+        <div class="welcome-eyebrow win11-calm-follow win11-calm-d1">ENGINEERING ROADMAPS &amp; VERIFIED CREDENTIALS</div>
+        <div class="win11-calm-title-wrap">
+          <h1 class="welcome-wordmark win11-calm-title ${isDark ? 'is-dark' : ''}">Grad Guide</h1>
         </div>
-        <p class="welcome-subtitle-centered win11-follow win11-delay-2">
+        <p class="welcome-subtitle-centered win11-calm-follow win11-calm-d2">
           Master your engineering branch with curated multi-platform courses, proctored AI assessments, and verifiable LinkedIn credentials.
         </p>
-        <div class="welcome-cta-centered win11-follow win11-delay-3">
+        <div class="welcome-cta-centered win11-calm-follow win11-calm-d3">
           <button type="button" class="btn btn-primary welcome-cta-primary" data-entry-screen="signup">
             Get Started ${icons.arrowRight}
           </button>
         </div>
-        <div class="welcome-gemini-centered win11-follow win11-delay-4">
+        <div class="welcome-gemini-centered win11-calm-follow win11-calm-d4">
           ${renderGeminiBadge({ text: 'Exams powered by Gemini', variant: 'hero' })}
         </div>
       </section>
 
-      <section class="welcome-features" aria-label="Platform Features">
+      <section class="welcome-features win11-calm-follow win11-calm-d5" aria-label="Platform Features">
         <div class="welcome-features-grid">
           <article class="welcome-feature-card glass glass-card" style="--i:0;">
             <div class="feature-icon-box" aria-hidden="true">${icons.layers}</div>
@@ -3406,6 +3410,7 @@ function renderExamModal() {
   return renderExamModalView({
     modal: state.examModal,
     icons,
+    escapeHtml,
     formatDurationMMSS,
     formatCooldownHHMMSS,
   });
@@ -3875,7 +3880,7 @@ function render() {
 
   if (state.verifyToken) {
     root.innerHTML = renderVerificationPage();
-    bindEvents();
+    safeBindEvents();
     const payload = state.verifyResult?.valid ? state.verifyResult.certificate : null;
     const vCanvas = document.getElementById('verify-cert-canvas');
     if (payload && vCanvas) {
@@ -3890,7 +3895,7 @@ function render() {
 
   if (state.passportUid) {
     root.innerHTML = renderPassportPage();
-    bindEvents();
+    safeBindEvents();
     const licCanvas = document.getElementById('master-license-canvas');
     if (state.masterLicenseModal && licCanvas) {
       renderMasterLicenseCertificate(
@@ -3985,7 +3990,7 @@ function render() {
     `;
   }
 
-  bindEvents();
+  safeBindEvents();
   setupRevealObserver();
   if (state.certificateModal) {
     if (state.certModalTab === 'master') {
@@ -4129,33 +4134,17 @@ function setupRevealObserver() {
   nodes.forEach((n) => revealObserver.observe(n));
 }
 
-function bindEvents() {
-  // Navigation buttons
-  document.querySelectorAll('[data-nav]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.preventDefault();
-      setView(el.getAttribute('data-nav'));
-    });
-  });
-
-  // Hero search form
-  const heroForm = document.getElementById('hero-search-form');
-  const heroInput = document.getElementById('hero-search-input');
-  if (heroForm && heroInput) {
-    heroForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      state.heroQuery = heroInput.value.trim();
-      state.catalogScope = 'all';
-      setView('catalog');
-    });
+function safeBindEvents() {
+  try {
+    bindEvents();
+  } catch (err) {
+    console.error('bindEvents error (delegated clicks remain active):', err);
   }
+}
 
-  // Generic actions
-  document.querySelectorAll('[data-action]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      const action = el.getAttribute('data-action');
-      if (action === 'open-my-passport') e.preventDefault();
-      switch (action) {
+function handleDataAction(action, el, e) {
+  if (action === 'open-my-passport') e.preventDefault();
+  switch (action) {
         case 'toggle-theme':
           toggleTheme();
           break;
@@ -4710,19 +4699,20 @@ function bindEvents() {
         default:
           break;
       }
-    });
-  });
+}
 
-  // YouTube video card "Watch Here" / thumbnail buttons
-  document.querySelectorAll('[data-watch-video]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const videoId = el.getAttribute('data-watch-video');
-      const courseId = el.getAttribute('data-watch-course') || state.activeCourseId;
-      state.videoModal = { courseId, videoId };
-      render();
+function bindEvents() {
+  // Hero search form
+  const heroForm = document.getElementById('hero-search-form');
+  const heroInput = document.getElementById('hero-search-input');
+  if (heroForm && heroInput) {
+    heroForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      state.heroQuery = heroInput.value.trim();
+      state.catalogScope = 'all';
+      setView('catalog');
     });
-  });
+  }
 
   // Switch video inside embedded player modal (instant swap, no modal flicker)
   document.querySelectorAll('[data-switch-video]').forEach((el) => {
@@ -4775,33 +4765,6 @@ function bindEvents() {
     });
   }
 
-  // Course certificate buttons (single completed course)
-  document.querySelectorAll('[data-open-course-cert]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      e.preventDefault();
-      openCertificateModal({ courseId: el.getAttribute('data-open-course-cert') });
-    });
-  });
-
-  document.querySelectorAll('[data-cert-switch-course]').forEach((el) => {
-    el.addEventListener('click', () => {
-      const cid = el.getAttribute('data-cert-switch-course');
-      const found = getVerifiedCertForCourse(cid);
-      if (found) {
-        state.certModalTab = 'course';
-        openSignedCertificateModal(found);
-      }
-    });
-  });
-
-  document.querySelectorAll('[data-cert-switch-master]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.certModalTab = 'master';
-      render();
-    });
-  });
-
   // Profile Photo Upload & Client-Side Auto-Cropper
   const photoInput = document.getElementById('profile-photo-input');
   if (photoInput) {
@@ -4844,21 +4807,6 @@ function bindEvents() {
     });
   }
 
-  // Certificate Theme & Format Toggles (Alabaster Frost | Obsidian Titanium, 3:2 | 1:1)
-  document.querySelectorAll('[data-cert-theme]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.certTheme = el.getAttribute('data-cert-theme') || 'alabaster';
-      render();
-    });
-  });
-
-  document.querySelectorAll('[data-cert-format]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.certFormat = el.getAttribute('data-cert-format') || 'landscape';
-      render();
-    });
-  });
-
   // Verify page LinkedIn share caption copy
   const verifyShareLi = document.getElementById('verify-share-li-btn');
   if (verifyShareLi && state.verifyResult?.certificate) {
@@ -4873,16 +4821,6 @@ function bindEvents() {
       showToast('Recruiter-ready caption copied — paste into LinkedIn!');
     });
   }
-
-  // (Certificate Modal share button now handled via guarded data-action="cert-share-linkedin-post")
-
-  // Start Proctored Exam buttons
-  document.querySelectorAll('[data-start-exam]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      openCourseExamModal(el.getAttribute('data-start-exam'));
-    });
-  });
 
   // Target Role selector (live Readiness % + Firestore sync)
   const roleSelect = document.getElementById('target-role-select');
@@ -4900,26 +4838,6 @@ function bindEvents() {
       }
     });
   }
-
-  // Exam option pick & question jump & anti-copy block
-  document.querySelectorAll('[data-exam-pick]').forEach((el) => {
-    el.addEventListener('click', () => {
-      if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
-      const qid = el.getAttribute('data-exam-qid');
-      const idx = Number(el.getAttribute('data-exam-pick'));
-      state.examModal.answers[qid] = idx;
-      render();
-    });
-  });
-
-  document.querySelectorAll('[data-exam-jump]').forEach((el) => {
-    el.addEventListener('click', () => {
-      if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
-      state.examModal.currentIdx = Number(el.getAttribute('data-exam-jump'));
-      state.examModal.paletteOpen = false;
-      render();
-    });
-  });
 
   const examProjInput = document.getElementById('exam-project-url');
   if (examProjInput) {
@@ -4946,20 +4864,6 @@ function bindEvents() {
         navigator.clipboard.writeText(text).catch(() => {});
       }
       showToast('Opening LinkedIn — post copied to clipboard!');
-    });
-  });
-
-  // Entry screen navigation (landing / login / signup / forgot)
-  document.querySelectorAll('[data-entry-screen]').forEach((el) => {
-    el.addEventListener('click', () => {
-      const next = el.getAttribute('data-entry-screen');
-      state.entryScreen = next;
-      state.authError = '';
-      state.authSuccess = '';
-      state.authLoading = false;
-      state.showPassword = false;
-      state.showConfirmPassword = false;
-      render();
     });
   });
 
@@ -5387,48 +5291,6 @@ function bindEvents() {
     });
   });
 
-  // Catalog scope & filters
-  document.querySelectorAll('[data-scope]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.catalogScope = el.getAttribute('data-scope');
-      render();
-    });
-  });
-
-  document.querySelectorAll('[data-branch-filter]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.selectedBranchFilter = el.getAttribute('data-branch-filter');
-      render();
-    });
-  });
-
-  document.querySelectorAll('[data-jump-branch]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.catalogScope = 'all';
-      state.selectedBranchFilter = el.getAttribute('data-jump-branch');
-      state.selectedYearFilter = 'all';
-      window.scrollTo({ top: 0, behavior: 'smooth' });
-      render();
-    });
-  });
-
-  document.querySelectorAll('[data-year-filter]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.selectedYearFilter = el.getAttribute('data-year-filter');
-      render();
-    });
-  });
-
-  // Course picker 1-tap selection (auto-closes modal/bottom sheet)
-  document.querySelectorAll('[data-pick-huddle-course]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.activeCourseId = el.getAttribute('data-pick-huddle-course');
-      state.activePlatform = 'All';
-      state.coursePickerOpen = false;
-      render();
-    });
-  });
-
   // Bug Report form submit
   const bugForm = document.getElementById('bug-report-form');
   if (bugForm) {
@@ -5560,36 +5422,6 @@ function bindEvents() {
     });
   });
 
-  // Course enroll & open huddle
-  document.querySelectorAll('[data-toggle-enroll]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      toggleCourseEnrollment(el.getAttribute('data-toggle-enroll'));
-    });
-  });
-
-  document.querySelectorAll('[data-open-huddle]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.searchModalOpen = false;
-      setView('huddle', { courseId: el.getAttribute('data-open-huddle'), platform: 'All' });
-    });
-  });
-
-  document.querySelectorAll('[data-select-huddle-course]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.activeCourseId = el.getAttribute('data-select-huddle-course');
-      state.activePlatform = 'All';
-      render();
-    });
-  });
-
-  document.querySelectorAll('[data-platform]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.activePlatform = el.getAttribute('data-platform');
-      render();
-    });
-  });
-
   document.querySelectorAll('[data-complete-resource]').forEach((el) => {
     el.addEventListener('change', () => {
       toggleResourceCompleted(el.getAttribute('data-complete-resource'));
@@ -5660,56 +5492,230 @@ function bindEvents() {
   }
 }
 
-function bindSearchRowLinks(container) {
-  if (!container) return;
-  container.querySelectorAll('[data-open-huddle]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.searchModalOpen = false;
-      setView('huddle', { courseId: el.getAttribute('data-open-huddle'), platform: 'All' });
-    });
-  });
-  container.querySelectorAll('[data-jump-resource-course]').forEach((el) => {
-    el.addEventListener('click', () => {
-      state.searchModalOpen = false;
-      setView('huddle', {
-        courseId: el.getAttribute('data-jump-resource-course'),
-        platform: el.getAttribute('data-jump-platform') || 'All',
-      });
-    });
-  });
+function bindSearchRowLinks() {
+  // Handled globally by top-level delegated click listener on document
 }
 
-// Bulletproof delegated click handlers (never detached by in-place DOM updates)
+// Single bulletproof top-level delegated click handler (try/catch safe, never detached)
 document.addEventListener('click', (e) => {
-  const pricingCatBtn = e.target.closest('[data-pricing-catalog]');
-  if (pricingCatBtn) {
-    e.preventDefault();
-    const val = pricingCatBtn.getAttribute('data-pricing-catalog');
-    if (val && state.catalogPricing !== val) {
-      state.catalogPricing = val;
-      render();
-    }
-    return;
-  }
+  try {
+    const target = e.target;
+    if (!target || typeof target.closest !== 'function') return;
 
-  const pricingHuddleBtn = e.target.closest('[data-pricing-huddle]');
-  if (pricingHuddleBtn) {
-    e.preventDefault();
-    const val = pricingHuddleBtn.getAttribute('data-pricing-huddle');
-    if (val && state.huddlePricing !== val) {
-      state.huddlePricing = val;
-      render();
+    const actionBtn = target.closest('[data-action]');
+    if (actionBtn) {
+      const action = actionBtn.getAttribute('data-action');
+      handleDataAction(action, actionBtn, e);
+      return;
     }
-    return;
-  }
 
-  // Close user dropdown on outside click WITHOUT clobbering mid-flight button clicks
-  if (state.userMenuOpen && !e.target.closest('.user-menu-wrap')) {
-    state.userMenuOpen = false;
-    const dd = document.querySelector('.user-dropdown');
-    if (dd) dd.remove();
-    const trigger = document.querySelector('.user-pill-trigger[aria-expanded]');
-    if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    const navBtn = target.closest('[data-nav]');
+    if (navBtn) {
+      e.preventDefault();
+      setView(navBtn.getAttribute('data-nav'));
+      return;
+    }
+
+    const entryBtn = target.closest('[data-entry-screen]');
+    if (entryBtn) {
+      e.preventDefault();
+      state.entryScreen = entryBtn.getAttribute('data-entry-screen');
+      state.authError = '';
+      state.authSuccess = '';
+      state.authLoading = false;
+      state.showPassword = false;
+      state.showConfirmPassword = false;
+      render();
+      return;
+    }
+
+    const startExamBtn = target.closest('[data-start-exam]');
+    if (startExamBtn) {
+      e.stopPropagation();
+      openCourseExamModal(startExamBtn.getAttribute('data-start-exam'));
+      return;
+    }
+
+    const courseCertBtn = target.closest('[data-open-course-cert]');
+    if (courseCertBtn) {
+      e.stopPropagation();
+      e.preventDefault();
+      openCertificateModal({ courseId: courseCertBtn.getAttribute('data-open-course-cert') });
+      return;
+    }
+
+    const enrollBtn = target.closest('[data-toggle-enroll]');
+    if (enrollBtn) {
+      e.stopPropagation();
+      toggleCourseEnrollment(enrollBtn.getAttribute('data-toggle-enroll'));
+      return;
+    }
+
+    const openHuddleBtn = target.closest('[data-open-huddle]');
+    if (openHuddleBtn) {
+      state.searchModalOpen = false;
+      setView('huddle', { courseId: openHuddleBtn.getAttribute('data-open-huddle'), platform: 'All' });
+      return;
+    }
+
+    const jumpResBtn = target.closest('[data-jump-resource-course]');
+    if (jumpResBtn) {
+      state.searchModalOpen = false;
+      setView('huddle', {
+        courseId: jumpResBtn.getAttribute('data-jump-resource-course'),
+        platform: jumpResBtn.getAttribute('data-jump-platform') || 'All',
+      });
+      return;
+    }
+
+    const selectHuddleBtn = target.closest('[data-select-huddle-course]');
+    if (selectHuddleBtn) {
+      state.activeCourseId = selectHuddleBtn.getAttribute('data-select-huddle-course');
+      state.activePlatform = 'All';
+      render();
+      return;
+    }
+
+    const pickHuddleBtn = target.closest('[data-pick-huddle-course]');
+    if (pickHuddleBtn) {
+      state.activeCourseId = pickHuddleBtn.getAttribute('data-pick-huddle-course');
+      state.activePlatform = 'All';
+      state.coursePickerOpen = false;
+      render();
+      return;
+    }
+
+    const platformBtn = target.closest('[data-platform]');
+    if (platformBtn) {
+      state.activePlatform = platformBtn.getAttribute('data-platform');
+      render();
+      return;
+    }
+
+    const scopeBtn = target.closest('[data-scope]');
+    if (scopeBtn) {
+      state.catalogScope = scopeBtn.getAttribute('data-scope');
+      render();
+      return;
+    }
+
+    const pricingCatBtn = target.closest('[data-pricing-catalog]');
+    if (pricingCatBtn) {
+      e.preventDefault();
+      const val = pricingCatBtn.getAttribute('data-pricing-catalog');
+      if (val && state.catalogPricing !== val) {
+        state.catalogPricing = val;
+        render();
+      }
+      return;
+    }
+
+    const pricingHuddleBtn = target.closest('[data-pricing-huddle]');
+    if (pricingHuddleBtn) {
+      e.preventDefault();
+      const val = pricingHuddleBtn.getAttribute('data-pricing-huddle');
+      if (val && state.huddlePricing !== val) {
+        state.huddlePricing = val;
+        render();
+      }
+      return;
+    }
+
+    const branchFilterBtn = target.closest('[data-branch-filter]');
+    if (branchFilterBtn) {
+      state.selectedBranchFilter = branchFilterBtn.getAttribute('data-branch-filter');
+      render();
+      return;
+    }
+
+    const jumpBranchBtn = target.closest('[data-jump-branch]');
+    if (jumpBranchBtn) {
+      state.catalogScope = 'all';
+      state.selectedBranchFilter = jumpBranchBtn.getAttribute('data-jump-branch');
+      state.selectedYearFilter = 'all';
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      render();
+      return;
+    }
+
+    const yearFilterBtn = target.closest('[data-year-filter]');
+    if (yearFilterBtn) {
+      state.selectedYearFilter = yearFilterBtn.getAttribute('data-year-filter');
+      render();
+      return;
+    }
+
+    const watchVidBtn = target.closest('[data-watch-video]');
+    if (watchVidBtn) {
+      e.stopPropagation();
+      const videoId = watchVidBtn.getAttribute('data-watch-video');
+      const courseId = watchVidBtn.getAttribute('data-watch-course') || state.activeCourseId;
+      state.videoModal = { courseId, videoId };
+      render();
+      return;
+    }
+
+    const certSwitchCourseBtn = target.closest('[data-cert-switch-course]');
+    if (certSwitchCourseBtn) {
+      const cid = certSwitchCourseBtn.getAttribute('data-cert-switch-course');
+      const found = getVerifiedCertForCourse(cid);
+      if (found) {
+        state.certModalTab = 'course';
+        openSignedCertificateModal(found);
+      }
+      return;
+    }
+
+    const certSwitchMasterBtn = target.closest('[data-cert-switch-master]');
+    if (certSwitchMasterBtn) {
+      state.certModalTab = 'master';
+      render();
+      return;
+    }
+
+    const certThemeBtn = target.closest('[data-cert-theme]');
+    if (certThemeBtn) {
+      state.certTheme = certThemeBtn.getAttribute('data-cert-theme') || 'alabaster';
+      render();
+      return;
+    }
+
+    const certFormatBtn = target.closest('[data-cert-format]');
+    if (certFormatBtn) {
+      state.certFormat = certFormatBtn.getAttribute('data-cert-format') || 'landscape';
+      render();
+      return;
+    }
+
+    const examPickBtn = target.closest('[data-exam-pick]');
+    if (examPickBtn) {
+      if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
+      const qid = examPickBtn.getAttribute('data-exam-qid');
+      const idx = Number(examPickBtn.getAttribute('data-exam-pick'));
+      state.examModal.answers[qid] = idx;
+      render();
+      return;
+    }
+
+    const examJumpBtn = target.closest('[data-exam-jump]');
+    if (examJumpBtn) {
+      if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
+      state.examModal.currentIdx = Number(examJumpBtn.getAttribute('data-exam-jump'));
+      state.examModal.paletteOpen = false;
+      render();
+      return;
+    }
+
+    // Close user dropdown on outside click WITHOUT clobbering mid-flight button clicks
+    if (state.userMenuOpen && !target.closest('.user-menu-wrap')) {
+      state.userMenuOpen = false;
+      const dd = document.querySelector('.user-dropdown');
+      if (dd) dd.remove();
+      const trigger = document.querySelector('.user-pill-trigger[aria-expanded]');
+      if (trigger) trigger.setAttribute('aria-expanded', 'false');
+    }
+  } catch (err) {
+    console.error('Delegated click error:', err);
   }
 });
 
