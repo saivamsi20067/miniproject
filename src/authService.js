@@ -265,7 +265,11 @@ export async function sendEmailOtp({ email, name }) {
 
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || 'Failed to send verification code. Please try again.');
+    const err = new Error(data.error || 'Failed to send verification code. Please try again.');
+    err.status = res.status;
+    err.code = data.code || (res.status === 409 ? 'ACCOUNT_EXISTS' : '');
+    err.providers = Array.isArray(data.providers) ? data.providers : [];
+    throw err;
   }
   return data; // { success, token, expiresAt, message }
 }
@@ -318,9 +322,9 @@ export async function fetchUserProfile(uid, fallbackUser = null) {
   const ref = doc(db, 'users', uid);
   const snap = await getDoc(ref);
   if (snap.exists()) {
-    return normalizeUserProfile(uid, snap.data(), fallbackUser);
+    return { ...normalizeUserProfile(uid, snap.data(), fallbackUser), profileExists: true };
   }
-  return normalizeUserProfile(uid, {}, fallbackUser);
+  return { ...normalizeUserProfile(uid, {}, fallbackUser), profileExists: false };
 }
 
 export function subscribeUserProfile(uid, callback) {
@@ -350,28 +354,81 @@ export async function signInWithGoogle() {
     const ref = doc(db, 'users', uid);
     const snap = await getDoc(ref);
 
+    // Existing account: NEVER overwrite users/{uid} or trigger new-user onboarding
     if (snap.exists()) {
-      return normalizeUserProfile(uid, snap.data(), fbUser);
+      return {
+        ...normalizeUserProfile(uid, snap.data(), fbUser),
+        profileExists: true,
+        isExistingAccount: true,
+        isNewUser: false,
+      };
     }
 
-    const docPayload = {
-      uid,
-      name: fbUser.displayName || (fbUser.email || 'Learner').split('@')[0],
-      email: (fbUser.email || '').toLowerCase(),
-      designation: 'student',
-      branch: 'cse',
-      year: 'year1',
-      selectedCourses: [],
-      completedResources: {},
-      onboardingComplete: true,
-      createdAt: serverTimestamp(),
-      updatedAt: serverTimestamp(),
+    // Brand-new Google user: return pending profile in-memory; write ONLY after Complete Your Profile + Terms
+    return {
+      ...normalizeUserProfile(
+        uid,
+        {
+          name: fbUser.displayName || (fbUser.email || 'Learner').split('@')[0],
+          email: (fbUser.email || '').toLowerCase(),
+          photoDataUrl: '',
+          dob: '',
+          designation: 'student',
+          branch: 'cse',
+          year: 'year1',
+          selectedCourses: [],
+          completedResources: {},
+          onboardingComplete: false,
+        },
+        fbUser
+      ),
+      profileExists: false,
+      isExistingAccount: false,
+      isNewUser: true,
     };
-    await setDoc(ref, docPayload);
-    return normalizeUserProfile(uid, docPayload, fbUser);
   } catch (err) {
     throw new Error(mapFirebaseAuthError(err));
   }
+}
+
+export async function createNewUserProfileDoc({
+  uid,
+  name,
+  email,
+  dob = '',
+  designation = 'student',
+  branch = 'cse',
+  year = 'year1',
+  termsAccepted = true,
+  termsVersion = '2026-12',
+  termsAcceptedAt = new Date().toISOString(),
+}) {
+  assertFirebaseReady();
+  const ref = doc(db, 'users', uid);
+  const existing = await getDoc(ref);
+  if (existing.exists()) {
+    // Safety guard: never overwrite an already-created profile
+    return { ...normalizeUserProfile(uid, existing.data()), profileExists: true, isExistingAccount: true };
+  }
+  const docPayload = {
+    uid,
+    name: String(name || 'Learner').trim(),
+    email: String(email || '').trim().toLowerCase(),
+    dob: String(dob || '').trim(),
+    designation: designation || 'student',
+    branch: branch || 'cse',
+    year: year || 'year1',
+    selectedCourses: [],
+    completedResources: {},
+    termsAccepted: Boolean(termsAccepted),
+    termsVersion: String(termsVersion || '2026-12'),
+    termsAcceptedAt: String(termsAcceptedAt || new Date().toISOString()),
+    onboardingComplete: true,
+    createdAt: serverTimestamp(),
+    updatedAt: serverTimestamp(),
+  };
+  await setDoc(ref, docPayload);
+  return { ...normalizeUserProfile(uid, docPayload), profileExists: true, isExistingAccount: false };
 }
 
 export async function signInAccount({ email, password }) {
@@ -436,9 +493,13 @@ export async function completeSignUpWithFirebase({
     };
 
     await setDoc(doc(db, 'users', uid), docPayload);
-    return normalizeUserProfile(uid, docPayload, cred.user);
+    return { ...normalizeUserProfile(uid, docPayload, cred.user), profileExists: true };
   } catch (err) {
-    throw new Error(mapFirebaseAuthError(err));
+    const mapped = new Error(mapFirebaseAuthError(err));
+    if (err?.code === 'auth/email-already-in-use') {
+      mapped.code = 'ACCOUNT_EXISTS';
+    }
+    throw mapped;
   }
 }
 

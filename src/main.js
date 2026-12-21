@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261221-8';
+} from './courseCatalog.js?v=20261222-1';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -56,6 +56,7 @@ import {
   verifyEmailOtp,
   signInAccount,
   signInWithGoogle,
+  createNewUserProfileDoc,
   claimActiveSession,
   getLocalSessionId,
   clearLocalSessionId,
@@ -85,12 +86,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261221-8';
+} from './authService.js?v=20261222-1';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261221-8';
+} from './certificate.js?v=20261222-1';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -104,26 +105,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261221-8';
+} from './certificateMaker.js?v=20261222-1';
 import {
   renderExamModal as renderExamModalView,
   renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261221-8';
+} from './examModal.js?v=20261222-1';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261221-8';
+} from './demoAccounts.js?v=20261222-1';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261221-8';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-8';
+} from './feedbackUI.js?v=20261222-1';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261222-1';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -131,17 +132,17 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261221-8';
+} from './profilePhoto.js?v=20261222-1';
 import {
   verifyProjectRepoApi,
   renderRepoVerifyCard,
-} from './repoVerifier.js?v=20261221-8';
-import { openPhotoCropperModal } from './photoCropper.js?v=20261221-8';
+} from './repoVerifier.js?v=20261222-1';
+import { openPhotoCropperModal } from './photoCropper.js?v=20261222-1';
 import {
   TERMS_VERSION,
   renderTermsCheckbox,
   renderTermsModal,
-} from './termsModal.js?v=20261221-8';
+} from './termsModal.js?v=20261222-1';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -237,8 +238,10 @@ const state = {
   cpYear: 'year1',
   cpBusy: false,
   cpError: '',
+  cpIsNewGoogleUser: false,
   cpTermsAccepted: false,
   signupTermsAccepted: false,
+  authAccountExists: null, // { email, message, providers }
   termsModalOpen: false,
   repoVerifyBusy: {},
   repoVerifyError: {},
@@ -329,7 +332,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-8" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261222-1" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -899,7 +902,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-8" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261222-1" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -2782,7 +2785,18 @@ function renderSignUpCard() {
         <h2 class="entry-form-title">Create Account</h2>
       </div>
 
-      ${state.authError ? `<div class="alert-banner alert-error" role="alert">${escapeHtml(state.authError)}</div>` : ''}
+      ${
+        state.authAccountExists
+          ? `
+            <div class="alert-banner alert-error account-exists-banner" role="alert">
+              <div class="account-exists-text">${escapeHtml(state.authAccountExists.message || 'An account with this email already exists.')}</div>
+              <button type="button" class="btn btn-primary btn-sm account-exists-btn" data-action="goto-signin-prefill">Go to Sign In</button>
+            </div>
+          `
+          : state.authError
+          ? `<div class="alert-banner alert-error" role="alert">${escapeHtml(state.authError)}</div>`
+          : ''
+      }
 
       <form id="signup-form" novalidate>
         <div class="entry-grid-2">
@@ -4724,37 +4738,63 @@ function handleDataAction(action, el, e) {
         case 'open-signup':
           openAuthModal('signup');
           break;
+        case 'goto-signin-prefill': {
+          const prefillEmail = state.authAccountExists?.email || state.authFormDraft.email || '';
+          state.authAccountExists = null;
+          state.authError = '';
+          state.authSuccess = '';
+          state.authFormDraft.email = prefillEmail;
+          state.authFormDraft.password = '';
+          state.authFormDraft.confirmPassword = '';
+          state.entryScreen = 'login';
+          render();
+          setTimeout(() => document.getElementById('login-password')?.focus(), 40);
+          break;
+        }
         case 'google-signin': {
           if (state.authLoading) break;
           state.authLoading = true;
           state.authError = '';
           state.authSuccess = '';
+          state.authAccountExists = null;
           el.disabled = true;
           const labelSpan = el.querySelector('span');
           if (labelSpan) labelSpan.textContent = 'Connecting to Google...';
           (async () => {
             try {
               const user = await signInWithGoogle();
-              if (!user.isDemo) {
-                await claimActiveSession(user.uid);
-              }
-              state.user = user;
               state.editingDesignation = false;
               state.authFormDraft.password = '';
               state.authFormDraft.confirmPassword = '';
-              startProfileSubscription(user.uid);
-              loadUserCredentialsAndCooldowns(user.uid);
-              state.catalogScope = 'recommended';
               state.view = 'home';
-              if (!user.isDemo && !user.dob) {
+
+              if (user.isExistingAccount && !user.isDemo) {
+                // Existing account (snap.exists() === true): preserve ALL existing data, update ONLY activeSessionId
+                state.user = user;
+                state.completeProfileOpen = false;
+                state.cpIsNewGoogleUser = false;
+                await claimActiveSession(user.uid);
+                startProfileSubscription(user.uid);
+                loadUserCredentialsAndCooldowns(user.uid);
+                if (isAdminEmail(user.email)) loadAdminInbox();
+                state.catalogScope = user.onboardingComplete ? 'recommended' : 'all';
+                showToast('Welcome back! Signed into your existing account.');
+              } else if (user.isNewUser && !user.isDemo) {
+                // Brand-new Google user (!snap.exists()): require Complete Your Profile + Terms before writing users/{uid}
+                state.user = user;
                 state.completeProfileOpen = true;
+                state.cpIsNewGoogleUser = true;
                 state.cpName = user.name || '';
                 state.cpDob = '';
                 state.cpBranch = user.branch || 'cse';
                 state.cpYear = user.year || 'year1';
+                state.cpTermsAccepted = false;
                 state.cpError = '';
+                state.catalogScope = 'recommended';
               } else {
+                state.user = user;
                 state.completeProfileOpen = false;
+                state.cpIsNewGoogleUser = false;
                 showToast(`Welcome, ${user.name}!`);
               }
             } catch (err) {
@@ -5149,7 +5189,12 @@ function bindEvents() {
   const signupConfirm = document.getElementById('signup-confirm');
 
   if (signupName) signupName.addEventListener('input', (e) => { state.authFormDraft.name = e.target.value; });
-  if (signupEmail) signupEmail.addEventListener('input', (e) => { state.authFormDraft.email = e.target.value; });
+  if (signupEmail) {
+    signupEmail.addEventListener('input', (e) => {
+      state.authFormDraft.email = e.target.value;
+      if (state.authAccountExists) state.authAccountExists = null;
+    });
+  }
   if (signupDob) signupDob.addEventListener('change', (e) => { state.authFormDraft.dob = e.target.value; });
   if (signupDesignation) {
     signupDesignation.addEventListener('change', (e) => {
@@ -5211,6 +5256,7 @@ function bindEvents() {
       state.authLoading = true;
       state.authError = '';
       state.authSuccess = '';
+      state.authAccountExists = null;
       const btn = document.getElementById('auth-submit-btn');
       if (btn) {
         btn.disabled = true;
@@ -5249,7 +5295,16 @@ function bindEvents() {
         showToast(`Verification code sent to ${email}. Don't see it? Please check your Spam or Junk folder.`);
         startOtpCooldown(60);
       } catch (err) {
-        state.authError = err?.message || 'Unable to send verification code. Please try again.';
+        if (err?.code === 'ACCOUNT_EXISTS' || err?.status === 409) {
+          state.authAccountExists = {
+            email: email.toLowerCase(),
+            providers: err.providers || [],
+            message: err.message || 'An account with this email already exists.',
+          };
+          state.authError = '';
+        } else {
+          state.authError = err?.message || 'Unable to send verification code. Please try again.';
+        }
       } finally {
         state.authLoading = false;
         render();
@@ -5321,7 +5376,20 @@ function bindEvents() {
         const yearInfo = getYearInfo(user.year);
         showToast(`Welcome, ${user.name}! Tailored for ${getBranchLabel(user.branch)} · ${yearInfo?.label || user.year}.`);
       } catch (err) {
-        state.authError = err?.message || 'Unable to verify code. Please try again.';
+        if (err?.code === 'ACCOUNT_EXISTS' || /email-already-in-use/i.test(String(err?.message || ''))) {
+          stopOtpCooldown();
+          state.otpToken = '';
+          state.otpInput = '';
+          state.entryScreen = 'signup';
+          state.authAccountExists = {
+            email: String(state.authFormDraft.email || '').trim().toLowerCase(),
+            providers: [],
+            message: 'An account with this email already exists.',
+          };
+          state.authError = '';
+        } else {
+          state.authError = err?.message || 'Unable to verify code. Please try again.';
+        }
       } finally {
         state.authLoading = false;
         render();
@@ -5456,16 +5524,36 @@ function bindEvents() {
           designation,
         };
         if (!state.user.isDemo) {
-          await saveUserProfilePatch(state.user.uid, {
-            name: cleanName,
-            dob: dobCheck.dob,
-            branch: cleanBranch,
-            year: cleanYear,
-            designation,
-            termsAccepted: true,
-            termsVersion: TERMS_VERSION,
-            termsAcceptedAt: new Date().toISOString(),
-          });
+          if (state.cpIsNewGoogleUser) {
+            const created = await createNewUserProfileDoc({
+              uid: state.user.uid,
+              name: cleanName,
+              email: state.user.email,
+              dob: dobCheck.dob,
+              branch: cleanBranch,
+              year: cleanYear,
+              designation,
+              termsAccepted: true,
+              termsVersion: TERMS_VERSION,
+              termsAcceptedAt: new Date().toISOString(),
+            });
+            state.user = created;
+            state.cpIsNewGoogleUser = false;
+            await claimActiveSession(created.uid);
+            startProfileSubscription(created.uid);
+            loadUserCredentialsAndCooldowns(created.uid);
+          } else {
+            await saveUserProfilePatch(state.user.uid, {
+              name: cleanName,
+              dob: dobCheck.dob,
+              branch: cleanBranch,
+              year: cleanYear,
+              designation,
+              termsAccepted: true,
+              termsVersion: TERMS_VERSION,
+              termsAcceptedAt: new Date().toISOString(),
+            });
+          }
           try {
             await updateAuthDisplayName(cleanName);
           } catch {}
@@ -5770,6 +5858,7 @@ document.addEventListener('click', (e) => {
       state.entryScreen = entryBtn.getAttribute('data-entry-screen');
       state.authError = '';
       state.authSuccess = '';
+      state.authAccountExists = null;
       state.authLoading = false;
       state.showPassword = false;
       state.showConfirmPassword = false;
@@ -6324,10 +6413,15 @@ subscribeAuthState((profile) => {
   }
   state.authReady = true;
   if (profile) {
+    // Do not clobber a pending new Google user currently completing the onboarding modal
+    if (state.completeProfileOpen && state.cpIsNewGoogleUser && state.user?.uid === profile.uid) {
+      return;
+    }
     try { localStorage.setItem('gg_was_logged_in', '1'); } catch {}
     state.user = profile;
-    if (!profile.isDemo && !profile.dob) {
+    if (!profile.isDemo && profile.profileExists === false) {
       state.completeProfileOpen = true;
+      state.cpIsNewGoogleUser = true;
       state.cpName = profile.name || '';
       state.cpDob = '';
       state.cpBranch = profile.branch || 'cse';
@@ -6335,11 +6429,12 @@ subscribeAuthState((profile) => {
       state.cpError = '';
     } else {
       state.completeProfileOpen = false;
-    }
-    startProfileSubscription(profile.uid);
-    loadUserCredentialsAndCooldowns(profile.uid);
-    if (isAdminEmail(profile.email)) {
-      loadAdminInbox();
+      state.cpIsNewGoogleUser = false;
+      startProfileSubscription(profile.uid);
+      loadUserCredentialsAndCooldowns(profile.uid);
+      if (isAdminEmail(profile.email)) {
+        loadAdminInbox();
+      }
     }
   } else {
     try { localStorage.removeItem('gg_was_logged_in'); } catch {}

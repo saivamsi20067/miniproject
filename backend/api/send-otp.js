@@ -1,5 +1,6 @@
 // api/send-otp.js — Vercel Serverless Function: Generate & email 6-digit OTP via Gmail SMTP (Nodemailer)
 const crypto = require('crypto');
+const { checkExistingAccountByEmail } = require('../lib/firebaseLookup.js');
 
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -142,6 +143,20 @@ module.exports = async function handler(req, res) {
 
     if (!EMAIL_REGEX.test(email)) {
       return res.status(400).json({ error: 'Please provide a valid email address.' });
+    }
+
+    // Server-side duplicate email guard BEFORE sending any OTP
+    try {
+      const existing = await checkExistingAccountByEmail(email);
+      if (existing && existing.exists) {
+        return res.status(409).json({
+          code: 'ACCOUNT_EXISTS',
+          providers: existing.providers || [],
+          error: existing.error || 'An account with this email already exists. Please sign in instead.',
+        });
+      }
+    } catch (lookupErr) {
+      console.error('send-otp duplicate check error:', lookupErr);
     }
 
     const gmailUser = process.env.GMAIL_USER;

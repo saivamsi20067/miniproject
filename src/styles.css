@@ -10000,3 +10000,34 @@ html:not([data-theme="dark"]) .exam-option-card.selected .exam-opt-letter {
 html:not([data-theme="dark"]) .exam-option-card.selected .exam-opt-text {
   color: #064e3b !important;
 }
+
+/* v20261222-1 — Duplicate Account Inline Banner with 1-Click Go to Sign In */
+.account-exists-banner {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.account-exists-text {
+  line-height: 1.45;
+  font-weight: 500;
+}
+
+.account-exists-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (min-width: 520px) {
+  .account-exists-banner {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .account-exists-btn {
+    width: auto;
+    flex-shrink: 0;
+  }
+}
