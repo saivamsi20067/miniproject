@@ -9256,3 +9256,309 @@ html[data-theme="dark"] .win11-calm-title {
     background-position: 0% 50% !important;
   }
 }
+
+/* ============================================================
+   v20261221-4 — Part 1 & Part 2 Targeted UI, Search, Color Wave,
+   Dark Mode Search, Mobile Cert Modal, Splash Font, Fullscreen
+   Proctored Exam Mode & Palette Close Polish
+   ============================================================ */
+
+/* Part 1 #1: Single Dead-Center 54×54px Red Circular Play Button */
+.video-play-overlay {
+  position: absolute !important;
+  top: 50% !important;
+  left: 50% !important;
+  right: auto !important;
+  bottom: auto !important;
+  inset: auto !important;
+  margin: 0 !important;
+  transform: translate(-50%, -50%) !important;
+  width: 54px !important;
+  height: 54px !important;
+  border-radius: 9999px !important;
+  background: #ef4444 !important;
+  border: none !important;
+  color: #ffffff !important;
+  box-shadow: 0 0 0 6px rgba(15, 23, 42, 0.35), 0 8px 20px rgba(0, 0, 0, 0.32) !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 0 !important;
+  pointer-events: none;
+  transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), background-color 200ms ease !important;
+}
+
+.video-play-overlay svg {
+  width: 20px !important;
+  height: 20px !important;
+  fill: #ffffff !important;
+  transform: translateX(2px) !important;
+  display: block;
+}
+
+.video-thumb-btn:hover .video-play-overlay {
+  transform: translate(-50%, -50%) scale(1.06) !important;
+  background: #dc2626 !important;
+}
+
+/* Part 1 #2: Dark Mode Search Modal Liquid-Glass Result Rows */
+html[data-theme="dark"] .palette-row,
+html[data-theme="dark"] .search-result-row {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .palette-row:hover,
+html[data-theme="dark"] .search-result-row:hover {
+  background: rgba(255, 255, 255, 0.10) !important;
+  border-color: rgba(147, 197, 253, 0.28) !important;
+}
+
+html[data-theme="dark"] .palette-row > div > div:first-child {
+  color: #f8fafc !important;
+}
+
+html[data-theme="dark"] .palette-row > div > div:last-child {
+  color: #94a3b8 !important;
+}
+
+html[data-theme="dark"] .palette-row .badge-indigo,
+html[data-theme="dark"] .palette-row .meta-cost-tag,
+html[data-theme="dark"] .palette-row .platform-pill {
+  background: rgba(96, 165, 250, 0.14) !important;
+  color: #93c5fd !important;
+  border: 1px solid rgba(96, 165, 250, 0.24) !important;
+}
+
+/* Part 1 #3: Desktop Hero Search Bar Circular Arrow Button (44×44px, 6px uniform gap) */
+.hero-search-wrap .search-submit-btn.hero-circle-arrow-btn {
+  width: 44px !important;
+  height: 44px !important;
+  min-width: 44px !important;
+  padding: 0 !important;
+  border-radius: 9999px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  margin: 0 !important;
+  flex-shrink: 0 !important;
+}
+
+/* Part 1 #4: Single-line mobile Welcome title + continuous flowing blue-cyan-indigo wave */
+@keyframes ggColorFlow {
+  0% { background-position: 0% 50%; }
+  50% { background-position: 100% 50%; }
+  100% { background-position: 0% 50%; }
+}
+
+.welcome-wordmark.win11-calm-title,
+.hero-brand-shimmer {
+  background-image: linear-gradient(90deg, #4f46e5 0%, #2563eb 25%, #0ea5e9 50%, #3b82f6 75%, #4f46e5 100%) !important;
+  background-size: 250% 100% !important;
+  background-clip: text !important;
+  -webkit-background-clip: text !important;
+  color: transparent !important;
+  -webkit-text-fill-color: transparent !important;
+  animation: ggColorFlow 6s ease-in-out infinite !important;
+}
+
+.win11-calm-once .welcome-wordmark.win11-calm-title {
+  animation: win11CalmReveal 1.8s cubic-bezier(0.16, 1, 0.3, 1) both, ggColorFlow 6s ease-in-out 1.8s infinite !important;
+}
+
+html[data-theme="dark"] .welcome-wordmark.win11-calm-title,
+html[data-theme="dark"] .hero-brand-shimmer {
+  background-image: linear-gradient(90deg, #818cf8 0%, #60a5fa 25%, #38bdf8 50%, #93c5fd 75%, #818cf8 100%) !important;
+  background-size: 250% 100% !important;
+}
+
+@media (max-width: 640px) {
+  .welcome-wordmark.win11-calm-title {
+    white-space: nowrap !important;
+    font-size: clamp(2.45rem, 11.5vw, 5.25rem) !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .welcome-wordmark.win11-calm-title,
+  .hero-brand-shimmer,
+  .win11-calm-once .welcome-wordmark.win11-calm-title {
+    animation: none !important;
+    background-position: 0% 50% !important;
+  }
+}
+
+/* Part 1 #5: Balanced Course Card Footer Buttons on Mobile (≤ 640px) */
+@media (max-width: 640px) {
+  .course-footer .course-select-pill,
+  .course-footer .course-cert-btn,
+  .course-footer .course-cta-btn {
+    flex: 1 1 0;
+    min-width: 0;
+    padding: 10px 12px;
+    font-size: 0.84rem;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    justify-content: center;
+  }
+}
+
+/* Part 1 #6: Mobile Certificate Modal Containment & Dark Mode Score Pill */
+.cert-modal-head .badge-free {
+  white-space: normal !important;
+  line-height: 1.35 !important;
+  box-sizing: border-box !important;
+  max-width: 100% !important;
+}
+
+html[data-theme="dark"] .cert-modal-head .badge-free {
+  background: rgba(16, 185, 129, 0.14) !important;
+  border: 1px solid rgba(16, 185, 129, 0.30) !important;
+  color: #6ee7b7 !important;
+  white-space: normal !important;
+  width: 100% !important;
+  box-sizing: border-box !important;
+  justify-content: flex-start !important;
+}
+
+@media (max-width: 640px) {
+  .modal-backdrop[data-backdrop="certificate"],
+  .modal-backdrop[data-backdrop="master-license"] {
+    padding: 0 !important;
+    align-items: stretch !important;
+  }
+
+  .cert-modal {
+    width: 100% !important;
+    max-width: 100vw !important;
+    overflow-x: hidden !important;
+    box-sizing: border-box !important;
+    border-radius: 0 !important;
+    min-height: 100dvh;
+    padding: 14px !important;
+  }
+
+  .cert-modal-head {
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    padding-top: 4px;
+    padding-bottom: 10px;
+    background: inherit;
+    max-width: 100%;
+    box-sizing: border-box;
+    gap: 10px;
+  }
+
+  .cert-modal-head > div:first-child {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .cert-modal-head .auth-close-btn {
+    flex-shrink: 0;
+  }
+}
+
+/* Part 1 #7: Refresh / Splash Loader Brand Typography */
+.app-splash-brand {
+  font-family: var(--font-display) !important;
+  font-weight: 800 !important;
+  letter-spacing: -0.03em !important;
+}
+
+/* Part 2 #1: True Full-Screen Proctored Exam Mode */
+.modal-backdrop[data-backdrop="exam"] {
+  position: fixed !important;
+  inset: 0 !important;
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  z-index: 9999 !important;
+  display: flex !important;
+  align-items: stretch !important;
+  justify-content: stretch !important;
+  overflow: hidden !important;
+  background: #f8fafc !important;
+}
+
+html[data-theme="dark"] .modal-backdrop[data-backdrop="exam"] {
+  background: #060913 !important;
+}
+
+.exam-studio-modal {
+  width: 100vw !important;
+  height: 100dvh !important;
+  max-width: none !important;
+  max-height: none !important;
+  border-radius: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  display: flex !important;
+  flex-direction: column !important;
+  overflow: hidden !important;
+  box-shadow: none !important;
+}
+
+.exam-studio-grid {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.exam-fs-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: rgba(255, 255, 255, 0.72);
+  color: #0f172a;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+html[data-theme="dark"] .exam-fs-btn {
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+html[data-theme="dark"] .exam-timer:not(.timer-warn):not(.timer-danger) {
+  color: #93c5fd !important;
+  background: rgba(30, 58, 138, 0.48) !important;
+  border-color: rgba(96, 165, 250, 0.36) !important;
+}
+
+/* Part 2 #2: Mobile Palette Close Button */
+.exam-palette-close-btn {
+  display: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  background: transparent;
+  color: var(--ink);
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  padding: 0;
+}
+
+html[data-theme="dark"] .exam-palette-close-btn {
+  border-color: rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+@media (max-width: 900px) {
+  .exam-palette-close-btn {
+    display: inline-flex;
+  }
+}

@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261221-3';
+} from './courseCatalog.js?v=20261221-4';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -56,6 +56,10 @@ import {
   verifyEmailOtp,
   signInAccount,
   signInWithGoogle,
+  claimActiveSession,
+  getLocalSessionId,
+  clearLocalSessionId,
+  isClaimingSession,
   completeSignUpWithFirebase,
   requestPasswordReset,
   saveUserProfilePatch,
@@ -81,12 +85,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261221-3';
+} from './authService.js?v=20261221-4';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261221-3';
+} from './certificate.js?v=20261221-4';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -100,26 +104,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261221-3';
+} from './certificateMaker.js?v=20261221-4';
 import {
   renderExamModal as renderExamModalView,
   renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261221-3';
+} from './examModal.js?v=20261221-4';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261221-3';
+} from './demoAccounts.js?v=20261221-4';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261221-3';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-3';
+} from './feedbackUI.js?v=20261221-4';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261221-4';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -127,17 +131,17 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261221-3';
+} from './profilePhoto.js?v=20261221-4';
 import {
   verifyProjectRepoApi,
   renderRepoVerifyCard,
-} from './repoVerifier.js?v=20261221-3';
-import { openPhotoCropperModal } from './photoCropper.js?v=20261221-3';
+} from './repoVerifier.js?v=20261221-4';
+import { openPhotoCropperModal } from './photoCropper.js?v=20261221-4';
 import {
   TERMS_VERSION,
   renderTermsCheckbox,
   renderTermsModal,
-} from './termsModal.js?v=20261221-3';
+} from './termsModal.js?v=20261221-4';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -325,7 +329,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-3" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261221-4" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -358,6 +362,7 @@ const icons = {
   fileText: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>`,
   compass: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>`,
   code: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>`,
+  maximize: `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>`,
 };
 
 function showToast(msg) {
@@ -894,7 +899,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-3" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261221-4" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1094,6 +1099,36 @@ function detachExamAntiCheatListeners() {
   }
 }
 
+function requestExamFullscreen() {
+  try {
+    const el = document.documentElement;
+    if (document.fullscreenElement || document.webkitFullscreenElement) return;
+    if (typeof el.requestFullscreen === 'function') {
+      el.requestFullscreen().catch(() => {});
+    } else if (typeof el.webkitRequestFullscreen === 'function') {
+      el.webkitRequestFullscreen();
+    }
+  } catch {}
+}
+
+function exitExamFullscreen() {
+  try {
+    if (document.fullscreenElement && typeof document.exitFullscreen === 'function') {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitFullscreenElement && typeof document.webkitExitFullscreen === 'function') {
+      document.webkitExitFullscreen();
+    }
+  } catch {}
+}
+
+function toggleExamFullscreen() {
+  if (document.fullscreenElement || document.webkitFullscreenElement) {
+    exitExamFullscreen();
+  } else {
+    requestExamFullscreen();
+  }
+}
+
 async function openCourseExamModal(courseId) {
   if (!state.user) {
     openAuthModal('login');
@@ -1106,6 +1141,7 @@ async function openCourseExamModal(courseId) {
     showToast('Complete 100% of Personal Study Progress for this course first.');
     return;
   }
+  requestExamFullscreen();
   const cdUnlock = getCourseCooldownUnlockAt(courseId);
   if (cdUnlock > Date.now()) {
     showToast(`Retry locked. Available in ${formatCooldownHHMMSS(cdUnlock - Date.now())}.`);
@@ -1321,6 +1357,7 @@ function closeExamModal() {
     if (!confirmed) return;
   }
   detachExamAntiCheatListeners();
+  exitExamFullscreen();
   closeModalSmooth('[data-backdrop="exam"]', () => {
     state.examModal = null;
     render();
@@ -1332,7 +1369,7 @@ function renderCourseActionButton(course, fullWidth = false) {
   const cert = getVerifiedCertForCourse(course.id);
   const widthStyle = fullWidth ? 'width:100%;' : '';
   if (cert) {
-    return `<button type="button" class="btn btn-cert btn-sm" style="${widthStyle}" data-open-course-cert="${escapeHtml(course.id)}">${icons.award} View Official Certificate</button>`;
+    return `<button type="button" class="btn btn-cert btn-sm course-cert-btn" style="${widthStyle}" data-open-course-cert="${escapeHtml(course.id)}">${icons.award} View Certificate</button>`;
   }
   if (prog.total > 0 && prog.pct === 100) {
     const cd = getCourseCooldownUnlockAt(course.id);
@@ -1889,8 +1926,8 @@ function renderHomeView() {
                 autocomplete="off"
               />
               <span class="kbd" style="margin-right:4px;">⌘K</span>
-              <button type="submit" class="btn btn-primary search-submit-btn" aria-label="Search">
-                <span class="search-submit-label">Explore</span> ${icons.arrowRight}
+              <button type="submit" class="btn btn-primary search-submit-btn hero-circle-arrow-btn" aria-label="Search">
+                ${icons.arrowRight}
               </button>
             </div>
           </form>
@@ -2628,8 +2665,6 @@ function renderLoginCard() {
           </div>
         </div>
 
-        ${renderTermsCheckbox({ id: 'signup-terms-check', checked: state.signupTermsAccepted })}
-
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
           ${escapeHtml(submitLabel)}
         </button>
@@ -2681,8 +2716,6 @@ function renderOtpCard() {
             <span>Didn't receive the code? Check your <strong>Spam or Junk</strong> folder (and mark it as &ldquo;Not Spam&rdquo; for instant delivery next time).</span>
           </div>
         </div>
-
-        ${renderTermsCheckbox({ id: 'signup-terms-check', checked: state.signupTermsAccepted })}
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
           ${escapeHtml(submitLabel)}
@@ -2884,8 +2917,6 @@ function renderForgotCard() {
             <span>Didn't receive the code? Check your <strong>Spam or Junk</strong> folder (and mark it as &ldquo;Not Spam&rdquo; for instant delivery next time).</span>
           </div>
         </div>
-
-        ${renderTermsCheckbox({ id: 'signup-terms-check', checked: state.signupTermsAccepted })}
 
         <button type="submit" id="auth-submit-btn" class="btn btn-primary btn-lg entry-submit-btn" ${state.authLoading ? 'disabled' : ''}>
           ${escapeHtml(submitLabel)}
@@ -4598,8 +4629,12 @@ function handleDataAction(action, el, e) {
         case 'close-exam':
           closeExamModal();
           break;
+        case 'exam-toggle-fullscreen':
+          toggleExamFullscreen();
+          break;
         case 'close-exam-result':
           detachExamAntiCheatListeners();
+          exitExamFullscreen();
           state.examModal = null;
           render();
           break;
@@ -4661,6 +4696,9 @@ function handleDataAction(action, el, e) {
           (async () => {
             try {
               const user = await signInWithGoogle();
+              if (!user.isDemo) {
+                await claimActiveSession(user.uid);
+              }
               state.user = user;
               state.editingDesignation = false;
               state.authFormDraft.password = '';
@@ -4839,15 +4877,25 @@ function handleDataAction(action, el, e) {
 }
 
 function bindEvents() {
-  // Hero search form
+  // Hero search form: opens Search Modal pre-populated with query (or focused empty)
   const heroForm = document.getElementById('hero-search-form');
   const heroInput = document.getElementById('hero-search-input');
   if (heroForm && heroInput) {
     heroForm.addEventListener('submit', (e) => {
       e.preventDefault();
-      state.heroQuery = heroInput.value.trim();
-      state.catalogScope = 'all';
-      setView('catalog');
+      const q = heroInput.value.trim();
+      state.heroQuery = q;
+      state.searchQuery = q;
+      state.searchModalOpen = true;
+      render();
+      setTimeout(() => {
+        const cmdInput = document.getElementById('cmd-search-input');
+        if (cmdInput) {
+          cmdInput.focus();
+          const len = cmdInput.value.length;
+          try { cmdInput.setSelectionRange(len, len); } catch {}
+        }
+      }, 30);
     });
   }
 
@@ -5030,6 +5078,9 @@ function bindEvents() {
         const user = await signInAccount({ email, password });
         try { localStorage.setItem('gg_was_logged_in', '1'); } catch {}
         clearDemoSession();
+        if (!user.isDemo) {
+          await claimActiveSession(user.uid);
+        }
         state.user = user;
         state.authFormDraft.password = '';
         state.editingDesignation = false;
@@ -5214,6 +5265,9 @@ function bindEvents() {
           termsAcceptedAt: new Date().toISOString(),
         });
 
+        if (!user.isDemo) {
+          await claimActiveSession(user.uid);
+        }
         state.user = user;
         state.editingDesignation = false;
         state.authFormDraft.password = '';
@@ -5867,7 +5921,7 @@ document.addEventListener('click', (e) => {
     if (examJumpBtn) {
       if (!state.examModal || state.examModal.submitting || state.examModal.result) return;
       state.examModal.currentIdx = Number(examJumpBtn.getAttribute('data-exam-jump'));
-      state.examModal.paletteOpen = false;
+      // Keep mobile palette open by explicit user preference until user taps Hide Questions / Close
       updateExamContentInPlace();
       return;
     }
@@ -6035,6 +6089,31 @@ function startProfileSubscription(uid) {
   stopProfileSubscription();
   if (!uid) return;
   unsubscribeProfile = subscribeUserProfile(uid, (updatedProfile) => {
+    // Enforce One Active Session Per User (EXEMPT stateless Demo accounts)
+    if (state.user && !state.user.isDemo && !isClaimingSession()) {
+      const remoteSessionId = String(updatedProfile?.activeSessionId || '');
+      const localSessionId = getLocalSessionId();
+      if (remoteSessionId && localSessionId && remoteSessionId !== localSessionId) {
+        stopProfileSubscription();
+        clearLocalSessionId();
+        try { localStorage.removeItem('gg_was_logged_in'); } catch {}
+        detachExamAntiCheatListeners();
+        exitExamFullscreen();
+        signOutAccount().catch(() => {});
+        state.user = null;
+        state.userCertificates = {};
+        state.examCooldowns = {};
+        state.examModal = null;
+        state.entryScreen = 'login';
+        state.authError = 'You were signed out because your account was logged in on another device.';
+        showToast('You were signed out because your account was logged in on another device.');
+        render();
+        return;
+      }
+      if (remoteSessionId && !localSessionId) {
+        try { localStorage.setItem('gg_session_id', remoteSessionId); } catch {}
+      }
+    }
     state.user = updatedProfile;
     render();
   });

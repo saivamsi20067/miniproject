@@ -16,8 +16,8 @@ export const LINKEDIN_ORG_ID = ''; // Set your LinkedIn Company Page numeric ID 
 export const FRONTEND_ORIGIN = 'https://grad-guide-org.web.app';
 export const VERCEL_API_ORIGIN = 'https://miniproject-chi-eight.vercel.app';
 
-const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261221-3';
-const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261221-3';
+const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261221-4';
+const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261221-4';
 
 const THEMES = {
   alabaster: {
@@ -412,7 +412,7 @@ function drawSpacedText(ctx, text, x, y, letterSpacing) {
 
 function drawStatusPill(ctx, rightX, centerY, label, t) {
   ctx.save();
-  ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   const textW = ctx.measureText(label).width;
   const pillW = textW + 70;
   const pillH = 50;
@@ -453,18 +453,18 @@ function drawSourcePillsBand(ctx, x, y, width, sources, t) {
 
   ctx.textAlign = 'left';
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 16px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 16px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'VERIFIED LEARNING SOURCES', x, y + 32, 2.2);
 
   if (!labels.length) {
     ctx.fillStyle = t.inkSub;
-    ctx.font = '500 20px "Outfit", -apple-system, sans-serif';
+    ctx.font = '500 20px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
     ctx.fillText('Grad Guide Curated Multi-Platform Curriculum', x, y + 72);
     ctx.restore();
     return y + 96;
   }
 
-  ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   const pillH = 38;
   const gapX = 12;
   const gapY = 10;
@@ -612,11 +612,11 @@ export async function renderCertificateLandscape(
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
-  ctx.font = '700 34px "Outfit", -apple-system, sans-serif';
+  ctx.font = '700 34px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'GRAD GUIDE', padX + 88, 140, 5.4);
 
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 15px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'VERIFIED ENGINEERING CREDENTIAL', padX + 88, 168, 2.5);
 
   drawStatusPill(ctx, W - padX, 142, 'CRYPTOGRAPHICALLY SIGNED', t);
@@ -631,7 +631,7 @@ export async function renderCertificateLandscape(
 
   // Editorial Left-Aligned Centerpiece (shifts cleanly right when circular 168×168 portrait is shown)
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 19px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 19px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'CERTIFICATE OF VERIFIED MASTERY  ·  PROCTORED ASSESSMENT', padX, 304, 2.8);
 
   const hasPortrait = Boolean(portraitImg);
@@ -646,17 +646,17 @@ export async function renderCertificateLandscape(
   // Student Full Name (96px bold Outfit, smoothly scaled down to 64px if long)
   const studentName = String(payload.studentName || payload.name || 'Grad Guide Learner').trim();
   let nameSize = 96;
-  ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
+  ctx.font = `800 ${nameSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   while (ctx.measureText(studentName).width > textMaxW && nameSize > 64) {
     nameSize -= 4;
-    ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
+    ctx.font = `800 ${nameSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   }
   ctx.fillStyle = t.ink;
   ctx.fillText(studentName, textX, 434);
 
   // Bridge line
   ctx.fillStyle = t.inkSub;
-  ctx.font = '400 28px "Outfit", -apple-system, sans-serif';
+  ctx.font = '400 28px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(
     'has demonstrated verified proficiency and passed the 45-minute proctored examination in',
     textX,
@@ -666,7 +666,7 @@ export async function renderCertificateLandscape(
   // Course Title (52px semibold Outfit)
   const courseTitle = String(payload.courseTitle || payload.title || 'Engineering Credential').trim();
   ctx.fillStyle = t.ink;
-  ctx.font = '600 52px "Outfit", -apple-system, sans-serif';
+  ctx.font = '600 52px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   const titleLines = wrapText(ctx, courseTitle, textMaxW - 20).slice(0, 2);
   let y = 582;
   titleLines.forEach((line) => {
@@ -677,7 +677,7 @@ export async function renderCertificateLandscape(
   // Clean metadata line (<Branch> · <Year>)
   const metaLine = [payload.branch, payload.year].filter(Boolean).join('  ·  ');
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '500 24px "Outfit", -apple-system, sans-serif';
+  ctx.font = '500 24px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(metaLine || 'Grad Guide Verified Learner', textX, y + 6);
   y += 42;
 
@@ -685,7 +685,7 @@ export async function renderCertificateLandscape(
   if ((payload.projectVerified || Boolean(payload.projectUrl)) && payload.projectUrl) {
     const shortRepo = String(payload.projectUrl).replace(/^https?:\/\//i, '');
     const projLabel = `✓  VERIFIED PROJECT REPO  ·  ${shortRepo}`;
-    ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+    ctx.font = '600 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
     const pw = Math.min(textMaxW, ctx.measureText(projLabel).width + 44);
     ctx.fillStyle = t.pillBg;
     ctx.strokeStyle = t.pillBorder;
@@ -735,10 +735,10 @@ export async function renderCertificateLandscape(
     }
     ctx.textAlign = 'left';
     ctx.fillStyle = t.inkMuted;
-    ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
+    ctx.font = '600 15px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
     drawSpacedText(ctx, col.label, cx + 30, stripY + 56, 1.6);
     ctx.fillStyle = t.ink;
-    ctx.font = '700 24px "JetBrains Mono", ui-monospace, monospace';
+    ctx.font = '700 24px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
     ctx.fillText(col.value, cx + 30, stripY + 104);
   });
 
@@ -754,20 +754,20 @@ export async function renderCertificateLandscape(
   // Bottom-left authority & hash block
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
-  ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'ISSUED BY GRAD GUIDE ASSESSMENT ENGINE', padX, footTop + 68, 2);
 
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '500 20px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '500 20px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(`CREDENTIAL ID  :  ${payload.certId || 'GG-2026-000000'}`, padX, footTop + 124);
   ctx.fillText(`HMAC-SHA256    :  ${formatShortHash(payload.signature)}`, padX, footTop + 166);
   ctx.fillStyle = t.inkSub;
-  ctx.font = '600 20px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 20px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(String(verificationUrl).replace(/^https?:\/\//i, ''), padX, footTop + 216);
 
   // Subtle cryptographic verification note
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '400 16px "Outfit", -apple-system, sans-serif';
+  ctx.font = '400 16px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(
     'Tamper-evident signature verified server-side via HMAC-SHA256 & source digest.',
     padX,
@@ -797,7 +797,7 @@ export async function renderCertificateLandscape(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 14px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 14px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'SCAN TO VERIFY', qrX + qrBoxW / 2 - 72, qrY + qrBoxW + 30, 1.8);
 
   return canvas;
@@ -846,10 +846,10 @@ export async function renderLinkedInSquareCard(
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
-  ctx.font = '700 32px "Outfit", -apple-system, sans-serif';
+  ctx.font = '700 32px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'GRAD GUIDE', padX + 92, 138, 4.8);
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 14px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 14px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'VERIFIED MASTERY', padX + 92, 165, 2.2);
 
   drawStatusPill(ctx, S - padX, 138, 'SIGNED', t);
@@ -862,7 +862,7 @@ export async function renderLinkedInSquareCard(
   ctx.stroke();
 
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'VERIFIED ENGINEERING CREDENTIAL', padX, 314, 2.6);
 
   const hasPortrait = Boolean(portraitImg);
@@ -876,10 +876,10 @@ export async function renderLinkedInSquareCard(
 
   const studentName = String(payload.studentName || payload.name || 'Grad Guide Learner').trim();
   let nameSize = 84;
-  ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
+  ctx.font = `800 ${nameSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   while (ctx.measureText(studentName).width > sqNameMaxW && nameSize > 52) {
     nameSize -= 4;
-    ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
+    ctx.font = `800 ${nameSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   }
   ctx.fillStyle = t.ink;
   ctx.fillText(studentName, sqNameX, hasPortrait ? 416 : 434);
@@ -887,13 +887,13 @@ export async function renderLinkedInSquareCard(
   if (hasPortrait) {
     const metaLine = [payload.branch, payload.year].filter(Boolean).join(' · ');
     ctx.fillStyle = t.inkMuted;
-    ctx.font = '500 22px "Outfit", -apple-system, sans-serif';
+    ctx.font = '500 22px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
     ctx.fillText(metaLine || 'Grad Guide Verified Learner', sqNameX, 462);
   }
 
   const courseTitle = String(payload.courseTitle || payload.title || 'Engineering Track').trim();
   ctx.fillStyle = t.inkSub;
-  ctx.font = '600 48px "Outfit", -apple-system, sans-serif';
+  ctx.font = '600 48px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   const cLines = wrapText(ctx, courseTitle, contentW).slice(0, 3);
   let y = hasPortrait ? 572 : 550;
   cLines.forEach((line) => {
@@ -915,18 +915,18 @@ export async function renderLinkedInSquareCard(
   ctx.stroke();
 
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 16px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 16px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'PROCTORED ASSESSMENT RESULT', padX + 36, boxY + 52, 2);
   ctx.fillStyle = t.ink;
-  ctx.font = '800 54px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '800 54px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(`${score}/${total}  (${pct}%)`, padX + 36, boxY + 122);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = t.inkSub;
-  ctx.font = '600 22px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 22px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText('45m Proctored', S - padX - 36, boxY + 90);
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '500 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(`${payload.tabStrikes ?? 0} Violations · Verified Exam`, S - padX - 36, boxY + 126);
 
   // Sources band
@@ -943,14 +943,14 @@ export async function renderLinkedInSquareCard(
 
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
-  ctx.font = '700 22px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 22px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(payload.certId || 'GG-2026-000000', padX, footY + 100);
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '500 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(`Issued ${formatMonDayYear(payload.dateIso || payload.issuedAt || payload.date)}`, padX, footY + 140);
   ctx.fillText(`HMAC: ${formatShortHash(payload.signature)}`, padX, footY + 178);
   ctx.fillStyle = t.inkSub;
-  ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(String(verificationUrl).replace(/^https?:\/\//i, ''), padX, footY + 224);
 
   const qrSize = 200;
@@ -1018,10 +1018,10 @@ export async function renderMasterLicenseCertificate(
   }
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
-  ctx.font = '700 32px "Outfit", -apple-system, sans-serif';
+  ctx.font = '700 32px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'GRAD GUIDE', padX + 88, 134, 5.2);
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 15px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 15px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'VERIFIED ENGINEERING SKILL LICENSE', padX + 88, 162, 2.3);
 
   drawStatusPill(ctx, W - padX, 136, `${passport.readinessPct || 0}% ROLE READY`, t);
@@ -1043,20 +1043,20 @@ export async function renderMasterLicenseCertificate(
   }
 
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'MASTER SKILL LICENSE  ·  VERIFIED CURRICULUM TRANSCRIPT', mTextX, 286, 2.4);
 
   let nameSize = 78;
-  ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
+  ctx.font = `800 ${nameSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   while (ctx.measureText(studentName).width > contentW - (hasPortrait ? 640 : 460) && nameSize > 52) {
     nameSize -= 4;
-    ctx.font = `800 ${nameSize}px "Outfit", -apple-system, sans-serif`;
+    ctx.font = `800 ${nameSize}px "Plus Jakarta Sans", "Inter", system-ui, sans-serif`;
   }
   ctx.fillStyle = t.ink;
   ctx.fillText(studentName, mTextX, 376);
 
   ctx.fillStyle = t.inkSub;
-  ctx.font = '500 24px "Outfit", -apple-system, sans-serif';
+  ctx.font = '500 24px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   const metaLine = [passport.branch, passport.year, passport.targetRole ? `Target: ${passport.targetRole}` : '']
     .filter(Boolean)
     .join('  ·  ');
@@ -1085,7 +1085,7 @@ export async function renderMasterLicenseCertificate(
 
   // Table header
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '700 15px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 15px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'COMPLETED COURSE', padX + 32, tableY + 34, 1.5);
   drawSpacedText(ctx, 'SCORE', padX + 940, tableY + 34, 1.5);
   drawSpacedText(ctx, 'VERIFIED SOURCES', padX + 1160, tableY + 34, 1.5);
@@ -1093,7 +1093,7 @@ export async function renderMasterLicenseCertificate(
 
   if (!visibleRows.length) {
     ctx.fillStyle = t.inkMuted;
-    ctx.font = '500 22px "Outfit", -apple-system, sans-serif';
+    ctx.font = '500 22px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
     ctx.fillText('No verified proctored courses completed yet.', padX + 32, tableY + headerH + 48);
   } else {
     visibleRows.forEach((c, idx) => {
@@ -1107,30 +1107,30 @@ export async function renderMasterLicenseCertificate(
 
       const cTitle = String(c.courseTitle || c.title || 'Course').slice(0, 44);
       ctx.fillStyle = t.ink;
-      ctx.font = '600 24px "Outfit", -apple-system, sans-serif';
+      ctx.font = '600 24px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
       ctx.fillText(cTitle, padX + 32, ry + 50);
 
       const tot = Number(c.total || 25);
       const sc = Number(c.score || 0);
-      ctx.font = '700 21px "JetBrains Mono", ui-monospace, monospace';
+      ctx.font = '700 21px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
       ctx.fillText(`${sc}/${tot}`, padX + 940, ry + 50);
 
       const plats = Array.isArray(c.completedSources) && c.completedSources.length
         ? [...new Set(c.completedSources.map((s) => s.platform).filter(Boolean))].slice(0, 4).join(' · ')
         : 'Grad Guide Curated';
       ctx.fillStyle = t.inkSub;
-      ctx.font = '500 18px "JetBrains Mono", ui-monospace, monospace';
+      ctx.font = '500 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
       ctx.fillText(plats.slice(0, 34), padX + 1160, ry + 50);
 
       ctx.fillStyle = t.inkMuted;
-      ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+      ctx.font = '600 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
       ctx.fillText(String(c.certId || ''), padX + 1860, ry + 50);
     });
   }
 
   if (creds.length > maxRows) {
     ctx.fillStyle = t.inkMuted;
-    ctx.font = '600 18px "JetBrains Mono", ui-monospace, monospace';
+    ctx.font = '600 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
     ctx.fillText(`+ ${creds.length - maxRows} additional verified courses in online Skill Passport`, padX + 8, tableY + tableH + 34);
   }
 
@@ -1146,15 +1146,15 @@ export async function renderMasterLicenseCertificate(
   const licenseId = `GG-LIC-${String(passport.uid || 'VERIFIED').slice(0, 8).toUpperCase()}`;
   ctx.textAlign = 'left';
   ctx.fillStyle = t.ink;
-  ctx.font = '700 18px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '700 18px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'ISSUED BY GRAD GUIDE ASSESSMENT ENGINE', padX, footTop + 66, 2);
 
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '500 20px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '500 20px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(`LICENSE ID     :  ${licenseId}`, padX, footTop + 120);
   ctx.fillText(`COURSES PASSED :  ${creds.length} PROCTORED CREDENTIAL${creds.length === 1 ? '' : 'S'}`, padX, footTop + 162);
   ctx.fillStyle = t.inkSub;
-  ctx.font = '600 20px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 20px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   ctx.fillText(String(passportUrl).replace(/^https?:\/\//i, ''), padX, footTop + 212);
 
   const qrSize = 216;
@@ -1177,7 +1177,7 @@ export async function renderMasterLicenseCertificate(
 
   ctx.textAlign = 'center';
   ctx.fillStyle = t.inkMuted;
-  ctx.font = '600 14px "JetBrains Mono", ui-monospace, monospace';
+  ctx.font = '600 14px "Plus Jakarta Sans", "Inter", system-ui, sans-serif';
   drawSpacedText(ctx, 'SCAN TO VERIFY', qrX + qrBoxW / 2 - 72, qrY + qrBoxW + 30, 1.8);
 
   return canvas;

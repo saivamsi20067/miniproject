@@ -28,6 +28,8 @@ rules_version = '2';
 //   - photoDataUrl: string (optional, 0..150000 chars) - Base64 compressed JPEG/PNG/WebP data URL (or empty string to clear)
 //   - createdAt: timestamp or ISO 8601 date string (optional, immutable once set)
 //   - updatedAt: timestamp or ISO 8601 date string (optional)
+//   - activeSessionId: string (optional, 0..128 chars) - Current active client session identifier
+//   - activeSessionUpdatedAt: timestamp (optional) - Last time activeSessionId was set/updated
 //
 // Collection: certificates
 // Document ID: {certId} (e.g. 'GG-2026-AB12CD', 6..64 chars, [A-Za-z0-9_-]+)
@@ -344,7 +346,9 @@ service cloud.firestore {
           'verifiedRepos',
           'photoDataUrl',
           'createdAt',
-          'updatedAt'
+          'updatedAt',
+          'activeSessionId',
+          'activeSessionUpdatedAt'
         ]) &&
         hasRequiredFields(['name', 'email']) &&
         (!('uid' in data) || (data.uid is string && data.uid == uid && data.uid.size() >= 1 && data.uid.size() <= 128)) &&
@@ -364,7 +368,9 @@ service cloud.firestore {
         (!('verifiedRepos' in data) || (data.verifiedRepos is map && data.verifiedRepos.size() <= 30)) &&
         (!('photoDataUrl' in data) || (data.photoDataUrl is string && data.photoDataUrl.size() <= 150000)) &&
         isValidOptionalDateValue(data, 'createdAt') &&
-        isValidOptionalDateValue(data, 'updatedAt');
+        isValidOptionalDateValue(data, 'updatedAt') &&
+        isValidOptionalString(data, 'activeSessionId', 0, 128) &&
+        (!('activeSessionUpdatedAt' in data) || data.activeSessionUpdatedAt is timestamp);
     }
 
     function isValidCertificate(data, certId) {

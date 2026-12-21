@@ -4,7 +4,7 @@
  * Includes LaTeX math sanitizer, wrapped dark code editor, A–D keyboard hints, and 1–25 navigator.
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261221-3';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261221-4';
 
 export function sanitizeMathText(input) {
   if (input === null || input === undefined) return '';
@@ -162,7 +162,10 @@ export function renderExamStudioInner({
           <aside class="exam-palette-panel ${modal.paletteOpen ? 'is-open' : ''}" aria-label="Question navigator palette">
             <div class="exam-palette-title">
               <span>Questions</span>
-              <span class="exam-flagged-count">${flaggedSet.size} flagged</span>
+              <div style="display:flex;align-items:center;gap:8px;">
+                <span class="exam-flagged-count">${flaggedSet.size} flagged</span>
+                <button type="button" class="exam-palette-close-btn" data-action="exam-toggle-palette" aria-label="Hide questions palette">${icons.close}</button>
+              </div>
             </div>
             <div class="exam-q-grid">
               ${questions
@@ -318,6 +321,7 @@ export function renderExamModal({
           <div class="exam-cmd-right">
             <span class="exam-strike-pill ${modal.tabStrikes > 0 ? 'has-strike' : ''}">Strikes ${modal.tabStrikes}/2</span>
             <span class="exam-timer ${timerClass}" id="exam-timer">${formatDurationMMSS(remSec)}</span>
+            <button type="button" class="exam-fs-btn" data-action="exam-toggle-fullscreen" title="Toggle Fullscreen" aria-label="Toggle Fullscreen">${icons.maximize || icons.external}</button>
             <button type="button" class="auth-close-btn" style="position:static;flex-shrink:0;" data-action="close-exam" aria-label="Close exam">${icons.close}</button>
           </div>
         </div>

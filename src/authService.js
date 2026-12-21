@@ -222,6 +222,7 @@ export function normalizeUserProfile(uid, data = {}, fallbackUser = null) {
     year: data.year || 'year1',
     targetRole: data.targetRole || '',
     photoDataUrl: data.photoDataUrl || '',
+    activeSessionId: typeof data.activeSessionId === 'string' ? data.activeSessionId : '',
     termsAccepted: Boolean(data.termsAccepted),
     termsVersion: typeof data.termsVersion === 'string' ? data.termsVersion : '',
     termsAcceptedAt: typeof data.termsAcceptedAt === 'string' ? data.termsAcceptedAt : '',
@@ -485,7 +486,67 @@ export async function saveUserProfilePatch(uid, patch) {
   return true;
 }
 
+const SESSION_ID_KEY = 'gg_session_id';
+let sessionWriteInFlight = false;
+
+export function generateSessionId() {
+  try {
+    if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+      return crypto.randomUUID();
+    }
+  } catch {}
+  return `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
+export function getLocalSessionId() {
+  try {
+    return localStorage.getItem(SESSION_ID_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+export function setLocalSessionId(sessionId) {
+  try {
+    if (sessionId) localStorage.setItem(SESSION_ID_KEY, sessionId);
+    else localStorage.removeItem(SESSION_ID_KEY);
+  } catch {}
+}
+
+export function clearLocalSessionId() {
+  setLocalSessionId('');
+}
+
+export function isClaimingSession() {
+  return sessionWriteInFlight;
+}
+
+export async function claimActiveSession(uid) {
+  if (!db || !uid) return '';
+  const sessionId = generateSessionId();
+  setLocalSessionId(sessionId);
+  sessionWriteInFlight = true;
+  try {
+    await setDoc(
+      doc(db, 'users', uid),
+      {
+        activeSessionId: sessionId,
+        activeSessionUpdatedAt: serverTimestamp(),
+        updatedAt: serverTimestamp(),
+      },
+      { merge: true }
+    );
+    return sessionId;
+  } catch (err) {
+    console.error('Failed to claim active session:', err);
+    return sessionId;
+  } finally {
+    setTimeout(() => { sessionWriteInFlight = false; }, 1200);
+  }
+}
+
 export async function signOutAccount() {
+  clearLocalSessionId();
   if (!auth) return;
   await signOut(auth);
 }
