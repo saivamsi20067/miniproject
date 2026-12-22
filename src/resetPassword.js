@@ -53,11 +53,16 @@ export function renderResetPasswordPortal({
   const passwordsMatch = hasConfirm && newPassword === confirmPassword;
   const canSubmit = pwCheck.allPassed && passwordsMatch && !submitting;
 
+  const themeSlotHtml = themeToggleHtml
+    ? `<div class="reset-card-theme-slot">${themeToggleHtml}</div>`
+    : '';
+
   let bodyHtml = '';
 
   if (stage === 'verifying') {
     bodyHtml = `
       <div class="reset-portal-card glass-strong">
+        ${themeSlotHtml}
         <div class="reset-brand-row">
           <span class="brand-mark">${icons.cap}</span>
           <span class="reset-brand-name">Grad Guide</span>
@@ -70,6 +75,7 @@ export function renderResetPasswordPortal({
   } else if (stage === 'expired') {
     bodyHtml = `
       <div class="reset-portal-card glass-strong">
+        ${themeSlotHtml}
         <div class="reset-brand-row">
           <span class="brand-mark">${icons.cap}</span>
           <span class="reset-brand-name">Grad Guide</span>
@@ -90,6 +96,7 @@ export function renderResetPasswordPortal({
   } else if (stage === 'success') {
     bodyHtml = `
       <div class="reset-portal-card glass-strong">
+        ${themeSlotHtml}
         <div class="reset-brand-row">
           <span class="brand-mark">${icons.cap}</span>
           <span class="reset-brand-name">Grad Guide</span>
@@ -107,6 +114,7 @@ export function renderResetPasswordPortal({
   } else {
     bodyHtml = `
       <div class="reset-portal-card glass-strong">
+        ${themeSlotHtml}
         <div class="reset-brand-row">
           <span class="brand-mark">${icons.cap}</span>
           <span class="reset-brand-name">Grad Guide</span>
@@ -183,9 +191,6 @@ export function renderResetPasswordPortal({
 
   return `
     <main class="entry-shell reset-portal-shell" data-screen="resetPassword">
-      <div class="reset-portal-topbar">
-        ${themeToggleHtml}
-      </div>
       ${bodyHtml}
     </main>
   `;
