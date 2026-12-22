@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261222-1';
+} from './courseCatalog.js?v=20261222-2';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -63,6 +63,8 @@ import {
   isClaimingSession,
   completeSignUpWithFirebase,
   requestPasswordReset,
+  verifyResetPasswordCode,
+  applyPasswordReset,
   saveUserProfilePatch,
   arrayToCompletedMap,
   signOutAccount,
@@ -86,12 +88,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261222-1';
+} from './authService.js?v=20261222-2';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261222-1';
+} from './certificate.js?v=20261222-2';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -105,26 +107,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261222-1';
+} from './certificateMaker.js?v=20261222-2';
 import {
   renderExamModal as renderExamModalView,
   renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261222-1';
+} from './examModal.js?v=20261222-2';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261222-1';
+} from './demoAccounts.js?v=20261222-2';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261222-1';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261222-1';
+} from './feedbackUI.js?v=20261222-2';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261222-2';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -132,17 +134,22 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261222-1';
+} from './profilePhoto.js?v=20261222-2';
 import {
   verifyProjectRepoApi,
   renderRepoVerifyCard,
-} from './repoVerifier.js?v=20261222-1';
-import { openPhotoCropperModal } from './photoCropper.js?v=20261222-1';
+} from './repoVerifier.js?v=20261222-2';
+import { openPhotoCropperModal } from './photoCropper.js?v=20261222-2';
 import {
   TERMS_VERSION,
   renderTermsCheckbox,
   renderTermsModal,
-} from './termsModal.js?v=20261222-1';
+} from './termsModal.js?v=20261222-2';
+import {
+  readResetPasswordParams,
+  stripResetParamsFromUrl,
+  renderResetPasswordPortal,
+} from './resetPassword.js?v=20261222-2';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -207,6 +214,8 @@ function readPassportUidFromUrl() {
   }
 }
 
+const initialResetParams = readResetPasswordParams();
+
 const state = {
   view: 'home', // 'home' | 'catalog' | 'huddle' | 'about'
   verifyToken: readVerifyTokenFromUrl(),
@@ -215,6 +224,22 @@ const state = {
   passportUid: readPassportUidFromUrl(),
   passportLoading: false,
   passportData: null,
+  resetPortal: initialResetParams.active
+    ? {
+        active: true,
+        oobCode: initialResetParams.oobCode,
+        stage: 'verifying',
+        email: '',
+        newPassword: '',
+        confirmPassword: '',
+        showNewPw: false,
+        showConfirmPw: false,
+        submitting: false,
+        error: '',
+        expiredMessage: '',
+      }
+    : null,
+  forgotSentEmail: '',
   certificateModal: null, // { payload, verificationUrl, shareUrl, caption, linkedInShareOffsiteUrl, linkedInProfileUrl }
   masterLicenseModal: null, // { passport, passportUrl }
   certTheme: (typeof document !== 'undefined' && document.documentElement.getAttribute('data-theme') === 'dark') ? 'obsidian' : 'alabaster', // 'alabaster' | 'obsidian'
@@ -332,7 +357,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261222-1" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261222-2" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -902,7 +927,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261222-1" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261222-2" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -2942,7 +2967,25 @@ function renderSignUpCard() {
 }
 
 function renderForgotCard() {
-  const submitLabel = state.authLoading ? 'Sending...' : 'Send Verification Email';
+  const submitLabel = state.authLoading ? 'Sending...' : 'Send Reset Link';
+  if (state.forgotSentEmail) {
+    return `
+      <div class="entry-card glass-strong entry-form-card entry-forgot-card reset-confirm-card">
+        <div class="reset-status-icon is-success" aria-hidden="true">${icons.check}</div>
+        <h2 class="entry-form-title" style="text-align:center;">Check your inbox</h2>
+        <p class="reset-sub" style="text-align:center;margin-top:8px;">
+          We sent a password reset link to <strong>${escapeHtml(state.forgotSentEmail)}</strong>. Click the button inside the email to create a new password.
+        </p>
+        <div class="spam-hint-box" role="note" style="margin:14px 0 18px;">
+          ${icons.info}
+          <span>Didn't see it? Check your <strong>Spam or Junk</strong> folder (links expire in 1 hour).</span>
+        </div>
+        <button type="button" class="btn btn-primary btn-lg entry-submit-btn" data-entry-screen="login">
+          Back to Sign In
+        </button>
+      </div>
+    `;
+  }
   return `
     <div class="entry-card glass-strong entry-form-card entry-forgot-card">
       <button type="button" class="entry-back-link" data-entry-screen="login">← Back to Login</button>
@@ -2967,7 +3010,7 @@ function renderForgotCard() {
           />
           <div class="spam-hint-box" role="note">
             ${icons.info}
-            <span>Didn't receive the code? Check your <strong>Spam or Junk</strong> folder (and mark it as &ldquo;Not Spam&rdquo; for instant delivery next time).</span>
+            <span>Don't see the reset email? Check your <strong>Spam or Junk</strong> folder.</span>
           </div>
         </div>
 
@@ -4059,9 +4102,67 @@ function togglePasswordInputInPlace(inputId, btnEl, isConfirm = false) {
   }
 }
 
+function updateResetPasswordControlsInPlace() {
+  const rp = state.resetPortal;
+  if (!rp) return;
+  const pwCheck = evaluatePassword(rp.newPassword || '');
+  pwCheck.results.forEach((rule) => {
+    const row = document.querySelector(`[data-reset-rule-id="${rule.id}"]`);
+    if (!row) return;
+    row.classList.toggle('passed', rule.passed);
+    const dot = row.querySelector('.dot');
+    if (dot) dot.textContent = rule.passed ? '✓' : '';
+  });
+
+  const hasConfirm = (rp.confirmPassword || '').length > 0;
+  const match = hasConfirm && rp.newPassword === rp.confirmPassword;
+  const hint = document.getElementById('reset-match-hint');
+  if (hint) {
+    hint.classList.toggle('is-match', match);
+    hint.classList.toggle('is-mismatch', hasConfirm && !match);
+    hint.textContent = hasConfirm ? (match ? '✓ Passwords match' : 'Passwords do not match') : '';
+  }
+
+  const btn = document.getElementById('reset-submit-btn');
+  if (btn) {
+    btn.disabled = !(pwCheck.allPassed && match && !rp.submitting);
+  }
+}
+
+async function hydrateResetPasswordPortal() {
+  if (!state.resetPortal?.active || !state.resetPortal.oobCode) return;
+  state.resetPortal.stage = 'verifying';
+  render();
+  try {
+    const verifiedEmail = await verifyResetPasswordCode(state.resetPortal.oobCode);
+    if (!state.resetPortal) return;
+    state.resetPortal.email = verifiedEmail;
+    state.resetPortal.stage = 'form';
+  } catch (err) {
+    if (!state.resetPortal) return;
+    state.resetPortal.expiredMessage = err?.message || 'This password reset link has expired or was already used.';
+    state.resetPortal.stage = 'expired';
+  }
+  render();
+}
+
 function render() {
   const root = document.getElementById('app');
   if (!root) return;
+
+  if (state.resetPortal?.active) {
+    lastRenderedRoute = 'resetPassword';
+    root.classList.remove('no-route-anim');
+    root.innerHTML = renderResetPasswordPortal({
+      resetState: state.resetPortal,
+      evaluatePassword,
+      icons,
+      themeToggleHtml: renderThemeToggleBtn(),
+    });
+    safeBindEvents();
+    renderToast();
+    return;
+  }
 
   const routeKey = state.verifyToken
     ? 'verify'
@@ -4346,6 +4447,48 @@ function safeBindEvents() {
 function handleDataAction(action, el, e) {
   if (action === 'open-my-passport') e.preventDefault();
   switch (action) {
+        case 'reset-request-new-link':
+          stripResetParamsFromUrl();
+          state.resetPortal = null;
+          state.forgotSentEmail = '';
+          state.authError = '';
+          state.authSuccess = '';
+          state.entryScreen = 'forgot';
+          render();
+          break;
+        case 'reset-back-signin':
+        case 'reset-continue-signin': {
+          const prefill = state.resetPortal?.email || state.authFormDraft.email || '';
+          stripResetParamsFromUrl();
+          state.resetPortal = null;
+          state.forgotSentEmail = '';
+          state.authError = '';
+          state.authSuccess = '';
+          state.authFormDraft.email = prefill;
+          state.authFormDraft.password = '';
+          state.entryScreen = 'login';
+          render();
+          setTimeout(() => document.getElementById('login-password')?.focus(), 40);
+          break;
+        }
+        case 'reset-toggle-new-eye':
+          if (state.resetPortal) {
+            state.resetPortal.showNewPw = !state.resetPortal.showNewPw;
+            const input = document.getElementById('reset-new-password');
+            if (input) { input.type = state.resetPortal.showNewPw ? 'text' : 'password'; input.focus(); }
+            el.innerHTML = state.resetPortal.showNewPw ? icons.eyeOff : icons.eye;
+            el.setAttribute('aria-label', state.resetPortal.showNewPw ? 'Hide new password' : 'Show new password');
+          }
+          break;
+        case 'reset-toggle-confirm-eye':
+          if (state.resetPortal) {
+            state.resetPortal.showConfirmPw = !state.resetPortal.showConfirmPw;
+            const input = document.getElementById('reset-confirm-password');
+            if (input) { input.type = state.resetPortal.showConfirmPw ? 'text' : 'password'; input.focus(); }
+            el.innerHTML = state.resetPortal.showConfirmPw ? icons.eyeOff : icons.eye;
+            el.setAttribute('aria-label', state.resetPortal.showConfirmPw ? 'Hide confirm password' : 'Show confirm password');
+          }
+          break;
         case 'open-terms-modal':
           e.preventDefault();
           e.stopPropagation();
@@ -5594,12 +5737,79 @@ function bindEvents() {
 
       try {
         const res = await requestPasswordReset({ email });
+        state.forgotSentEmail = email.toLowerCase();
         state.authSuccess = res.message;
         showToast(res.message);
       } catch (err) {
         state.authError = err?.message || 'Unable to send verification email. Please try again.';
       } finally {
         state.authLoading = false;
+        render();
+      }
+    });
+  }
+
+  // Custom Branded Reset Password Portal form handlers
+  const resetNewPwInput = document.getElementById('reset-new-password');
+  const resetConfirmPwInput = document.getElementById('reset-confirm-password');
+  if (resetNewPwInput && state.resetPortal) {
+    resetNewPwInput.addEventListener('input', (e) => {
+      state.resetPortal.newPassword = e.target.value;
+      updateResetPasswordControlsInPlace();
+    });
+  }
+  if (resetConfirmPwInput && state.resetPortal) {
+    resetConfirmPwInput.addEventListener('input', (e) => {
+      state.resetPortal.confirmPassword = e.target.value;
+      updateResetPasswordControlsInPlace();
+    });
+  }
+  const resetForm = document.getElementById('reset-password-form');
+  if (resetForm && state.resetPortal) {
+    resetForm.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const rp = state.resetPortal;
+      if (!rp || rp.submitting) return;
+      const newPw = document.getElementById('reset-new-password')?.value || '';
+      const confirmPw = document.getElementById('reset-confirm-password')?.value || '';
+      rp.newPassword = newPw;
+      rp.confirmPassword = confirmPw;
+      rp.error = '';
+
+      const pwCheck = evaluatePassword(newPw);
+      if (!pwCheck.allPassed) {
+        rp.error = 'Please satisfy all 5 password requirements before updating.';
+        render();
+        return;
+      }
+      if (newPw !== confirmPw) {
+        rp.error = 'Passwords do not match.';
+        render();
+        return;
+      }
+
+      rp.submitting = true;
+      const btn = document.getElementById('reset-submit-btn');
+      if (btn) {
+        btn.disabled = true;
+        btn.textContent = 'Updating Password…';
+      }
+
+      try {
+        await applyPasswordReset(rp.oobCode, newPw);
+        stripResetParamsFromUrl();
+        rp.newPassword = '';
+        rp.confirmPassword = '';
+        rp.stage = 'success';
+        showToast('Password updated! You can now sign in.');
+      } catch (err) {
+        rp.error = err?.message || 'Unable to update password. Please try again.';
+        if (/expired|invalid|already been used/i.test(rp.error)) {
+          rp.expiredMessage = rp.error;
+          rp.stage = 'expired';
+        }
+      } finally {
+        rp.submitting = false;
         render();
       }
     });
@@ -5858,6 +6068,7 @@ document.addEventListener('click', (e) => {
       state.entryScreen = entryBtn.getAttribute('data-entry-screen');
       state.authError = '';
       state.authSuccess = '';
+      state.forgotSentEmail = '';
       state.authAccountExists = null;
       state.authLoading = false;
       state.showPassword = false;
@@ -6390,7 +6601,10 @@ checkAppVersion();
 startGlobalCooldownTicker();
 
 const restoredDemo = readDemoSessionAccount();
-if (state.verifyToken) {
+if (state.resetPortal?.active) {
+  state.authReady = true;
+  hydrateResetPasswordPortal();
+} else if (state.verifyToken) {
   state.authReady = true;
   hydrateVerifyRecord();
 } else if (state.passportUid) {
@@ -6445,7 +6659,7 @@ subscribeAuthState((profile) => {
     state.adminBugs = [];
     state.adminSuggestions = [];
   }
-  if (!state.verifyToken && !state.passportUid) {
+  if (!state.verifyToken && !state.passportUid && !state.resetPortal?.active) {
     render();
   }
 });

@@ -10031,3 +10031,175 @@ html:not([data-theme="dark"]) .exam-option-card.selected .exam-opt-text {
     flex-shrink: 0;
   }
 }
+
+/* ============================================================
+   v20261222-2 — Custom Branded Reset Password Portal
+   (Light & Dark Mode liquid-glass styling)
+   ============================================================ */
+.reset-portal-shell {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 24px 16px;
+}
+
+.reset-portal-topbar {
+  position: fixed;
+  top: 16px;
+  right: 16px;
+  z-index: 20;
+}
+
+.reset-portal-card {
+  width: 100%;
+  max-width: 460px;
+  padding: 32px 28px;
+  border-radius: 22px;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.reset-brand-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 18px;
+}
+
+.reset-brand-name {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  color: var(--ink);
+}
+
+.reset-title {
+  margin: 0 0 8px;
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  text-align: center;
+  color: var(--ink);
+}
+
+.reset-sub {
+  margin: 0 0 18px;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--ink-muted);
+  text-align: center;
+}
+
+.reset-email-pill {
+  align-self: center;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  justify-content: center;
+  padding: 6px 13px;
+  border-radius: 9999px;
+  font-size: 0.8rem;
+  color: #334155;
+  background: rgba(15, 23, 42, 0.05);
+  border: 1px solid rgba(15, 23, 42, 0.10);
+  margin-bottom: 20px;
+  max-width: 100%;
+  word-break: break-all;
+}
+
+html[data-theme="dark"] .reset-email-pill {
+  color: #cbd5e1;
+  background: rgba(255, 255, 255, 0.06);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+
+.reset-status-icon {
+  width: 52px;
+  height: 52px;
+  margin: 0 auto 14px;
+  border-radius: 9999px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.reset-status-icon.is-success {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1.5px solid #10b981;
+  color: #059669;
+}
+
+.reset-status-icon.is-warn {
+  background: rgba(245, 158, 11, 0.15);
+  border: 1.5px solid #f59e0b;
+  color: #b45309;
+}
+
+html[data-theme="dark"] .reset-status-icon.is-success {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+}
+
+html[data-theme="dark"] .reset-status-icon.is-warn {
+  background: rgba(245, 158, 11, 0.20);
+  color: #fcd34d;
+}
+
+.reset-match-hint {
+  min-height: 18px;
+  margin-top: 6px;
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+
+.reset-match-hint.is-match {
+  color: #059669;
+}
+
+.reset-match-hint.is-mismatch {
+  color: #dc2626;
+}
+
+html[data-theme="dark"] .reset-match-hint.is-match {
+  color: #34d399;
+}
+
+html[data-theme="dark"] .reset-match-hint.is-mismatch {
+  color: #f87171;
+}
+
+.reset-pw-checklist {
+  margin: 2px 0 18px;
+}
+
+html[data-theme="dark"] .reset-pw-checklist {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  border-radius: 12px !important;
+}
+
+.reset-submit-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.reset-secondary-link {
+  margin-top: 14px;
+  align-self: center;
+}
+
+@media (max-width: 480px) {
+  .reset-portal-card {
+    padding: 24px 18px;
+    border-radius: 18px;
+  }
+}

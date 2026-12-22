@@ -13,6 +13,8 @@ import {
   signInWithPopup,
   GoogleAuthProvider,
   sendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
   signOut,
   onAuthStateChanged,
   updateProfile,
@@ -511,12 +513,78 @@ export async function requestPasswordReset({ email }) {
     throw new Error('Please enter a valid email address.');
   }
 
+  // Primary: Branded Grad Guide HTML email via Vercel Nodemailer endpoint
+  try {
+    const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/send-password-reset`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: normalizedEmail }),
+    });
+    const data = await res.json().catch(() => ({}));
+
+    if (res.ok && data.ok) {
+      return {
+        sent: true,
+        email: normalizedEmail,
+        message: `Password reset link sent to ${normalizedEmail}. Don't see it? Please check your Spam or Junk folder.`,
+      };
+    }
+
+    if (!data.fallbackToClient) {
+      throw new Error(data.error || 'Unable to send password reset email right now.');
+    }
+  } catch (apiErr) {
+    // Only fall back to default Firebase email if the API explicitly asked or is unreachable
+    if (apiErr?.message && /Google Sign-In|No account found|valid email/i.test(apiErr.message)) {
+      throw apiErr;
+    }
+  }
+
   try {
     await sendPasswordResetEmail(auth, normalizedEmail);
     return {
-      message: `Verification code sent to ${normalizedEmail}. Don't see it? Please check your Spam or Junk folder.`,
+      sent: true,
+      email: normalizedEmail,
+      message: `Password reset link sent to ${normalizedEmail}. Don't see it? Please check your Spam or Junk folder.`,
     };
   } catch (err) {
+    throw new Error(mapFirebaseAuthError(err));
+  }
+}
+
+export async function verifyResetPasswordCode(oobCode) {
+  assertFirebaseReady();
+  const code = String(oobCode || '').trim();
+  if (!code) {
+    throw new Error('This password reset link is invalid or incomplete.');
+  }
+  try {
+    return await verifyPasswordResetCode(auth, code);
+  } catch (err) {
+    const c = err?.code || '';
+    if (c === 'auth/expired-action-code') {
+      throw new Error('This password reset link has expired. Reset links stay valid for 1 hour.');
+    }
+    if (c === 'auth/invalid-action-code') {
+      throw new Error('This password reset link is invalid or has already been used.');
+    }
+    throw new Error(mapFirebaseAuthError(err));
+  }
+}
+
+export async function applyPasswordReset(oobCode, newPassword) {
+  assertFirebaseReady();
+  try {
+    await confirmPasswordReset(auth, String(oobCode || '').trim(), String(newPassword || ''));
+    return true;
+  } catch (err) {
+    const c = err?.code || '';
+    if (c === 'auth/expired-action-code') {
+      throw new Error('This password reset link expired before saving. Please request a new reset link.');
+    }
+    if (c === 'auth/invalid-action-code') {
+      throw new Error('This password reset link is invalid or was already used.');
+    }
     throw new Error(mapFirebaseAuthError(err));
   }
 }

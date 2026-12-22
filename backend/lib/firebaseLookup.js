@@ -198,7 +198,54 @@ async function checkExistingAccountByEmail(rawEmail) {
   return { exists: false, checked: true, providers: [] };
 }
 
+/**
+ * Generates a real Firebase PASSWORD_RESET oobCode using the Identity Toolkit Admin REST API
+ * (zero-dependency equivalent of admin.auth().generatePasswordResetLink).
+ */
+async function generatePasswordResetOobCode(rawEmail, continueUrl = 'https://grad-guide-org.web.app') {
+  const email = String(rawEmail || '').trim().toLowerCase();
+  const sa = loadServiceAccount();
+  if (!sa) {
+    return { ok: false, fallbackToClient: true, error: 'Service account not configured.' };
+  }
+
+  const accessToken = await getGoogleAccessToken(sa);
+  const url = `https://identitytoolkit.googleapis.com/v1/projects/${encodeURIComponent(sa.projectId)}/accounts:sendOobCode`;
+  const res = await fetch(url, {
+    method: 'POST',
+    headers: {
+      Authorization: `Bearer ${accessToken}`,
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({
+      requestType: 'PASSWORD_RESET',
+      email,
+      continueUrl,
+      returnOobLink: true,
+    }),
+    signal: AbortSignal.timeout(10000),
+  });
+
+  const data = await res.json().catch(() => null);
+  if (!res.ok || !data || !data.oobLink) {
+    const msg = data?.error?.message || `Failed to generate reset link (${res.status}).`;
+    throw new Error(msg);
+  }
+
+  const parsed = new URL(data.oobLink);
+  const oobCode = parsed.searchParams.get('oobCode') || '';
+  if (!oobCode) {
+    throw new Error('Firebase reset link did not include an oobCode.');
+  }
+
+  return { ok: true, oobCode, rawLink: data.oobLink };
+}
+
 module.exports = {
   isFirebaseAdminConfigured,
+  loadServiceAccount,
+  getGoogleAccessToken,
+  lookupFirebaseAuthByEmail,
   checkExistingAccountByEmail,
+  generatePasswordResetOobCode,
 };
