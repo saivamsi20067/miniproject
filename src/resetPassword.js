@@ -17,11 +17,13 @@ export function readResetPasswordParams() {
     const params = new URLSearchParams(window.location.search);
     const mode = params.get('mode') || '';
     const oobCode = params.get('oobCode') || '';
+    const exp = params.get('exp') || '';
+    const sig = params.get('sig') || '';
     if (mode === 'resetPassword' && oobCode) {
-      return { active: true, oobCode };
+      return { active: true, oobCode, exp, sig };
     }
   } catch {}
-  return { active: false, oobCode: '' };
+  return { active: false, oobCode: '', exp: '', sig: '' };
 }
 
 export function stripResetParamsFromUrl() {

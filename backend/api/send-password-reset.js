@@ -1,5 +1,6 @@
 // backend/api/send-password-reset.js — Branded Grad Guide Password Reset HTML Email API
 // Pure CommonJS using ONLY Node built-ins + existing nodemailer. ZERO new npm packages.
+const crypto = require('crypto');
 const {
   isFirebaseAdminConfigured,
   loadServiceAccount,
@@ -8,6 +9,7 @@ const {
   generatePasswordResetOobCode,
 } = require('../lib/firebaseLookup.js');
 
+const RESET_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const FRONTEND_ORIGIN = 'https://grad-guide-org.web.app';
 const EXPLICIT_ORIGINS = [
@@ -66,6 +68,25 @@ function parseJsonBody(req) {
   if (!req.body) return {};
   if (typeof req.body === 'object') return req.body;
   return JSON.parse(String(req.body));
+}
+
+function getResetSigningSecret() {
+  return process.env.CERT_SECRET || process.env.OTP_SECRET || process.env.GMAIL_PASS || '';
+}
+
+function signResetWindow(oobCode, exp) {
+  const secret = getResetSigningSecret();
+  return crypto
+    .createHmac('sha256', secret)
+    .update(`gg-reset:${oobCode}:${exp}`)
+    .digest('base64url');
+}
+
+function timingSafeMatch(a, b) {
+  const bufA = Buffer.from(String(a || ''));
+  const bufB = Buffer.from(String(b || ''));
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
 }
 
 function buildResetEmailHtml({ email, resetUrl }) {
@@ -133,7 +154,7 @@ function buildResetEmailHtml({ email, resetUrl }) {
               </table>
               <!-- Security footer copy -->
               <p style="margin:0;padding-top:18px;border-top:1px solid #E2E8F0;font-size:13px;line-height:1.55;color:#64748B;">
-                This link expires in <strong>1 hour</strong>. If you didn't request this, you can safely ignore this email.
+                This link expires in <strong>5 minutes</strong>. If you didn't request this, you can safely ignore this email.
               </p>
             </td>
           </tr>
@@ -168,6 +189,44 @@ module.exports = async function handler(req, res) {
       body = parseJsonBody(req);
     } catch {
       return res.status(400).json({ ok: false, error: 'Invalid JSON request body.' });
+    }
+
+    // Enforce server-signed 5-minute reset window on portal load & submit
+    if (body.action === 'verify-window') {
+      const oobCode = String(body.oobCode || '').trim();
+      const expNum = Number(body.exp);
+      const sig = String(body.sig || '').trim();
+      const secret = getResetSigningSecret();
+
+      if (!secret) {
+        return res.status(500).json({ ok: false, error: 'Reset verification secret is not configured.' });
+      }
+      if (!oobCode || !Number.isFinite(expNum) || expNum <= 0 || !sig) {
+        return res.status(410).json({
+          ok: false,
+          expired: true,
+          error: 'This password reset link has expired. Reset links are valid for 5 minutes.',
+        });
+      }
+
+      const expectedSig = signResetWindow(oobCode, expNum);
+      if (!timingSafeMatch(sig, expectedSig)) {
+        return res.status(400).json({
+          ok: false,
+          expired: true,
+          error: 'This password reset link is invalid or has been modified.',
+        });
+      }
+
+      if (Date.now() > expNum) {
+        return res.status(410).json({
+          ok: false,
+          expired: true,
+          error: 'This password reset link has expired. Reset links are valid for 5 minutes.',
+        });
+      }
+
+      return res.status(200).json({ ok: true, expiresAt: expNum });
     }
 
     const email = String(body.email || '').trim().toLowerCase();
@@ -214,7 +273,9 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: false, fallbackToClient: true });
     }
 
-    const resetUrl = `${FRONTEND_ORIGIN}/?mode=resetPassword&oobCode=${encodeURIComponent(oob.oobCode)}`;
+    const exp = Date.now() + RESET_TTL_MS;
+    const sig = signResetWindow(oob.oobCode, exp);
+    const resetUrl = `${FRONTEND_ORIGIN}/?mode=resetPassword&oobCode=${encodeURIComponent(oob.oobCode)}&exp=${exp}&sig=${encodeURIComponent(sig)}`;
 
     let nodemailer;
     try {
@@ -242,7 +303,7 @@ module.exports = async function handler(req, res) {
         '',
         `Reset your password here: ${resetUrl}`,
         '',
-        "This link expires in 1 hour. If you didn't request this, you can safely ignore this email.",
+        "This link expires in 5 minutes. If you didn't request this, you can safely ignore this email.",
         '',
         '— Grad Guide',
       ].join('\n'),
@@ -252,6 +313,7 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({
       ok: true,
       email,
+      expiresAt: exp,
       message: `Password reset link sent to ${email}.`,
     });
   } catch (err) {

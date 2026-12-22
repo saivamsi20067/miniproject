@@ -552,6 +552,28 @@ export async function requestPasswordReset({ email }) {
   }
 }
 
+export async function verifyResetLinkWindow({ oobCode, exp, sig }) {
+  const code = String(oobCode || '').trim();
+  const expNum = Number(exp);
+  const sigStr = String(sig || '').trim();
+  if (!code || !Number.isFinite(expNum) || expNum <= 0 || !sigStr) {
+    throw new Error('This password reset link has expired. Reset links are valid for 5 minutes.');
+  }
+  if (Date.now() > expNum) {
+    throw new Error('This password reset link has expired. Reset links are valid for 5 minutes.');
+  }
+  const res = await fetch(`${API_BASE_URL.replace(/\/$/, '')}/api/send-password-reset`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ action: 'verify-window', oobCode: code, exp: expNum, sig: sigStr }),
+  });
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok || !data.ok) {
+    throw new Error(data.error || 'This password reset link has expired. Reset links are valid for 5 minutes.');
+  }
+  return { ok: true, expiresAt: data.expiresAt || expNum };
+}
+
 export async function verifyResetPasswordCode(oobCode) {
   assertFirebaseReady();
   const code = String(oobCode || '').trim();
@@ -563,7 +585,7 @@ export async function verifyResetPasswordCode(oobCode) {
   } catch (err) {
     const c = err?.code || '';
     if (c === 'auth/expired-action-code') {
-      throw new Error('This password reset link has expired. Reset links stay valid for 1 hour.');
+      throw new Error('This password reset link has expired. Reset links stay valid for 5 minutes.');
     }
     if (c === 'auth/invalid-action-code') {
       throw new Error('This password reset link is invalid or has already been used.');
