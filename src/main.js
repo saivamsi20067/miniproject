@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261222-2';
+} from './courseCatalog.js?v=20261222-3';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -88,12 +88,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261222-2';
+} from './authService.js?v=20261222-3';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261222-2';
+} from './certificate.js?v=20261222-3';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -107,26 +107,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261222-2';
+} from './certificateMaker.js?v=20261222-3';
 import {
   renderExamModal as renderExamModalView,
   renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261222-2';
+} from './examModal.js?v=20261222-3';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261222-2';
+} from './demoAccounts.js?v=20261222-3';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261222-2';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261222-2';
+} from './feedbackUI.js?v=20261222-3';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261222-3';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -134,22 +134,22 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261222-2';
+} from './profilePhoto.js?v=20261222-3';
 import {
   verifyProjectRepoApi,
   renderRepoVerifyCard,
-} from './repoVerifier.js?v=20261222-2';
-import { openPhotoCropperModal } from './photoCropper.js?v=20261222-2';
+} from './repoVerifier.js?v=20261222-3';
+import { openPhotoCropperModal } from './photoCropper.js?v=20261222-3';
 import {
   TERMS_VERSION,
   renderTermsCheckbox,
   renderTermsModal,
-} from './termsModal.js?v=20261222-2';
+} from './termsModal.js?v=20261222-3';
 import {
   readResetPasswordParams,
   stripResetParamsFromUrl,
   renderResetPasswordPortal,
-} from './resetPassword.js?v=20261222-2';
+} from './resetPassword.js?v=20261222-3';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -357,7 +357,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261222-2" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261222-3" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -927,7 +927,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261222-2" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261222-3" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -1935,11 +1935,11 @@ function renderOverallProgressCard() {
                       : `data-open-huddle="${escapeHtml(c.id)}"`;
                     return `
                       <button type="button" class="progress-mini-item" ${actionAttr} title="${cert ? 'View verified certificate for ' + escapeHtml(c.title) : 'Open ' + escapeHtml(c.title) + ' in Resource Huddle'}">
-                        <div class="mini-progress-meta" style="margin-bottom:5px;">
-                          <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(c.title)}</span>
-                          <strong>${cert ? `${icons.award} ` : ''}${p.pct}%</strong>
+                        <div class="progress-mini-head">
+                          <span class="progress-mini-title">${escapeHtml(c.title)}</span>
+                          <span class="progress-mini-pct">${cert ? icons.award : ''}<span>${p.pct}%</span></span>
                         </div>
-                        <div class="progress-track" style="height:6px;">
+                        <div class="progress-track progress-mini-track">
                           <div class="progress-fill" style="--p:${(p.pct / 100).toFixed(4)};"></div>
                         </div>
                       </button>
