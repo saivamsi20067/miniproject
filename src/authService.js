@@ -172,7 +172,7 @@ function mapFirebaseAuthError(err) {
     case 'auth/user-not-found':
       return 'Invalid email or password.';
     case 'auth/email-already-in-use':
-      return 'An account with this email already exists. Please log in instead.';
+      return 'An account with this email already exists (possibly from an earlier sign-up). Please sign in instead to access or complete your profile.';
     case 'auth/invalid-email':
       return 'Please enter a valid email address.';
     case 'auth/weak-password':
@@ -415,6 +415,11 @@ export async function createNewUserProfileDoc({
     // Safety guard: never overwrite an already-created profile
     return { ...normalizeUserProfile(uid, existing.data()), profileExists: true, isExistingAccount: true };
   }
+  if (auth?.currentUser?.uid === uid) {
+    try {
+      await auth.currentUser.getIdToken(true);
+    } catch {}
+  }
   const docPayload = {
     uid,
     name: String(name || 'Learner').trim(),
@@ -481,6 +486,9 @@ export async function completeSignUpWithFirebase({
     try {
       await updateProfile(cred.user, { displayName: cleanName });
     } catch {}
+
+    // Ensure the fresh Auth ID token is attached before the first Firestore write
+    await cred.user.getIdToken(true);
 
     const docPayload = {
       uid,
@@ -633,6 +641,10 @@ export async function saveUserProfilePatch(uid, patch) {
     cleanPatch.photoDataUrl = patch.photoDataUrl ? patch.photoDataUrl : deleteField();
   }
   if (patch.onboardingComplete !== undefined) cleanPatch.onboardingComplete = Boolean(patch.onboardingComplete);
+  if (patch.profileConfirmed !== undefined) cleanPatch.profileConfirmed = Boolean(patch.profileConfirmed);
+  if (patch.termsAccepted !== undefined) cleanPatch.termsAccepted = Boolean(patch.termsAccepted);
+  if (patch.termsVersion !== undefined) cleanPatch.termsVersion = String(patch.termsVersion || '2026-12');
+  if (patch.termsAcceptedAt !== undefined) cleanPatch.termsAcceptedAt = String(patch.termsAcceptedAt || new Date().toISOString());
   if (patch.selectedCourses !== undefined) cleanPatch.selectedCourses = patch.selectedCourses;
   if (patch.completedResources !== undefined) cleanPatch.completedResources = patch.completedResources;
 

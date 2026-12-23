@@ -4,7 +4,7 @@
  * Includes LaTeX math sanitizer, wrapped dark code editor, A–D keyboard hints, and 1–25 navigator.
  */
 
-import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261223-1';
+import { renderGeminiBadge, renderGeminiSparkleSvg } from './components/geminiBadge.js?v=20261223-2';
 
 export function sanitizeMathText(input) {
   if (input === null || input === undefined) return '';

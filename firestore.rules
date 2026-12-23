@@ -21,6 +21,7 @@ rules_version = '2';
 //   - selectedCourses: list of strings (optional, max 100 items, boundary elements 1..100 chars)
 //   - completedResources: map (optional, max 500 entries) - Resource completion tracking map
 //   - onboardingComplete: bool (optional)
+//   - profileConfirmed: bool (optional) - Whether user has confirmed post-signup profile details
 //   - termsAccepted: bool (optional) - Whether user accepted Terms & Conditions
 //   - termsVersion: string (optional, 0..32 chars) - Accepted Terms version identifier (e.g. '2026-12')
 //   - termsAcceptedAt: string (optional, 0..48 chars) - Acceptance ISO timestamp string (format unvalidated)
@@ -340,6 +341,7 @@ service cloud.firestore {
           'selectedCourses',
           'completedResources',
           'onboardingComplete',
+          'profileConfirmed',
           'termsAccepted',
           'termsVersion',
           'termsAcceptedAt',
@@ -362,6 +364,7 @@ service cloud.firestore {
         (!('selectedCourses' in data) || isValidStringList(data.selectedCourses, 0, 100, 100)) &&
         (!('completedResources' in data) || (data.completedResources is map && data.completedResources.size() <= 500)) &&
         (!('onboardingComplete' in data) || data.onboardingComplete is bool) &&
+        (!('profileConfirmed' in data) || data.profileConfirmed is bool) &&
         (!('termsAccepted' in data) || data.termsAccepted is bool) &&
         isValidOptionalString(data, 'termsVersion', 0, 32) &&
         isValidOptionalString(data, 'termsAcceptedAt', 0, 48) &&
