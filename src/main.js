@@ -2,7 +2,7 @@ import {
   BRANCHES,
   YEARS,
   COURSES,
-} from './courseCatalog.js?v=20261222-5';
+} from './courseCatalog.js?v=20261223-1';
 
 const LEGACY_BRANCH_MAP = {
   CSE: 'cse',
@@ -89,12 +89,12 @@ import {
   validateDob,
   formatDobDisplay,
   updateAuthDisplayName,
-} from './authService.js?v=20261222-5';
+} from './authService.js?v=20261223-1';
 import {
   buildVerificationUrl,
   buildLinkedInShareOffsiteUrl,
   buildVercelShareUrl,
-} from './certificate.js?v=20261222-5';
+} from './certificate.js?v=20261223-1';
 import {
   canPushCourseLicense,
   isSignedPassingCert,
@@ -108,26 +108,26 @@ import {
   buildLinkedInMasterLicenseUrl,
   buildVerifiedCoursePostCaption,
   buildMasterPassportPostCaption,
-} from './certificateMaker.js?v=20261222-5';
+} from './certificateMaker.js?v=20261223-1';
 import {
   renderExamModal as renderExamModalView,
   renderExamStudioInner,
   getTimerUrgencyClass,
-} from './examModal.js?v=20261222-5';
+} from './examModal.js?v=20261223-1';
 import {
   matchDemoLogin,
   saveDemoSessionKey,
   readDemoSessionAccount,
   clearDemoSession,
   buildFreshDemoProfile,
-} from './demoAccounts.js?v=20261222-5';
+} from './demoAccounts.js?v=20261223-1';
 import {
   renderCourseOptionsPickerModal,
   renderBugReportModal,
   renderSuggestCourseModal,
   renderMasterConsoleView,
-} from './feedbackUI.js?v=20261222-5';
-import { renderGeminiBadge } from './components/geminiBadge.js?v=20261222-5';
+} from './feedbackUI.js?v=20261223-1';
+import { renderGeminiBadge } from './components/geminiBadge.js?v=20261223-1';
 import {
   processProfilePhotoFile,
   isValidPhotoDataUrl,
@@ -135,22 +135,22 @@ import {
   getDobInputBounds,
   renderProfilePhotoModal,
   renderCompleteProfileModal,
-} from './profilePhoto.js?v=20261222-5';
+} from './profilePhoto.js?v=20261223-1';
 import {
   verifyProjectRepoApi,
   renderRepoVerifyCard,
-} from './repoVerifier.js?v=20261222-5';
-import { openPhotoCropperModal } from './photoCropper.js?v=20261222-5';
+} from './repoVerifier.js?v=20261223-1';
+import { openPhotoCropperModal } from './photoCropper.js?v=20261223-1';
 import {
   TERMS_VERSION,
   renderTermsCheckbox,
   renderTermsModal,
-} from './termsModal.js?v=20261222-5';
+} from './termsModal.js?v=20261223-1';
 import {
   readResetPasswordParams,
   stripResetParamsFromUrl,
   renderResetPasswordPortal,
-} from './resetPassword.js?v=20261222-5';
+} from './resetPassword.js?v=20261223-1';
 
 const DESIGNATION_TYPES = [
   { id: 'student', label: 'College Student' },
@@ -260,10 +260,15 @@ const state = {
   editProfileBusy: false,
   editProfileError: '',
   completeProfileOpen: false,
+  cpMode: 'confirm', // 'confirm' (post-Email Sign-Up) | 'complete' (new Google Sign-In)
+  cpEditing: false,
   cpName: '',
   cpDob: '',
   cpBranch: 'cse',
   cpYear: 'year1',
+  cpPhotoDataUrl: '',
+  cpPhotoBusy: false,
+  cpPhotoError: '',
   cpBusy: false,
   cpError: '',
   cpIsNewGoogleUser: false,
@@ -360,7 +365,7 @@ function escapeHtml(str) {
 }
 
 const icons = {
-  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261222-5" alt="Grad Guide" class="brand-logo-img" />`,
+  cap: `<img src="/assets/grad-guide-logo-gradient.png?v=20261223-1" alt="Grad Guide" class="brand-logo-img" />`,
   sun: `<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/></svg>`,
   moon: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`,
   bug: `<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" y1="22" x2="4" y2="15"/></svg>`,
@@ -930,7 +935,7 @@ function renderAppSplashLoader() {
   return `
     <div class="app-splash" aria-label="Loading Grad Guide">
       <div class="app-splash-card glass-strong">
-        <img src="/assets/grad-guide-logo-gradient.png?v=20261222-5" alt="Grad Guide" class="app-splash-logo" />
+        <img src="/assets/grad-guide-logo-gradient.png?v=20261223-1" alt="Grad Guide" class="app-splash-logo" />
         <div class="app-splash-brand">GRAD GUIDE</div>
         <div class="app-splash-bar"><span></span></div>
       </div>
@@ -4154,6 +4159,188 @@ async function hydrateResetPasswordPortal() {
   render();
 }
 
+const PENDING_SIGNUP_KEY = 'gg_pending_signup';
+let isFinishingEmailSignUp = false;
+
+function savePendingSignUp(draft = {}) {
+  try {
+    const clean = {
+      name: String(draft.name || '').trim(),
+      email: String(draft.email || '').trim().toLowerCase(),
+      dob: String(draft.dob || '').trim(),
+      designation: String(draft.designation || 'student'),
+      branch: String(draft.branch || 'cse'),
+      year: String(draft.year || 'year1'),
+    };
+    localStorage.setItem(PENDING_SIGNUP_KEY, JSON.stringify(clean));
+  } catch {}
+}
+
+function readPendingSignUp() {
+  try {
+    const raw = localStorage.getItem(PENDING_SIGNUP_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
+function clearPendingSignUp() {
+  try {
+    localStorage.removeItem(PENDING_SIGNUP_KEY);
+  } catch {}
+}
+
+function populateConfirmProfileModalFromUser(user) {
+  const pending = readPendingSignUp();
+  const pendingMatches = pending && (!user?.email || !pending.email || pending.email === user.email.toLowerCase());
+  const src = {
+    name: user?.name || (pendingMatches ? pending.name : '') || '',
+    dob: user?.dob || (pendingMatches ? pending.dob : '') || '',
+    branch: user?.branch || (pendingMatches ? pending.branch : '') || 'cse',
+    year: user?.year || (pendingMatches ? pending.year : '') || 'year1',
+    photoDataUrl: user?.photoDataUrl || '',
+  };
+  state.cpMode = 'confirm';
+  state.cpEditing = false;
+  state.cpIsNewGoogleUser = false;
+  state.cpName = src.name;
+  state.cpDob = src.dob;
+  state.cpBranch = src.branch;
+  state.cpYear = src.year;
+  state.cpPhotoDataUrl = src.photoDataUrl;
+  state.cpPhotoBusy = false;
+  state.cpPhotoError = '';
+  state.cpError = '';
+  state.cpTermsAccepted = true;
+  state.completeProfileOpen = true;
+}
+
+async function submitCompleteOrConfirmProfile({ skipPhoto = false } = {}) {
+  if (state.cpBusy || !state.user) return;
+  const isConfirmMode = state.cpMode === 'confirm';
+  const nameEl = document.getElementById('cp-name');
+  const dobEl = document.getElementById('cp-dob');
+  const branchEl = document.getElementById('cp-branch');
+  const yearEl = document.getElementById('cp-year');
+
+  const cleanName = (nameEl ? nameEl.value : state.cpName || state.user.name || '').trim();
+  const cleanDob = (dobEl ? dobEl.value : state.cpDob || state.user.dob || '').trim();
+  const cleanBranch = (branchEl ? branchEl.value : state.cpBranch || state.user.branch || 'cse');
+  const cleanYear = (yearEl ? yearEl.value : state.cpYear || state.user.year || 'year1');
+
+  state.cpName = cleanName;
+  state.cpDob = cleanDob;
+  state.cpBranch = cleanBranch;
+  state.cpYear = cleanYear;
+  state.cpError = '';
+
+  if (cleanName.length < 2 || cleanName.length > 60) {
+    state.cpEditing = true;
+    state.cpError = 'Full Name must be between 2 and 60 characters.';
+    render();
+    return;
+  }
+  const dobCheck = validateDob(cleanDob);
+  if (!dobCheck.valid) {
+    state.cpEditing = true;
+    state.cpError = dobCheck.error;
+    render();
+    return;
+  }
+
+  if (!isConfirmMode) {
+    const cpTermsAccepted = Boolean(document.getElementById('cp-terms-check')?.checked ?? state.cpTermsAccepted);
+    state.cpTermsAccepted = cpTermsAccepted;
+    if (!cpTermsAccepted) {
+      state.cpError = 'Please read and agree to the Grad Guide Terms & Conditions to continue.';
+      render();
+      return;
+    }
+  }
+
+  const finalPhoto = skipPhoto ? '' : (state.cpPhotoDataUrl || '');
+
+  state.cpBusy = true;
+  const btn = document.getElementById('cp-submit-btn');
+  if (btn) {
+    btn.disabled = true;
+    btn.textContent = 'Saving Profile...';
+  }
+
+  try {
+    const designation = cleanYear === 'fresher' ? 'fresher' : 'student';
+    state.user = {
+      ...state.user,
+      name: cleanName,
+      dob: dobCheck.dob,
+      branch: cleanBranch,
+      year: cleanYear,
+      designation,
+      photoDataUrl: finalPhoto || state.user.photoDataUrl || '',
+      profileConfirmed: true,
+    };
+    if (!state.user.isDemo) {
+      if (state.cpIsNewGoogleUser) {
+        const created = await createNewUserProfileDoc({
+          uid: state.user.uid,
+          name: cleanName,
+          email: state.user.email,
+          dob: dobCheck.dob,
+          branch: cleanBranch,
+          year: cleanYear,
+          designation,
+          photoDataUrl: finalPhoto,
+          termsAccepted: true,
+          termsVersion: TERMS_VERSION,
+          termsAcceptedAt: new Date().toISOString(),
+          profileConfirmed: true,
+        });
+        state.user = { ...created, profileConfirmed: true };
+        state.cpIsNewGoogleUser = false;
+        await claimActiveSession(created.uid);
+        startProfileSubscription(created.uid);
+        loadUserCredentialsAndCooldowns(created.uid);
+      } else {
+        const patch = {
+          name: cleanName,
+          dob: dobCheck.dob,
+          branch: cleanBranch,
+          year: cleanYear,
+          designation,
+          profileConfirmed: true,
+        };
+        if (finalPhoto) {
+          patch.photoDataUrl = finalPhoto;
+        }
+        if (!isConfirmMode) {
+          patch.termsAccepted = true;
+          patch.termsVersion = TERMS_VERSION;
+          patch.termsAcceptedAt = new Date().toISOString();
+        }
+        await saveUserProfilePatch(state.user.uid, patch);
+      }
+      try {
+        await updateAuthDisplayName(cleanName);
+      } catch {}
+      await syncUserPassportToFirestore();
+    }
+    clearPendingSignUp();
+    state.completeProfileOpen = false;
+    state.cpEditing = false;
+    state.cpPhotoDataUrl = '';
+    state.cpPhotoError = '';
+    showToast(`Welcome, ${cleanName}! Tailored for ${getBranchLabel(cleanBranch)} · ${getYearInfo(cleanYear)?.label || cleanYear}.`);
+  } catch (err) {
+    state.cpError = err?.message || 'Unable to save profile. Please try again.';
+  } finally {
+    state.cpBusy = false;
+    render();
+  }
+}
+
 function render() {
   const root = document.getElementById('app');
   if (!root) return;
@@ -4253,16 +4440,23 @@ function render() {
       })}
       ${renderCompleteProfileModal({
         open: state.completeProfileOpen && !state.user?.isDemo,
+        mode: state.cpMode,
+        editing: state.cpEditing,
         draftName: state.cpName,
         draftDob: state.cpDob,
         draftBranch: state.cpBranch,
         draftYear: state.cpYear,
+        dobDisplay: formatDobDisplay(state.cpDob),
+        photoDataUrl: state.cpPhotoDataUrl,
+        photoBusy: state.cpPhotoBusy,
+        photoError: state.cpPhotoError,
         branches: BRANCHES,
         years: YEARS,
         busy: state.cpBusy,
         error: state.cpError,
         showBranchYear: true,
         termsCheckboxHtml: renderTermsCheckbox({ id: 'cp-terms-check', checked: state.cpTermsAccepted }),
+        icons,
       })}
       ${renderCourseOptionsPickerModal({
         open: state.coursePickerOpen,
@@ -4529,6 +4723,30 @@ function handleDataAction(action, el, e) {
             state.editProfileError = '';
             render();
           });
+          break;
+        case 'cp-toggle-edit':
+          if (!state.completeProfileOpen) break;
+          if (state.cpEditing) {
+            const nameVal = document.getElementById('cp-name')?.value;
+            const dobVal = document.getElementById('cp-dob')?.value;
+            const branchVal = document.getElementById('cp-branch')?.value;
+            const yearVal = document.getElementById('cp-year')?.value;
+            if (typeof nameVal === 'string') state.cpName = nameVal.trim();
+            if (typeof dobVal === 'string') state.cpDob = dobVal.trim();
+            if (typeof branchVal === 'string') state.cpBranch = branchVal;
+            if (typeof yearVal === 'string') state.cpYear = yearVal;
+          }
+          state.cpEditing = !state.cpEditing;
+          state.cpError = '';
+          render();
+          break;
+        case 'cp-remove-photo':
+          state.cpPhotoDataUrl = '';
+          state.cpPhotoError = '';
+          render();
+          break;
+        case 'cp-skip-photo':
+          submitCompleteOrConfirmProfile({ skipPhoto: true });
           break;
         case 'start-edit-profile':
           if (!state.user) break;
@@ -4933,12 +5151,17 @@ function handleDataAction(action, el, e) {
               } else if (user.isNewUser && !user.isDemo) {
                 // Brand-new Google user (!snap.exists()): require Complete Your Profile + Terms before writing users/{uid}
                 state.user = user;
+                state.cpMode = 'complete';
+                state.cpEditing = true;
                 state.completeProfileOpen = true;
                 state.cpIsNewGoogleUser = true;
                 state.cpName = user.name || '';
                 state.cpDob = '';
                 state.cpBranch = user.branch || 'cse';
                 state.cpYear = user.year || 'year1';
+                state.cpPhotoDataUrl = '';
+                state.cpPhotoBusy = false;
+                state.cpPhotoError = '';
                 state.cpTermsAccepted = false;
                 state.cpError = '';
                 state.catalogScope = 'recommended';
@@ -5439,6 +5662,7 @@ function bindEvents() {
         }
 
         const res = await sendEmailOtp({ email, name });
+        savePendingSignUp({ name, email, dob, designation, branch, year });
         state.otpToken = res.token;
         state.otpInput = '';
         state.entryScreen = 'otp';
@@ -5490,11 +5714,21 @@ function bindEvents() {
         btn.textContent = 'Verifying...';
       }
 
+      isFinishingEmailSignUp = true;
       try {
         await verifyEmailOtp({
           email: state.authFormDraft.email,
           otp,
           token: state.otpToken,
+        });
+
+        savePendingSignUp({
+          name: state.authFormDraft.name,
+          email: state.authFormDraft.email,
+          dob: state.authFormDraft.dob,
+          designation: state.authFormDraft.designation,
+          branch: state.authFormDraft.branch,
+          year: state.authFormDraft.year,
         });
 
         const user = await completeSignUpWithFirebase({
@@ -5508,12 +5742,13 @@ function bindEvents() {
           termsAccepted: true,
           termsVersion: TERMS_VERSION,
           termsAcceptedAt: new Date().toISOString(),
+          profileConfirmed: false,
         });
 
         if (!user.isDemo) {
           await claimActiveSession(user.uid);
         }
-        state.user = user;
+        state.user = { ...user, profileConfirmed: false };
         state.editingDesignation = false;
         state.authFormDraft.password = '';
         state.authFormDraft.confirmPassword = '';
@@ -5524,10 +5759,11 @@ function bindEvents() {
         loadUserCredentialsAndCooldowns(user.uid);
         state.catalogScope = 'recommended';
         state.view = 'home';
-        const yearInfo = getYearInfo(user.year);
-        showToast(`Welcome, ${user.name}! Tailored for ${getBranchLabel(user.branch)} · ${yearInfo?.label || user.year}.`);
+        // Open clean read-only confirmation + optional photo step pre-populated with exact saved Sign Up details
+        populateConfirmProfileModalFromUser(state.user);
       } catch (err) {
         if (err?.code === 'ACCOUNT_EXISTS' || /email-already-in-use/i.test(String(err?.message || ''))) {
+          clearPendingSignUp();
           stopOtpCooldown();
           state.otpToken = '';
           state.otpInput = '';
@@ -5542,6 +5778,7 @@ function bindEvents() {
           state.authError = err?.message || 'Unable to verify code. Please try again.';
         }
       } finally {
+        isFinishingEmailSignUp = false;
         state.authLoading = false;
         render();
       }
@@ -5609,7 +5846,7 @@ function bindEvents() {
     });
   }
 
-  // Google Complete Your Profile form submit (required when DOB is missing)
+  // Complete / Confirm Profile modal form (supports post-Email Sign-Up confirm + new Google onboarding)
   const completeProfileForm = document.getElementById('complete-profile-form');
   if (completeProfileForm) {
     const cpNameEl = document.getElementById('cp-name');
@@ -5617,107 +5854,37 @@ function bindEvents() {
     const cpBranchEl = document.getElementById('cp-branch');
     const cpYearEl = document.getElementById('cp-year');
     const cpTermsEl = document.getElementById('cp-terms-check');
+    const cpPhotoEl = document.getElementById('cp-photo-input');
     if (cpNameEl) cpNameEl.addEventListener('input', (e) => { state.cpName = e.target.value; });
     if (cpDobEl) cpDobEl.addEventListener('change', (e) => { state.cpDob = e.target.value; });
     if (cpBranchEl) cpBranchEl.addEventListener('change', (e) => { state.cpBranch = e.target.value; });
     if (cpYearEl) cpYearEl.addEventListener('change', (e) => { state.cpYear = e.target.value; });
     if (cpTermsEl) cpTermsEl.addEventListener('change', (e) => { state.cpTermsAccepted = Boolean(e.target.checked); });
+    if (cpPhotoEl) {
+      cpPhotoEl.addEventListener('change', async (e) => {
+        const file = e.target.files?.[0];
+        e.target.value = '';
+        if (!file) return;
+        state.cpPhotoError = '';
+        try {
+          state.cpPhotoBusy = true;
+          render();
+          const croppedDataUrl = await openPhotoCropperModal(file);
+          if (croppedDataUrl) {
+            state.cpPhotoDataUrl = croppedDataUrl;
+          }
+        } catch (err) {
+          state.cpPhotoError = err?.message || 'Unable to process photo. Please choose a JPG, PNG, or WebP under 5 MB.';
+        } finally {
+          state.cpPhotoBusy = false;
+          render();
+        }
+      });
+    }
 
     completeProfileForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-      if (state.cpBusy || !state.user) return;
-
-      const cleanName = (document.getElementById('cp-name')?.value || '').trim();
-      const cleanDob = (document.getElementById('cp-dob')?.value || '').trim();
-      const cleanBranch = document.getElementById('cp-branch')?.value || state.user.branch || 'cse';
-      const cleanYear = document.getElementById('cp-year')?.value || state.user.year || 'year1';
-
-      state.cpName = cleanName;
-      state.cpDob = cleanDob;
-      state.cpBranch = cleanBranch;
-      state.cpYear = cleanYear;
-      state.cpError = '';
-
-      if (cleanName.length < 2 || cleanName.length > 60) {
-        state.cpError = 'Full Name must be between 2 and 60 characters.';
-        render();
-        return;
-      }
-      const dobCheck = validateDob(cleanDob);
-      if (!dobCheck.valid) {
-        state.cpError = dobCheck.error;
-        render();
-        return;
-      }
-      const cpTermsAccepted = Boolean(document.getElementById('cp-terms-check')?.checked ?? state.cpTermsAccepted);
-      state.cpTermsAccepted = cpTermsAccepted;
-      if (!cpTermsAccepted) {
-        state.cpError = 'Please read and agree to the Grad Guide Terms & Conditions to continue.';
-        render();
-        return;
-      }
-
-      state.cpBusy = true;
-      const btn = document.getElementById('cp-submit-btn');
-      if (btn) {
-        btn.disabled = true;
-        btn.textContent = 'Saving Profile...';
-      }
-
-      try {
-        const designation = cleanYear === 'fresher' ? 'fresher' : 'student';
-        state.user = {
-          ...state.user,
-          name: cleanName,
-          dob: dobCheck.dob,
-          branch: cleanBranch,
-          year: cleanYear,
-          designation,
-        };
-        if (!state.user.isDemo) {
-          if (state.cpIsNewGoogleUser) {
-            const created = await createNewUserProfileDoc({
-              uid: state.user.uid,
-              name: cleanName,
-              email: state.user.email,
-              dob: dobCheck.dob,
-              branch: cleanBranch,
-              year: cleanYear,
-              designation,
-              termsAccepted: true,
-              termsVersion: TERMS_VERSION,
-              termsAcceptedAt: new Date().toISOString(),
-            });
-            state.user = created;
-            state.cpIsNewGoogleUser = false;
-            await claimActiveSession(created.uid);
-            startProfileSubscription(created.uid);
-            loadUserCredentialsAndCooldowns(created.uid);
-          } else {
-            await saveUserProfilePatch(state.user.uid, {
-              name: cleanName,
-              dob: dobCheck.dob,
-              branch: cleanBranch,
-              year: cleanYear,
-              designation,
-              termsAccepted: true,
-              termsVersion: TERMS_VERSION,
-              termsAcceptedAt: new Date().toISOString(),
-            });
-          }
-          try {
-            await updateAuthDisplayName(cleanName);
-          } catch {}
-          await syncUserPassportToFirestore();
-        }
-        state.completeProfileOpen = false;
-        showToast(`Welcome, ${cleanName}!`);
-      } catch (err) {
-        state.cpError = err?.message || 'Unable to save profile. Please try again.';
-      } finally {
-        state.cpBusy = false;
-        render();
-      }
+      await submitCompleteOrConfirmProfile({ skipPhoto: false });
     });
   }
 
@@ -6640,6 +6807,10 @@ subscribeAuthState((profile) => {
   }
   state.authReady = true;
   if (profile) {
+    // Ignore mid-signup onAuthStateChanged firing before Firestore users/{uid} write completes
+    if (isFinishingEmailSignUp) {
+      return;
+    }
     // Do not clobber a pending new Google user currently completing the onboarding modal
     if (state.completeProfileOpen && state.cpIsNewGoogleUser && state.user?.uid === profile.uid) {
       return;
@@ -6647,14 +6818,26 @@ subscribeAuthState((profile) => {
     try { localStorage.setItem('gg_was_logged_in', '1'); } catch {}
     state.user = profile;
     if (!profile.isDemo && profile.profileExists === false) {
+      state.cpMode = 'complete';
+      state.cpEditing = true;
       state.completeProfileOpen = true;
       state.cpIsNewGoogleUser = true;
       state.cpName = profile.name || '';
       state.cpDob = '';
       state.cpBranch = profile.branch || 'cse';
       state.cpYear = profile.year || 'year1';
+      state.cpPhotoDataUrl = '';
+      state.cpPhotoError = '';
       state.cpError = '';
+    } else if (!profile.isDemo && profile.profileConfirmed === false) {
+      populateConfirmProfileModalFromUser(profile);
+      startProfileSubscription(profile.uid);
+      loadUserCredentialsAndCooldowns(profile.uid);
+      if (isAdminEmail(profile.email)) {
+        loadAdminInbox();
+      }
     } else {
+      clearPendingSignUp();
       state.completeProfileOpen = false;
       state.cpIsNewGoogleUser = false;
       startProfileSubscription(profile.uid);

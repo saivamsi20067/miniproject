@@ -230,6 +230,7 @@ export function normalizeUserProfile(uid, data = {}, fallbackUser = null) {
     termsAcceptedAt: typeof data.termsAcceptedAt === 'string' ? data.termsAcceptedAt : '',
     verifiedRepos: data.verifiedRepos && typeof data.verifiedRepos === 'object' && !Array.isArray(data.verifiedRepos) ? { ...data.verifiedRepos } : {},
     onboardingComplete: true,
+    profileConfirmed: data.profileConfirmed !== false,
     selectedCourses,
     selectedCourseIds: selectedCourses,
     completedResources: completedMap,
@@ -401,9 +402,11 @@ export async function createNewUserProfileDoc({
   designation = 'student',
   branch = 'cse',
   year = 'year1',
+  photoDataUrl = '',
   termsAccepted = true,
   termsVersion = '2026-12',
   termsAcceptedAt = new Date().toISOString(),
+  profileConfirmed = true,
 }) {
   assertFirebaseReady();
   const ref = doc(db, 'users', uid);
@@ -420,12 +423,14 @@ export async function createNewUserProfileDoc({
     designation: designation || 'student',
     branch: branch || 'cse',
     year: year || 'year1',
+    photoDataUrl: String(photoDataUrl || ''),
     selectedCourses: [],
     completedResources: {},
     termsAccepted: Boolean(termsAccepted),
     termsVersion: String(termsVersion || '2026-12'),
     termsAcceptedAt: String(termsAcceptedAt || new Date().toISOString()),
     onboardingComplete: true,
+    profileConfirmed: Boolean(profileConfirmed),
     createdAt: serverTimestamp(),
     updatedAt: serverTimestamp(),
   };
@@ -463,6 +468,7 @@ export async function completeSignUpWithFirebase({
   termsAccepted = true,
   termsVersion = '2026-12',
   termsAcceptedAt = new Date().toISOString(),
+  profileConfirmed = false,
 }) {
   assertFirebaseReady();
   const cleanName = (name || '').trim();
@@ -490,6 +496,7 @@ export async function completeSignUpWithFirebase({
       termsVersion: String(termsVersion || '2026-12'),
       termsAcceptedAt: String(termsAcceptedAt || new Date().toISOString()),
       onboardingComplete: true,
+      profileConfirmed: Boolean(profileConfirmed),
       createdAt: serverTimestamp(),
       updatedAt: serverTimestamp(),
     };
