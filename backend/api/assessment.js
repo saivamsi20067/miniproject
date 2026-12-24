@@ -3,6 +3,13 @@
 const crypto = require('crypto');
 const { getCourseQuestions, getFallbackQuestions } = require('../lib/questionBank.js');
 const { getSignedDemoCertificate } = require('../lib/demoRecords.js');
+const {
+  applyCors,
+  rejectDisallowedOrigin,
+  getClientIp,
+  enforceRateLimit,
+  parseJsonBodySafe,
+} = require('../lib/security.js');
 
 const PROJECT_ID = 'grad-guide-org';
 const QUESTION_COUNT = 25;
@@ -13,61 +20,12 @@ const GEMINI_TIMEOUT_MS = 18000;
 const PRIMARY_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 const FALLBACK_GEMINI_MODEL = 'gemini-3.5-flash-lite';
 
-const EXPLICIT_ORIGINS = [
-  'https://grad-guide-org.web.app',
-  'https://grad-guide-org.firebaseapp.com',
-  'https://miniproject-chi-eight.vercel.app',
-];
-
 function getSecret() {
   return process.env.CERT_SECRET || process.env.OTP_SECRET || process.env.GMAIL_PASS || '';
 }
 
 function deriveKey32(secret) {
   return crypto.createHash('sha256').update(String(secret)).digest();
-}
-
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  if (EXPLICIT_ORIGINS.includes(origin)) return true;
-  try {
-    const { hostname } = new URL(origin);
-    if (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.web.app') ||
-      hostname.endsWith('.firebaseapp.com') ||
-      hostname.endsWith('.vercel.app')
-    ) {
-      return true;
-    }
-    const extra = (process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return extra.includes(origin);
-  } catch {
-    return false;
-  }
-}
-
-function setCorsHeaders(req, res) {
-  const origin = (req.headers && req.headers.origin) || '';
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Max-Age', '86400');
-}
-
-function parseJsonBody(req) {
-  if (!req.body) return {};
-  if (typeof req.body === 'object') return req.body;
-  return JSON.parse(String(req.body));
 }
 
 function timingSafeMatch(a, b) {
@@ -475,6 +433,7 @@ async function verifyGitHubRepo(rawUrl) {
         'User-Agent': 'GradGuide-Verifier',
         Accept: 'application/vnd.github+json',
       },
+      signal: AbortSignal.timeout(10000),
     });
     if (ghRes.status === 404) {
       return { ok: false, error: 'GitHub repository not found or is private. Make sure the repo is public.' };
@@ -496,13 +455,15 @@ async function verifyGitHubRepo(rawUrl) {
 }
 
 module.exports = async function handler(req, res) {
-  setCorsHeaders(req, res);
+  applyCors(req, res, 'GET, POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
+  if (rejectDisallowedOrigin(req, res)) return;
 
   try {
+    const ip = getClientIp(req);
     const action = String((req.query && req.query.action) || '').trim().toLowerCase();
     const secret = getSecret();
 
@@ -517,9 +478,12 @@ module.exports = async function handler(req, res) {
       if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Use POST for action=start.' });
       }
+      if (!enforceRateLimit(req, res, `assessment-start:ip:${ip}`, { limit: 10, windowMs: 15 * 60 * 1000 })) {
+        return;
+      }
       let body;
       try {
-        body = parseJsonBody(req);
+        body = parseJsonBodySafe(req);
       } catch {
         return res.status(400).json({ error: 'Invalid JSON request body.' });
       }
@@ -594,9 +558,12 @@ module.exports = async function handler(req, res) {
       if (req.method !== 'POST') {
         return res.status(405).json({ error: 'Use POST for action=grade.' });
       }
+      if (!enforceRateLimit(req, res, `assessment-grade:ip:${ip}`, { limit: 20, windowMs: 15 * 60 * 1000 })) {
+        return;
+      }
       let body;
       try {
-        body = parseJsonBody(req);
+        body = parseJsonBodySafe(req);
       } catch {
         return res.status(400).json({ error: 'Invalid JSON request body.' });
       }
@@ -757,6 +724,9 @@ module.exports = async function handler(req, res) {
     if (action === 'verify') {
       if (req.method !== 'GET') {
         return res.status(405).json({ error: 'Use GET for action=verify.' });
+      }
+      if (!enforceRateLimit(req, res, `assessment-verify:ip:${ip}`, { limit: 60, windowMs: 5 * 60 * 1000 })) {
+        return;
       }
       const certId = String((req.query && req.query.cert) || '').trim();
       if (!/^[A-Za-z0-9_-]{6,64}$/.test(certId)) {

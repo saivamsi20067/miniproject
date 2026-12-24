@@ -16,8 +16,8 @@ export const LINKEDIN_ORG_ID = ''; // Set your LinkedIn Company Page numeric ID 
 export const FRONTEND_ORIGIN = 'https://grad-guide-org.web.app';
 export const VERCEL_API_ORIGIN = 'https://miniproject-chi-eight.vercel.app';
 
-const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261223-2';
-const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261223-2';
+const LOGO_DARK_PATH = '/assets/grad-guide-logo.png?v=20261224-1';
+const LOGO_GRAD_PATH = '/assets/grad-guide-logo-gradient.png?v=20261224-1';
 
 const THEMES = {
   alabaster: {
@@ -1207,17 +1207,25 @@ export function downloadCanvasPng(canvas, filename) {
 export function printCertificatePdf(canvas, title = 'Grad Guide Verified Credential') {
   if (!canvas) return false;
   const dataUrl = canvas.toDataURL('image/png');
+  if (!String(dataUrl).startsWith('data:image/png;base64,')) return false;
+  const safeTitle = String(title || 'Grad Guide Verified Credential')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
   const win = window.open('', '_blank', 'width=1100,height=760');
   if (!win) {
     // Fallback if popup blocked: trigger PNG download
     downloadCanvasPng(canvas, `${slugify(title)}.png`);
     return false;
   }
+  win.opener = null;
   win.document.write(`<!DOCTYPE html>
 <html>
 <head>
   <meta charset="UTF-8" />
-  <title>${title.replace(/[<>]/g, '')}</title>
+  <title>${safeTitle}</title>
   <style>
     @page { size: landscape; margin: 0; }
     html, body { margin: 0; padding: 0; background: #fff; width: 100%; height: 100%; display: grid; place-items: center; }
@@ -1225,7 +1233,7 @@ export function printCertificatePdf(canvas, title = 'Grad Guide Verified Credent
   </style>
 </head>
 <body>
-  <img src="${dataUrl}" alt="${title.replace(/[<>"]/g, '')}" onload="setTimeout(() => { window.print(); }, 180);" />
+  <img src="${dataUrl}" alt="${safeTitle}" onload="setTimeout(() => { window.print(); }, 180);" />
 </body>
 </html>`);
   win.document.close();

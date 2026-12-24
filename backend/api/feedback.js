@@ -1,56 +1,17 @@
 // backend/api/feedback.js — Bug Report & Course Suggestion Email Alert to Master Admin
 // Pure CommonJS using existing nodemailer + GMAIL_USER / GMAIL_PASS env vars. Zero new npm packages.
 const nodemailer = require('nodemailer');
+const {
+  applyCors,
+  rejectDisallowedOrigin,
+  getClientIp,
+  enforceRateLimit,
+  sanitizeHttpUrl,
+  stripHeaderCrlf,
+  parseJsonBodySafe,
+} = require('../lib/security.js');
 
 const ADMIN_EMAIL = 'thokkesta@gmail.com';
-const EXPLICIT_ORIGINS = [
-  'https://grad-guide-org.web.app',
-  'https://grad-guide-org.firebaseapp.com',
-  'https://miniproject-chi-eight.vercel.app',
-];
-
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  if (EXPLICIT_ORIGINS.includes(origin)) return true;
-  try {
-    const { hostname } = new URL(origin);
-    if (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.web.app') ||
-      hostname.endsWith('.firebaseapp.com') ||
-      hostname.endsWith('.vercel.app')
-    ) {
-      return true;
-    }
-    const extra = (process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return extra.includes(origin);
-  } catch {
-    return false;
-  }
-}
-
-function setCorsHeaders(req, res) {
-  const origin = (req.headers && req.headers.origin) || '';
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Max-Age', '86400');
-}
-
-function parseJsonBody(req) {
-  if (!req.body) return {};
-  if (typeof req.body === 'object') return req.body;
-  return JSON.parse(String(req.body));
-}
 
 function esc(str) {
   return String(str || '')
@@ -61,28 +22,34 @@ function esc(str) {
 }
 
 module.exports = async function handler(req, res) {
-  setCorsHeaders(req, res);
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
+  if (rejectDisallowedOrigin(req, res)) return;
 
   try {
     if (req.method !== 'POST') {
       return res.status(405).json({ ok: false, error: 'Use POST.' });
     }
 
+    const ip = getClientIp(req);
+    if (!enforceRateLimit(req, res, `feedback:ip:${ip}`, { limit: 5, windowMs: 15 * 60 * 1000 })) {
+      return;
+    }
+
     let body;
     try {
-      body = parseJsonBody(req);
+      body = parseJsonBodySafe(req);
     } catch {
       return res.status(400).json({ ok: false, error: 'Invalid JSON body.' });
     }
 
     const type = String(body.type || '').trim().toLowerCase();
-    const userEmail = String(body.userEmail || 'unknown').trim().slice(0, 200);
-    const userName = String(body.userName || 'Student').trim().slice(0, 120);
-    const branch = String(body.branch || 'N/A').trim().slice(0, 80);
+    const userEmail = stripHeaderCrlf(body.userEmail || 'unknown', 200);
+    const userName = stripHeaderCrlf(body.userName || 'Student', 120);
+    const branch = stripHeaderCrlf(body.branch || 'N/A', 80);
 
     const gmailUser = process.env.GMAIL_USER;
     const gmailPass = process.env.GMAIL_PASS;
@@ -107,7 +74,7 @@ module.exports = async function handler(req, res) {
         return res.status(400).json({ ok: false, error: 'Bug description is required.' });
       }
 
-      const subject = `[Grad Guide Bug] ${issueArea} — ${userName}`;
+      const subject = stripHeaderCrlf(`[Grad Guide Bug] ${issueArea} — ${userName}`, 180);
       const text = [
         `Bug Report from ${userName} (${userEmail})`,
         `Branch: ${branch}`,
@@ -152,14 +119,14 @@ module.exports = async function handler(req, res) {
       const targetBranch = String(body.targetBranch || branch).trim().slice(0, 80);
       const courseTitle = String(body.courseTitle || '').trim().slice(0, 160);
       const platform = String(body.platform || 'Other').trim().slice(0, 80);
-      const resourceUrl = String(body.resourceUrl || '').trim().slice(0, 400);
+      const resourceUrl = sanitizeHttpUrl(body.resourceUrl, 400);
       const note = String(body.note || '').trim().slice(0, 1000);
 
       if (!courseTitle) {
         return res.status(400).json({ ok: false, error: 'Course title is required.' });
       }
 
-      const subject = `[Grad Guide Course Suggestion] ${courseTitle} (${platform})`;
+      const subject = stripHeaderCrlf(`[Grad Guide Course Suggestion] ${courseTitle} (${platform})`, 180);
       const text = [
         `Course Suggestion from ${userName} (${userEmail})`,
         `Target Branch: ${targetBranch}`,

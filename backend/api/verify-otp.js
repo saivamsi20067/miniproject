@@ -1,51 +1,14 @@
 // api/verify-otp.js — Vercel Serverless Function: Verify stateless HMAC-signed 6-digit OTP
 const crypto = require('crypto');
+const {
+  applyCors,
+  rejectDisallowedOrigin,
+  getClientIp,
+  enforceRateLimit,
+  parseJsonBodySafe,
+} = require('../lib/security.js');
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const EXPLICIT_ORIGINS = ['https://miniproject-chi-eight.vercel.app'];
-
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  if (EXPLICIT_ORIGINS.includes(origin)) return true;
-  try {
-    const { hostname } = new URL(origin);
-    if (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.web.app') ||
-      hostname.endsWith('.firebaseapp.com') ||
-      hostname.endsWith('.vercel.app')
-    ) {
-      return true;
-    }
-    const extra = (process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return extra.includes(origin);
-  } catch {
-    return false;
-  }
-}
-
-function setCorsHeaders(req, res) {
-  const origin = (req.headers && req.headers.origin) || '';
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Max-Age', '86400');
-}
-
-function parseJsonBody(req) {
-  if (!req.body) return {};
-  if (typeof req.body === 'object') return req.body;
-  return JSON.parse(String(req.body));
-}
 
 function timingSafeMatch(a, b) {
   const bufA = Buffer.from(String(a || ''));
@@ -55,20 +18,26 @@ function timingSafeMatch(a, b) {
 }
 
 module.exports = async function handler(req, res) {
-  setCorsHeaders(req, res);
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
+  if (rejectDisallowedOrigin(req, res)) return;
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
   try {
+    const ip = getClientIp(req);
+    if (!enforceRateLimit(req, res, `verify-otp:ip:${ip}`, { limit: 10, windowMs: 10 * 60 * 1000 })) {
+      return;
+    }
+
     let body;
     try {
-      body = parseJsonBody(req);
+      body = parseJsonBodySafe(req);
     } catch {
       return res.status(400).json({ error: 'Invalid JSON request body.' });
     }
@@ -79,6 +48,9 @@ module.exports = async function handler(req, res) {
 
     if (!EMAIL_REGEX.test(email)) {
       return res.status(400).json({ error: 'Invalid email address.' });
+    }
+    if (!enforceRateLimit(req, res, `verify-otp:email:${email}`, { limit: 6, windowMs: 10 * 60 * 1000 })) {
+      return;
     }
     if (!/^\d{6}$/.test(otp)) {
       return res.status(400).json({ error: 'Enter the 6-digit numeric verification code.' });

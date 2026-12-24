@@ -1,48 +1,12 @@
 // backend/api/verify-repo.js — Server-Side GitHub Repository Ownership Verification API
 // Pure CommonJS using ONLY Node built-in global fetch. Zero Firebase SDKs or new npm packages.
 
-const EXPLICIT_ORIGINS = [
-  'https://grad-guide-org.web.app',
-  'https://grad-guide-org.firebaseapp.com',
-  'https://miniproject-chi-eight.vercel.app',
-];
-
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  if (EXPLICIT_ORIGINS.includes(origin)) return true;
-  try {
-    const { hostname } = new URL(origin);
-    if (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.web.app') ||
-      hostname.endsWith('.firebaseapp.com') ||
-      hostname.endsWith('.vercel.app')
-    ) {
-      return true;
-    }
-    const extra = (process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return extra.includes(origin);
-  } catch {
-    return false;
-  }
-}
-
-function setCorsHeaders(req, res) {
-  const origin = (req.headers && req.headers.origin) || '';
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Max-Age', '86400');
-}
+const {
+  applyCors,
+  rejectDisallowedOrigin,
+  getClientIp,
+  enforceRateLimit,
+} = require('../lib/security.js');
 
 function deriveVerificationToken(uid) {
   const clean = String(uid || '')
@@ -130,15 +94,21 @@ async function ghFetch(url) {
 }
 
 module.exports = async function handler(req, res) {
-  setCorsHeaders(req, res);
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
+  if (rejectDisallowedOrigin(req, res)) return;
 
   try {
     if (req.method !== 'POST') {
       return res.status(405).json({ verified: false, error: 'Method not allowed. Use POST.' });
+    }
+
+    const ip = getClientIp(req);
+    if (!enforceRateLimit(req, res, `verify-repo:ip:${ip}`, { limit: 15, windowMs: 10 * 60 * 1000 })) {
+      return;
     }
 
     const body = await readJsonBody(req);

@@ -1,47 +1,17 @@
 // api/send-otp.js — Vercel Serverless Function: Generate & email 6-digit OTP via Gmail SMTP (Nodemailer)
 const crypto = require('crypto');
 const { checkExistingAccountByEmail } = require('../lib/firebaseLookup.js');
+const {
+  applyCors,
+  rejectDisallowedOrigin,
+  getClientIp,
+  enforceRateLimit,
+  stripHeaderCrlf,
+  parseJsonBodySafe,
+} = require('../lib/security.js');
 
 const OTP_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
-const EXPLICIT_ORIGINS = ['https://miniproject-chi-eight.vercel.app'];
-
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  if (EXPLICIT_ORIGINS.includes(origin)) return true;
-  try {
-    const { hostname } = new URL(origin);
-    if (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.web.app') ||
-      hostname.endsWith('.firebaseapp.com') ||
-      hostname.endsWith('.vercel.app')
-    ) {
-      return true;
-    }
-    const extra = (process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return extra.includes(origin);
-  } catch {
-    return false;
-  }
-}
-
-function setCorsHeaders(req, res) {
-  const origin = (req.headers && req.headers.origin) || '';
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Max-Age', '86400');
-}
 
 function escapeHtml(str) {
   return String(str || '')
@@ -50,12 +20,6 @@ function escapeHtml(str) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&#39;');
-}
-
-function parseJsonBody(req) {
-  if (!req.body) return {};
-  if (typeof req.body === 'object') return req.body;
-  return JSON.parse(String(req.body));
 }
 
 function signOtpToken({ email, otp, exp }) {
@@ -120,29 +84,38 @@ function buildEmailHtml({ name, otp }) {
 }
 
 module.exports = async function handler(req, res) {
-  setCorsHeaders(req, res);
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
+  if (rejectDisallowedOrigin(req, res)) return;
 
   if (req.method !== 'POST') {
     return res.status(405).json({ error: 'Method not allowed. Use POST.' });
   }
 
   try {
+    const ip = getClientIp(req);
+    if (!enforceRateLimit(req, res, `send-otp:ip:${ip}`, { limit: 6, windowMs: 10 * 60 * 1000 })) {
+      return;
+    }
+
     let body;
     try {
-      body = parseJsonBody(req);
+      body = parseJsonBodySafe(req);
     } catch {
       return res.status(400).json({ error: 'Invalid JSON request body.' });
     }
 
     const email = String(body.email || '').trim().toLowerCase();
-    const name = String(body.name || 'Student').trim().slice(0, 80);
+    const name = stripHeaderCrlf(body.name || 'Student', 80);
 
     if (!EMAIL_REGEX.test(email)) {
       return res.status(400).json({ error: 'Please provide a valid email address.' });
+    }
+    if (!enforceRateLimit(req, res, `send-otp:email:${email}`, { limit: 3, windowMs: 10 * 60 * 1000 })) {
+      return;
     }
 
     // Server-side duplicate email guard BEFORE sending any OTP
@@ -191,7 +164,7 @@ module.exports = async function handler(req, res) {
     await transporter.sendMail({
       from: `"Grad Guide" <${gmailUser}>`,
       to: email,
-      subject: `${otp} is your Grad Guide verification code`,
+      subject: stripHeaderCrlf(`${otp} is your Grad Guide verification code`, 100),
       text: `Hi ${name},\n\nYour Grad Guide verification code is: ${otp}\n\nThis code expires in 5 minutes.\nIf you did not request this email, please ignore it.\n\n— Grad Guide`,
       html: buildEmailHtml({ name, otp }),
     });

@@ -16,10 +16,27 @@ const MIME_TYPES = {
 };
 
 const server = http.createServer((req, res) => {
-  const urlPath = (req.url || '/').split('?')[0];
-  let filePath = path.join(ROOT, urlPath === '/' ? 'index.html' : urlPath);
+  const rawPath = (req.url || '/').split('?')[0];
+  let decodedPath = '/';
+  try {
+    decodedPath = decodeURIComponent(rawPath);
+  } catch {
+    res.writeHead(400, { 'Content-Type': 'text/plain' });
+    res.end('Bad Request');
+    return;
+  }
 
-  if (!filePath.startsWith(ROOT)) {
+  // Block hidden dotfiles (.env, .git, .firebaserc) and backend source
+  const segments = decodedPath.split('/').filter(Boolean);
+  if (segments.some((s) => s.startsWith('.') || s === 'backend' || s === 'node_modules')) {
+    res.writeHead(403, { 'Content-Type': 'text/plain' });
+    res.end('Forbidden');
+    return;
+  }
+
+  let filePath = path.resolve(ROOT, decodedPath === '/' ? 'index.html' : `.${decodedPath.startsWith('/') ? '' : '/'}${decodedPath}`);
+
+  if (filePath !== ROOT && !filePath.startsWith(ROOT + path.sep)) {
     res.writeHead(403, { 'Content-Type': 'text/plain' });
     res.end('Forbidden');
     return;
@@ -44,6 +61,9 @@ const server = http.createServer((req, res) => {
         'Cache-Control': 'no-cache, no-store, must-revalidate',
         Pragma: 'no-cache',
         Expires: '0',
+        'X-Content-Type-Options': 'nosniff',
+        'X-Frame-Options': 'DENY',
+        'Referrer-Policy': 'strict-origin-when-cross-origin',
       });
       res.end(data);
     });

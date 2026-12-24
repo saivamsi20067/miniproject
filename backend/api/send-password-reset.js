@@ -8,52 +8,17 @@ const {
   lookupFirebaseAuthByEmail,
   generatePasswordResetOobCode,
 } = require('../lib/firebaseLookup.js');
+const {
+  applyCors,
+  rejectDisallowedOrigin,
+  getClientIp,
+  enforceRateLimit,
+  parseJsonBodySafe,
+} = require('../lib/security.js');
 
 const RESET_TTL_MS = 5 * 60 * 1000; // 5 minutes
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const FRONTEND_ORIGIN = 'https://grad-guide-org.web.app';
-const EXPLICIT_ORIGINS = [
-  'https://grad-guide-org.web.app',
-  'https://grad-guide-org.firebaseapp.com',
-  'https://miniproject-chi-eight.vercel.app',
-];
-
-function isAllowedOrigin(origin) {
-  if (!origin) return false;
-  if (EXPLICIT_ORIGINS.includes(origin)) return true;
-  try {
-    const { hostname } = new URL(origin);
-    if (
-      hostname === 'localhost' ||
-      hostname === '127.0.0.1' ||
-      hostname.endsWith('.web.app') ||
-      hostname.endsWith('.firebaseapp.com') ||
-      hostname.endsWith('.vercel.app')
-    ) {
-      return true;
-    }
-    const extra = (process.env.ALLOWED_ORIGINS || '')
-      .split(',')
-      .map((s) => s.trim())
-      .filter(Boolean);
-    return extra.includes(origin);
-  } catch {
-    return false;
-  }
-}
-
-function setCorsHeaders(req, res) {
-  const origin = (req.headers && req.headers.origin) || '';
-  if (isAllowedOrigin(origin)) {
-    res.setHeader('Access-Control-Allow-Origin', origin);
-    res.setHeader('Vary', 'Origin');
-  } else {
-    res.setHeader('Access-Control-Allow-Origin', '*');
-  }
-  res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
-  res.setHeader('Access-Control-Max-Age', '86400');
-}
 
 function escapeHtml(str) {
   return String(str || '')
@@ -173,26 +138,31 @@ function buildResetEmailHtml({ email, resetUrl }) {
 }
 
 module.exports = async function handler(req, res) {
-  setCorsHeaders(req, res);
+  applyCors(req, res, 'POST, OPTIONS');
 
   if (req.method === 'OPTIONS') {
     return res.status(204).end();
   }
+  if (rejectDisallowedOrigin(req, res)) return;
 
   if (req.method !== 'POST') {
     return res.status(405).json({ ok: false, error: 'Method not allowed. Use POST.' });
   }
 
   try {
+    const ip = getClientIp(req);
     let body;
     try {
-      body = parseJsonBody(req);
+      body = parseJsonBodySafe(req);
     } catch {
       return res.status(400).json({ ok: false, error: 'Invalid JSON request body.' });
     }
 
     // Enforce server-signed 5-minute reset window on portal load & submit
     if (body.action === 'verify-window') {
+      if (!enforceRateLimit(req, res, `reset-verify:ip:${ip}`, { limit: 20, windowMs: 10 * 60 * 1000 })) {
+        return;
+      }
       const oobCode = String(body.oobCode || '').trim();
       const expNum = Number(body.exp);
       const sig = String(body.sig || '').trim();
@@ -229,9 +199,16 @@ module.exports = async function handler(req, res) {
       return res.status(200).json({ ok: true, expiresAt: expNum });
     }
 
+    if (!enforceRateLimit(req, res, `reset-send:ip:${ip}`, { limit: 5, windowMs: 10 * 60 * 1000 })) {
+      return;
+    }
+
     const email = String(body.email || '').trim().toLowerCase();
     if (!EMAIL_REGEX.test(email)) {
       return res.status(400).json({ ok: false, error: 'Please enter a valid email address.' });
+    }
+    if (!enforceRateLimit(req, res, `reset-send:email:${email}`, { limit: 3, windowMs: 10 * 60 * 1000 })) {
+      return;
     }
 
     // Graceful fallback if FIREBASE_SERVICE_ACCOUNT is unavailable in dev

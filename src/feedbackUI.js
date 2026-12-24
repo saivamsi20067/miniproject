@@ -241,7 +241,7 @@ export function renderMasterConsoleView({ loading, tab, bugs, suggestions, icons
               <div class="section-eyebrow">Master Admin Console</div>
               <h1 class="section-title">Bug Reports &amp; Course Suggestions</h1>
               <p class="section-desc" style="margin-top:6px;">
-                Private inbox visible strictly to <code>thokkesta@gmail.com</code>.
+                Private Master Admin inbox — access enforced by Firestore Security Rules.
               </p>
             </div>
             <button type="button" class="btn btn-glass btn-sm" data-action="refresh-admin-inbox">

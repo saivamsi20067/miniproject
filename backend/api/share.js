@@ -2,6 +2,7 @@
 // Pure CommonJS using ONLY Node built-ins (crypto + global fetch). Zero Firebase SDKs or new npm packages.
 const crypto = require('crypto');
 const { getSignedDemoCertificate, getSignedDemoPassport } = require('../lib/demoRecords.js');
+const { applySecurityHeaders } = require('../lib/security.js');
 
 const PROJECT_ID = 'grad-guide-org';
 const FRONTEND_URL = 'https://grad-guide-org.web.app';
@@ -171,6 +172,7 @@ function redirectHuman(res, locationUrl) {
 }
 
 module.exports = async function handler(req, res) {
+  applySecurityHeaders(res, { cacheControl: '' });
   try {
     if (req.method !== 'GET') {
       return res.status(405).json({ error: 'Method not allowed. Use GET.' });
